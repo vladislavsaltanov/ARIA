@@ -191,11 +191,37 @@ SurfaceHi/SurfaceAlt; переход 300 мс ease-out на появление, 
 
 ---
 
+## T8 — Текст в кнопках/навигации: выравнивание по высоте
+
+**Статус:** done (2026-11-27). **Приоритет:** medium. **Область:** settings-nav layout.
+
+### Симптом
+Пользователь: в настройках (список разделов слева) часть текста не выровнена по высоте
+внутри своих «кнопок».
+
+### RCA (замер headless)
+`SettingsDialogHeadlessTests.NavItems_TextIsVerticallyCentered` измерил центр текстового блока
+относительно фона-презентеровха для всех 9 пунктов: до фикса `d = -1.5 px` у ВСЕХ пунктов,
+включая выделенные (жирных): `ListBoxItem` по умолчанию имел внутренний отступ (~1.5 px),
+из-за чего текст стоял выше центра подсвеченной полосы.
+
+### Фикс
+`SettingsDialog.axaml`: явный `ItemTemplate` (TextBlock), `Padding=0` и
+`VerticalContentAlignment=Center` на `ListBox#SectionNav ListBoxItem` и на его ContentPresenter.
+Замер после фикса: `d = -0.5 px` (субпиксельный остаток от нечётной высоты строки 15 в строке 36),
+одинаково у всех пунктов.
+
+### Тест
+`NavItems_TextIsVerticallyCentered` — контракт: центр текста в пределах 1 px от центра строки для каждого пункта.
+Проверка всего класса: `dotnet test tests/ARIA.App.Tests --filter SettingsDialogHeadlessTests` — 6/6.
+
+---
+
 ## Общие замечания
 
 - Правила репозитория: без комментариев в коде, `TreatWarningsAsErrors`, коммит только после зелёного `dotnet build` + `dotnet test`.
 - Полный прогон после каждой задачи: `dotnet build` → `dotnet test` (весь солюшен, 0 предупреждений).
 - Итог 2026-11-27 (после T4/T5): `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — 1368 зелёных, 0 упавших.
-  Коммиты: `a5dc0b7` (T1–T3), `1a58975` (T4–T5), `9831191` (T6).
+  Коммиты: `a5dc0b7` (T1–T3), `1a58975` (T4–T5), `9831191` (T6), T7 (`718c24e`), T8 — ждёт коммита.
 - Реализация: T1 и T3 — `PlaylistsViewModel.cs`; T2 — `PlaylistCenter.axaml` (+ DESIGN.md).
   Визуальную проверку T2 в живом приложении не делали — только headless-контракт (стоит кликнуть строки глазами).

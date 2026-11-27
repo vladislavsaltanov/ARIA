@@ -6,7 +6,9 @@ using Aria.App.Views;
 using Aria.App.Views.SettingsSections;
 using Aria.Core.Commands;
 using Aria.Core.Runtime;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -170,6 +172,48 @@ public sealed class SettingsDialogHeadlessTests : IDisposable
             Assert.Null(window.FindControl<TabItem>("RemoteTab"));
 
             window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task NavItems_TextIsVerticallyCentered()
+    {
+        await _session.Dispatch(() =>
+        {
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            using var settings = NewSettings(bus);
+            var dialog = new SettingsDialog(settings, new ViewModels.RemotePanelViewModel());
+            dialog.Show();
+
+            var nav = dialog.FindControl<ListBox>("SectionNav");
+            Assert.NotNull(nav);
+            nav.UpdateLayout();
+
+            var mismatches = new List<string>();
+            for (var index = 0; index < nav.ItemCount; index++)
+            {
+                if (nav.ContainerFromIndex(index) is not ListBoxItem item)
+                {
+                    continue;
+                }
+                var presenter = item.GetVisualDescendants().OfType<ContentPresenter>().FirstOrDefault();
+                var text = item.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault();
+                if (presenter is null || text is null)
+                {
+                    continue;
+                }
+                var presenterCenter = presenter.TranslatePoint(
+                    new Avalonia.Point(presenter.Bounds.Width / 2, presenter.Bounds.Height / 2), dialog)!.Value;
+                var textCenter = text.TranslatePoint(
+                    new Avalonia.Point(text.Bounds.Width / 2, text.Bounds.Height / 2), dialog)!.Value;
+                if (Math.Abs(textCenter.Y - presenterCenter.Y) > 1.0)
+                {
+                    mismatches.Add($"{index} '{text.Text}' d={textCenter.Y - presenterCenter.Y:F1}");
+                }
+            }
+            Assert.True(mismatches.Count == 0, string.Join("; ", mismatches));
+            dialog.Close();
             return 0;
         }, CancellationToken.None);
     }

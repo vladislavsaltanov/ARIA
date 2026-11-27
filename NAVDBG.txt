@@ -1,0 +1,9 @@
+0 'Пульт' rowY=74.0 rowH=36.0 textY=84.0 textH=15.0 d=-0.5
+1 'Мониторы' rowY=110.0 rowH=36.0 textY=120.0 textH=15.0 d=-0.5
+2 'Жесты' rowY=146.0 rowH=36.0 textY=156.0 textH=15.0 d=-0.5
+3 'Часы' rowY=182.0 rowH=36.0 textY=192.0 textH=15.0 d=-0.5
+4 'Формат строк' rowY=218.0 rowH=36.0 textY=228.0 textH=15.0 d=-0.5
+5 'Воспроизведение' rowY=254.0 rowH=36.0 textY=264.0 textH=15.0 d=-0.5
+6 'Звук' rowY=290.0 rowH=36.0 textY=300.0 textH=15.0 d=-0.5
+7 'Движок' rowY=326.0 rowH=36.0 textY=336.0 textH=15.0 d=-0.5
+8 'Журнал' rowY=362.0 rowH=36.0 textY=372.0 textH=15.0 d=-0.5
