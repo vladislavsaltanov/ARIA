@@ -9,14 +9,17 @@
     </Style>
     <Style Selector="ListBox#ProjectNames ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="CornerRadius" Value="6"/>
-      <Setter Property="Transitions">
-        <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.12"/>
-        </Transitions>
-      </Setter>
     </Style>
     <Style Selector="ListBox#ProjectNames ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="ListBox#ProjectNames ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.3"/>
+        </Transitions>
+      </Setter>
     </Style>
     <Style Selector="ListBoxItem:selected TextBlock">
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
