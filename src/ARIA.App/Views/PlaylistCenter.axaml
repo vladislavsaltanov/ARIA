@@ -18,6 +18,11 @@
     <Style Selector="Border.plRow:pointerover">
       <Setter Property="Background" Value="Transparent"/>
     </Style>
+    <Style Selector="Border.plRow.current:not(.selected)">
+      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushSignal}"/>
+      <Setter Property="BorderThickness" Value="2,0,0,0"/>
+    </Style>
     <Style Selector="Border.plRow.selected">
       <Setter Property="Background" Value="#222222"/>
       <Setter Property="Transitions">
@@ -204,6 +209,7 @@
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:ProjectsViewModel+EntryVm">
             <Border Classes="plRow" Classes.linked="{Binding IsLinked}" Classes.note="{Binding IsNote}"
+                    Classes.current="{Binding IsCurrent}"
                     Classes.selected="{Binding $parent[ListBoxItem].IsSelected}" CornerRadius="6" Padding="10,0,12,0">
               <Border.ContextMenu>
                 <ContextMenu>

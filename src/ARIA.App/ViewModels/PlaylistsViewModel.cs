@@ -2,6 +2,7 @@ namespace Aria.App.ViewModels;
 
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Aria.App.Services;
@@ -44,10 +45,12 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     private (ProjectId Project, int Index)? _pendingSelect;
     private ShowState? _lastShow;
     private TrackId? _linkedTrackId;
+    private EntryId? _currentEntryId;
     private AppSettings _rowSettings = AppSettings.Default;
     private const int MaxListedImportErrors = 30;
     private long _seq;
     private string? _lastKey;
+    private string? _lastContentKey;
     private readonly TimeSpan _transientStatusTtl;
     private CancellationTokenSource? _statusClear;
 
@@ -195,7 +198,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         _rowSettings = settings;
         if (_lastShow is { } show)
         {
-            Rebuild(show, _trackSource?.Invoke() ?? []);
+            Rebuild(show, _trackSource?.Invoke() ?? [], full: true);
         }
     }
 
@@ -1280,7 +1283,15 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             case TransportDelta delta:
                 var incoming = new HashSet<TrackId>(delta.State.Faulted);
                 var incomingCauses = FaultCauseMap(delta.State);
-                if (!incoming.SetEquals(_faulted) || !CausesEqual(incomingCauses))
+                var faultsChanged = !incoming.SetEquals(_faulted) || !CausesEqual(incomingCauses);
+                var activeEntry = delta.State.Status is TransportStatus.Playing or TransportStatus.Paused
+                    ? delta.State.Current?.EntryId
+                    : null;
+                if (!faultsChanged && activeEntry == _currentEntryId)
+                {
+                    break;
+                }
+                if (faultsChanged)
                 {
                     _faulted.Clear();
                     foreach (var id in incoming)
@@ -1288,10 +1299,11 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                         _faulted.Add(id);
                     }
                     MirrorFaultCauses(delta.State);
-                    if (_lastShow is { } show)
-                    {
-                        Rebuild(show, _trackSource?.Invoke() ?? []);
-                    }
+                }
+                _currentEntryId = activeEntry;
+                if (_lastShow is { } show)
+                {
+                    Rebuild(show, _trackSource?.Invoke() ?? []);
                 }
                 break;
         }
@@ -1336,14 +1348,32 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         return true;
     }
 
-    private string BuildKey(ShowState state, ImmutableArray<Track> tracks)
+    private void RefreshActiveProject(ProjectId? activeId)
+    {
+        foreach (var project in Projects)
+        {
+            project.SetActive(project.Id == activeId);
+        }
+        _syncingSelection = true;
+        SelectedProject = SelectedProject?.Id == activeId
+            ? SelectedProject
+            : Projects.FirstOrDefault(p => p.Id == activeId) ?? SelectedProject;
+        _syncingSelection = false;
+        RefreshVisible();
+        RefreshCenterHeader();
+    }
+
+    private string BuildKey(ShowState state, ImmutableArray<Track> tracks, bool includeActive = true)
     {
         var sb = new StringBuilder();
-        sb.Append(state.ActiveId);
+        if (includeActive)
+        {
+            sb.Append(state.ActiveId);
+        }
         foreach (var project in state.Projects)
         {
             sb.Append('|').Append(project.Id).Append(':').Append(project.Name)
-                .Append(project.Id == state.ActiveId ? "*" : ".");
+                .Append(includeActive && project.Id == state.ActiveId ? "*" : ".");
             foreach (var entry in project.Entries)
             {
                 sb.Append('|').Append(entry)
@@ -1364,11 +1394,11 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             expandedHash ^= id.GetHashCode();
         }
-        sb.Append('|').Append(faultedHash).Append('|').Append(expandedHash).Append('|').Append(_editingNote).Append('|').Append(_linkedTrackId).Append('|').Append(_rowSettings);
+        sb.Append('|').Append(faultedHash).Append('|').Append(expandedHash).Append('|').Append(_editingNote).Append('|').Append(_linkedTrackId).Append('|').Append(_currentEntryId).Append('|').Append(_rowSettings);
         return sb.ToString();
     }
 
-    private void Rebuild(ShowState state, ImmutableArray<Track> tracks)
+    private void Rebuild(ShowState state, ImmutableArray<Track> tracks, bool full = false)
     {
         if (_rebuilding)
         {
@@ -1377,7 +1407,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         _rebuilding = true;
         try
         {
-            RebuildCore(state, tracks);
+            RebuildCore(state, tracks, full);
         }
         finally
         {
@@ -1385,8 +1415,9 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void RebuildCore(ShowState state, ImmutableArray<Track> tracks)
+    private void RebuildCore(ShowState state, ImmutableArray<Track> tracks, bool full)
     {
+        var previous = _lastShow;
         _lastShow = state;
         DrainPendingDirs(state);
         var key = BuildKey(state, tracks);
@@ -1394,7 +1425,16 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             return;
         }
+        var contentKey = BuildKey(state, tracks, includeActive: false);
+        if (!full && contentKey == _lastContentKey)
+        {
+            _lastKey = key;
+            _lastContentKey = contentKey;
+            RefreshActiveProject(state.ActiveId);
+            return;
+        }
         _lastKey = key;
+        _lastContentKey = contentKey;
 
         _newProjectCounter = Math.Max(_newProjectCounter, state.Projects.Length);
         var trackNames = tracks.ToDictionary(t => t.Id, t => t.DefaultName);
@@ -1428,6 +1468,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                         false,
                         string.Empty,
                         TimeSpan.Zero,
+                        false,
                         false,
                         EndAction.Advance,
                         true,
@@ -1463,6 +1504,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                     position,
                     duration,
                     _linkedTrackId == content.TrackId,
+                    _currentEntryId == entry.Id,
                     effectiveEndAction,
                     false,
                     false,
@@ -1629,15 +1671,27 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         int PendingTransitions,
         string? Error = null);
 
-    public sealed class ProjectVm(ProjectId id, string name, bool isActive)
+    public sealed class ProjectVm(ProjectId id, string name, bool isActive) : INotifyPropertyChanged
     {
+        public event PropertyChangedEventHandler? PropertyChanged;
+
         public ProjectId Id { get; } = id;
 
         public string Name { get; } = name;
 
-        public bool IsActive { get; } = isActive;
+        public bool IsActive { get; private set; } = isActive;
 
         public ObservableCollection<EntryVm> Entries { get; } = [];
+
+        public void SetActive(bool value)
+        {
+            if (IsActive == value)
+            {
+                return;
+            }
+            IsActive = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsActive)));
+        }
     }
 
     private static string OneLine(string text) => text.ReplaceLineEndings(" ");
@@ -1656,6 +1710,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         string Position,
         TimeSpan Duration,
         bool IsLinked = false,
+        bool IsCurrent = false,
         EndAction EffectiveEndAction = EndAction.Advance,
         bool IsNote = false,
         bool IsExpanded = false,

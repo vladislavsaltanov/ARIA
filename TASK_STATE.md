@@ -119,10 +119,52 @@ Avalonia docs (`/avaloniaui/avalonia-docs`, how-to/listbox-how-to): дефолт
 
 ---
 
+## T4 — Мерцание строки проекта при клике в списке проектов
+
+**Статус:** done (2026-11-27). **Приоритет:** medium. **Область:** rail-projects / VM rebuild.
+
+### Симптом
+Клик по строке проекта в рельсе даёт несколько быстрых мерцаний подсветки.
+
+### RCA (подтверждено пробой)
+Проба (`T4ProbeTests`, удалена после снятия данных): каждое выделение проекта давало `CollectionChanged = Reset + Add + Add`
+(`Projects.Clear()` + пересоздание всех `ProjectVm`), причём экземпляры проектов пересоздавались (`instances kept: False`).
+Список пересоздаёт контейнеры → на них повторно срабатывают стили `:pointerover`/`:selected` с `BrushTransition`,
+что и видно как мерцание.
+
+### Фикс
+В `PlaylistsViewModel` добавлен быстрый путь: если при пересборке отличается только `ActiveId`
+(ключ содержимого `BuildKey(..., includeActive: false)` совпал), коллекция `Projects` не пересоздаётся —
+только обновляются флаги `IsActive` (`ProjectVm.SetActive` + `INotifyPropertyChanged`) и выбор.
+Прочие изменения (linked, faults, expanded, row settings) по-прежнему идут полной пересборкой.
+Тест `ProjectsViewModelTests.SelectionChange_KeepsProjectInstances` (0 collection-событий, те же экземпляры, флаги переключились).
+
+---
+
+## T5 — Перманентная подсветка текущей записи (играет/на паузе)
+
+**Статус:** done (2026-11-27). **Приоритет:** medium. **Область:** playlist-row styling / transport sync.
+
+### Требование
+Текущий энтри (играет или на паузе) должен быть подсвечен постоянно, независимо от того, выбран он или нет.
+
+### Решение пользователя (2026-11-27)
+Вариант «линия + фон»: фон `BrushHover` (#1A1A1A) + янтарная линия 2px слева; выбранная строка (#222222) перекрывает отметку.
+
+### Реализация
+- `TransportDelta` теперь обновляет `_currentEntryId` (Playing/Paused → `Current.EntryId`, иначе null) и перестраивает строки при смене;
+  `_currentEntryId` добавлен в `BuildKey`, чтобы изменение не съедалось быстрым путём.
+- `EntryVm.IsCurrent`; в `PlaylistCenter.axaml` — `Classes.current` + стиль `Border.plRow.current:not(.selected)`.
+- Тест `ProjectsViewModelTests.PlayingEntry_IsMarkedCurrent_AndClearedOnStop` (Play → отмечен, Pause → остаётся, Stop → снимается).
+- DESIGN.md: контракт описан в разделе States.
+
+---
+
 ## Общие замечания
 
 - Правила репозитория: без комментариев в коде, `TreatWarningsAsErrors`, коммит только после зелёного `dotnet build` + `dotnet test`.
 - Полный прогон после каждой задачи: `dotnet build` → `dotnet test` (весь солюшен, 0 предупреждений).
-- Итог 2026-11-27: `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — 1366 зелёных, 0 упавших.
+- Итог 2026-11-27: `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — 1366 зелёных, 0 упавших (T1–T3).
+- T4/T5: полный прогон после их правок — ниже в разделе «Прогоны».
 - Реализация: T1 и T3 — `PlaylistsViewModel.cs`; T2 — `PlaylistCenter.axaml` (+ DESIGN.md).
   Визуальную проверку T2 в живом приложении не делали — только headless-контракт (стоит кликнуть строки глазами).

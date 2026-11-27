@@ -230,6 +230,48 @@ public sealed class ProjectsViewModelTests
     }
 
     [Fact]
+    public void SelectionChange_KeepsProjectInstances()
+    {
+        var first = new Project(ProjectId.New(), "A", [new ProjectEntry(EntryId.New(), new TrackContent(TestTrack.Id))]);
+        var last = new Project(ProjectId.New(), "B", [new ProjectEntry(EntryId.New(), new TrackContent(TestTrack.Id))]);
+        using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+        bus.Submit(new ClientId("setup"), 1, new LoadShow([TestTrack], [first, last], first.Id));
+        using var vm = new ProjectsViewModel(bus, () => [TestTrack]);
+        var beforeA = vm.Projects[0];
+        var beforeB = vm.Projects[1];
+        var collectionEvents = 0;
+        vm.Projects.CollectionChanged += (_, _) => collectionEvents++;
+
+        vm.SelectedProject = vm.Projects[1];
+
+        Assert.Equal(0, collectionEvents);
+        Assert.Same(beforeA, vm.Projects[0]);
+        Assert.Same(beforeB, vm.Projects[1]);
+        Assert.False(vm.Projects[0].IsActive);
+        Assert.True(vm.Projects[1].IsActive);
+        Assert.Same(vm.Projects[1], vm.SelectedProject);
+    }
+
+    [Fact]
+    public void PlayingEntry_IsMarkedCurrent_AndClearedOnStop()
+    {
+        var entry = new ProjectEntry(EntryId.New(), new TrackContent(TestTrack.Id));
+        var project = new Project(ProjectId.New(), "Main", [entry]);
+        using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+        bus.Submit(new ClientId("setup"), 1, new LoadShow([TestTrack], [project], project.Id));
+        using var vm = new ProjectsViewModel(bus, () => [TestTrack]);
+
+        bus.Submit(new ClientId("test"), 2, new Play());
+        Assert.True(vm.Projects[0].Entries[0].IsCurrent);
+
+        bus.Submit(new ClientId("test"), 3, new Pause());
+        Assert.True(vm.Projects[0].Entries[0].IsCurrent);
+
+        bus.Submit(new ClientId("test"), 4, new Stop());
+        Assert.False(vm.Projects[0].Entries[0].IsCurrent);
+    }
+
+    [Fact]
     public void CreateProject_SelectsNewProject()
     {
         var (bus, _, _) = Setup();
