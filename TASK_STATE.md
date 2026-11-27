@@ -164,7 +164,7 @@ Avalonia docs (`/avaloniaui/avalonia-docs`, how-to/listbox-how-to): дефолт
 
 - Правила репозитория: без комментариев в коде, `TreatWarningsAsErrors`, коммит только после зелёного `dotnet build` + `dotnet test`.
 - Полный прогон после каждой задачи: `dotnet build` → `dotnet test` (весь солюшен, 0 предупреждений).
-- Итог 2026-11-27: `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — 1366 зелёных, 0 упавших (T1–T3).
-- T4/T5: полный прогон после их правок — ниже в разделе «Прогоны».
+- Итог 2026-11-27 (после T4/T5): `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — 1368 зелёных, 0 упавших.
+  Коммиты: `a5dc0b7` (T1–T3), `1a58975` (T4–T5).
 - Реализация: T1 и T3 — `PlaylistsViewModel.cs`; T2 — `PlaylistCenter.axaml` (+ DESIGN.md).
   Визуальную проверку T2 в живом приложении не делали — только headless-контракт (стоит кликнуть строки глазами).
