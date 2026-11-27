@@ -160,11 +160,23 @@ Avalonia docs (`/avaloniaui/avalonia-docs`, how-to/listbox-how-to): дефолт
 
 ---
 
+## T6 — Рельса проектов: убрать резкий hover, мягкая анимация выбора
+
+**Статус:** done (2026-11-27). **Приоритет:** low. **Область:** rail-projects styling.
+
+### Решение
+`RailPlaylists.axaml`: `pointerover` → `Transparent` (локальный селектор перекрывает глобальный `BrushSurfaceAlt`);
+выбранная строка — `BrushHover` (#1A1A1A) вместо SurfaceAlt (#1F1F1F); `BrushTransition` 0.3 с перенесён в `:selected`
+(появление плавное, снятие мгновенное). DESIGN.md (States, RailProjects) обновлён.
+Проверено: build 0 предупреждений; `dotnet test ARIA.slnx` — 1368 зелёных. Коммит `9831191`.
+
+---
+
 ## Общие замечания
 
 - Правила репозитория: без комментариев в коде, `TreatWarningsAsErrors`, коммит только после зелёного `dotnet build` + `dotnet test`.
 - Полный прогон после каждой задачи: `dotnet build` → `dotnet test` (весь солюшен, 0 предупреждений).
 - Итог 2026-11-27 (после T4/T5): `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — 1368 зелёных, 0 упавших.
-  Коммиты: `a5dc0b7` (T1–T3), `1a58975` (T4–T5).
+  Коммиты: `a5dc0b7` (T1–T3), `1a58975` (T4–T5), `9831191` (T6).
 - Реализация: T1 и T3 — `PlaylistsViewModel.cs`; T2 — `PlaylistCenter.axaml` (+ DESIGN.md).
   Визуальную проверку T2 в живом приложении не делали — только headless-контракт (стоит кликнуть строки глазами).
