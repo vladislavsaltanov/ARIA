@@ -172,6 +172,25 @@ Avalonia docs (`/avaloniaui/avalonia-docs`, how-to/listbox-how-to): дефолт
 
 ---
 
+## T7 — Единая политика hover/анимаций для всех кнопок и списков
+
+**Статус:** done (2026-11-27, после зелёного прогона). **Приоритет:** medium. **Область:** styling (все представления).
+
+### Правило
+Hover больше не даёт резкой заливки: везде BrushHover (#1A1A1A) вместо
+SurfaceHi/SurfaceAlt; переход 300 мс ease-out на появление, уход курсора мгновенный.
+Семантические цвета (PANIC, текущая строка сценария, mention) сохранены.
+
+### Затронуто
+`App.axaml` (глобальный ListBoxItem), `TransportBar` (bar, panic), `MainWindow`
+(railAction, ghost — добавлен переход), `SettingsDialog` (action, SectionNav),
+`RemotePanel` (action), `QueueColumn` (qRow, headerChip), `RailPlaylists` (railChip),
+`PlaylistCenter` (chip, chipIcon), `ScriptPanel` (scriptLine, scriptFooter, TabsList),
+`PlaybackHeader` (clockBtn). DESIGN.md — раздел Motion переписан под это правило.
+Проверка: `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — полный прогон.
+
+---
+
 ## Общие замечания
 
 - Правила репозитория: без комментариев в коде, `TreatWarningsAsErrors`, коммит только после зелёного `dotnet build` + `dotnet test`.

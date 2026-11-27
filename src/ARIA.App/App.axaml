@@ -60,7 +60,7 @@
       <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
     </Style>
     <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
     <Style Selector="TextBox">
       <Setter Property="SelectionBrush" Value="{StaticResource BrushSurfaceHi}"/>

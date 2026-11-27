@@ -24,7 +24,7 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Transitions">
         <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.15"/>
+          <BrushTransition Property="Background" Duration="0:0:0.3"/>
         </Transitions>
       </Setter>
     </Style>
@@ -32,7 +32,7 @@
       <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
     </Style>
     <Style Selector="Button.railAction:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
     <Style Selector="Button.ghost">
       <Setter Property="Background" Value="Transparent"/>
@@ -46,9 +46,14 @@
     </Style>
     <Style Selector="Button.ghost /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.3"/>
+        </Transitions>
+      </Setter>
     </Style>
     <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
     <Style Selector="Border#PaneResizer:pointerover">
       <Setter Property="Background" Value="{StaticResource BrushLine}"/>

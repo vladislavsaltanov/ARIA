@@ -38,12 +38,12 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Transitions">
         <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.15"/>
+          <BrushTransition Property="Background" Duration="0:0:0.3"/>
         </Transitions>
       </Setter>
     </Style>
     <Style Selector="Button.railChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,*" DragDrop.AllowDrop="True" DragDrop.Drop="OnRailDropped" DragDrop.DragOver="OnRailDragOver">
