@@ -218,6 +218,18 @@ public sealed class ProjectsViewModelTests
     }
 
     [Fact]
+    public void Restore_ActiveProject_IsSelectedOnColdStart()
+    {
+        var first = new Project(ProjectId.New(), "A", [new ProjectEntry(EntryId.New(), new TrackContent(TestTrack.Id))]);
+        var last = new Project(ProjectId.New(), "B", [new ProjectEntry(EntryId.New(), new TrackContent(TestTrack.Id))]);
+        using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+        bus.Submit(new ClientId("setup"), 1, new LoadShow([TestTrack], [first, last], last.Id));
+        using var vm = new ProjectsViewModel(bus, () => [TestTrack]);
+
+        Assert.Same(vm.Projects[1], vm.SelectedProject);
+    }
+
+    [Fact]
     public void CreateProject_SelectsNewProject()
     {
         var (bus, _, _) = Setup();

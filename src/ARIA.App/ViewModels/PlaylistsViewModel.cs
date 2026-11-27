@@ -1114,14 +1114,12 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         }
     }
 
-    public void AddNote(ProjectVm project)
+    public void AddNote(ProjectVm project, EntryVm? anchor = null)
     {
         CommitNoteEdit();
-        var index = SelectedEntry is { IsNote: false } selected && project.Entries.Contains(selected)
-            ? project.Entries.IndexOf(selected) + 1
-            : project.Entries.Count;
-        _pendingSelect = (project.Id, index);
-        Submit(new AddNoteEntry(project.Id, "Заметка", index));
+        var at = anchor is { } entry && project.Entries.Contains(entry) ? project.Entries.IndexOf(entry) : (int?)null;
+        _pendingSelect = (project.Id, at ?? project.Entries.Count);
+        Submit(new AddNoteEntry(project.Id, "Заметка", at));
     }
 
     public void SetNoteText(EntryVm entry, string text)
@@ -1483,7 +1481,10 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             }
         }
         _syncingSelection = true;
-        SelectedProject = awaited ?? Projects.FirstOrDefault(p => p.Id == selectedProjectId) ?? Projects.FirstOrDefault();
+        SelectedProject = awaited
+            ?? Projects.FirstOrDefault(p => p.Id == selectedProjectId)
+            ?? Projects.FirstOrDefault(p => p.Id == state.ActiveId)
+            ?? Projects.FirstOrDefault();
         var pendingRow = _pendingSelect is { } pending && SelectedProject?.Id == pending.Project && pending.Index < SelectedProject.Entries.Count
             ? SelectedProject.Entries[pending.Index]
             : null;

@@ -301,7 +301,8 @@ public partial class ProjectCenter : UserControl
         if (DataContext is ProjectsViewModel viewModel && viewModel.SelectedProject is { } project)
         {
             ResetDragState();
-            viewModel.AddNote(project);
+            var anchor = sender is MenuItem { DataContext: ProjectsViewModel.EntryVm entry } ? entry : null;
+            viewModel.AddNote(project, anchor);
         }
     }
 

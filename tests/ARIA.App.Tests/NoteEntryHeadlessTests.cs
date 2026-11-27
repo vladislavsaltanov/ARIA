@@ -9,6 +9,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.VisualTree;
 
@@ -132,4 +133,59 @@ public sealed class NoteEntryHeadlessTests : IDisposable
             return 0;
         }, CancellationToken.None);
     }
+
+    [Fact]
+    public async Task SelectingAnotherRow_ClearsPreviousRowInstantly()
+    {
+        await _session.Dispatch(async () =>
+        {
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            var project = new Project(ProjectId.New(), "Main",
+            [
+                new ProjectEntry(EntryId.New(), new TrackContent(TestTrack.Id)),
+                new ProjectEntry(EntryId.New(), new TrackContent(TestTrack.Id)),
+                new ProjectEntry(EntryId.New(), new TrackContent(TestTrack.Id))
+            ]);
+            bus.Submit(new ClientId("setup"), 1, new LoadShow([TestTrack], [project], project.Id));
+            using var vm = new ProjectsViewModel(bus, () => [TestTrack]);
+            var center = new ProjectCenter { DataContext = vm };
+            var window = new Window { Content = center, Width = 1200, Height = 800 };
+            window.Show();
+            window.UpdateLayout();
+            center.EntryListBox.UpdateLayout();
+
+            Click(window, center, 0);
+            await Task.Delay(300);
+            window.UpdateLayout();
+            center.EntryListBox.UpdateLayout();
+            var previous = RowOf(center, 0);
+            Assert.Equal(Color.Parse("#FF222222"), ColorOf(previous.Background));
+
+            Click(window, center, 1);
+            Assert.Equal(Colors.Transparent, ColorOf(previous.Background));
+            await Task.Delay(20);
+            Assert.Equal(Colors.Transparent, ColorOf(previous.Background));
+            await Task.Delay(300);
+            window.UpdateLayout();
+            center.EntryListBox.UpdateLayout();
+            Assert.Equal(Color.Parse("#FF222222"), ColorOf(RowOf(center, 1).Background));
+            window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
+    private static void Click(Window window, ProjectCenter center, int index)
+    {
+        var item = (Visual)center.EntryListBox.ContainerFromIndex(index)!;
+        var point = item.TranslatePoint(new Point(60, 22), window)!.Value;
+        window.MouseMove(point);
+        window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+        window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+    }
+
+    private static Border RowOf(ProjectCenter center, int index) =>
+        (center.EntryListBox.ContainerFromIndex(index) as Control)?
+            .GetVisualDescendants()
+            .OfType<Border>()
+            .First(border => border.Classes.Contains("plRow"))!;
 }

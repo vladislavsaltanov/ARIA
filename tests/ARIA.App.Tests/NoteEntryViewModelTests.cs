@@ -66,11 +66,26 @@ public sealed class NoteEntryViewModelTests
     }
 
     [Fact]
-    public void AddNote_InsertsAfterSelectedEntry_AndSelectsIt()
+    public void AddNote_WithAnchor_InsertsAboveAnchorAndSelectsIt()
+    {
+        var (bus, _, vm) = Setup(TrackEntry(), TrackEntry());
+        using var _ = vm;
+        var anchor = vm.Projects[0].Entries[1];
+
+        vm.AddNote(vm.Projects[0], anchor);
+
+        var entries = bus.Snapshot().Show.Projects[0].Entries;
+        Assert.Equal(3, entries.Length);
+        Assert.IsType<NoteContent>(entries[1].Content);
+        Assert.IsType<TrackContent>(entries[2].Content);
+        Assert.True(vm.SelectedEntry!.IsNote);
+    }
+
+    [Fact]
+    public void AddNote_WithoutAnchor_AppendsAtEnd()
     {
         var (bus, _, vm) = Setup(TrackEntry());
         using var _ = vm;
-        vm.SelectedEntry = vm.Projects[0].Entries[0];
 
         vm.AddNote(vm.Projects[0]);
 

@@ -14,17 +14,17 @@
     </Style>
     <Style Selector="Border.plRow">
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Transitions">
-        <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.12"/>
-        </Transitions>
-      </Setter>
     </Style>
     <Style Selector="Border.plRow:pointerover">
       <Setter Property="Background" Value="Transparent"/>
     </Style>
     <Style Selector="Border.plRow.selected">
       <Setter Property="Background" Value="#222222"/>
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.12"/>
+        </Transitions>
+      </Setter>
     </Style>
     <Style Selector="Border.plRow.note">
       <Setter Property="BorderBrush" Value="{StaticResource BrushNoteLine}"/>
@@ -207,6 +207,7 @@
                     Classes.selected="{Binding $parent[ListBoxItem].IsSelected}" CornerRadius="6" Padding="10,0,12,0">
               <Border.ContextMenu>
                 <ContextMenu>
+                  <MenuItem Header="Вставить заметку" Click="OnAddNoteClick"/>
                   <MenuItem Header="Править" Click="OnEditNoteClick" IsVisible="{Binding IsNote}"/>
                   <MenuItem Header="В очередь" Click="OnEnqueueClick" IsVisible="{Binding !IsNote}"/>
                   <MenuItem Header="Действие в конце" SubmenuOpened="OnEndActionMenuOpened" IsVisible="{Binding !IsNote}">
