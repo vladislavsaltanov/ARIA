@@ -1,0 +1,9 @@
+0 'Пульт' leftInset=12.0 navX=20.0 textX=32.0 presX=20.0 presPad=12,0,12,0
+1 'Мониторы' leftInset=12.0 navX=20.0 textX=32.0 presX=20.0 presPad=12,0,12,0
+2 'Жесты' leftInset=12.0 navX=20.0 textX=32.0 presX=20.0 presPad=12,0,12,0
+3 'Часы' leftInset=12.0 navX=20.0 textX=32.0 presX=20.0 presPad=12,0,12,0
+4 'Формат строк' leftInset=12.0 navX=20.0 textX=32.0 presX=20.0 presPad=12,0,12,0
+5 'Воспроизведение' leftInset=12.0 navX=20.0 textX=32.0 presX=20.0 presPad=12,0,12,0
+6 'Звук' leftInset=12.0 navX=20.0 textX=32.0 presX=20.0 presPad=12,0,12,0
+7 'Движок' leftInset=12.0 navX=20.0 textX=32.0 presX=20.0 presPad=12,0,12,0
+8 'Журнал' leftInset=12.0 navX=20.0 textX=32.0 presX=20.0 presPad=12,0,12,0

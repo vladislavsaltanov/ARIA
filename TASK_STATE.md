@@ -206,13 +206,14 @@ SurfaceHi/SurfaceAlt; переход 300 мс ease-out на появление, 
 из-за чего текст стоял выше центра подсвеченной полосы.
 
 ### Фикс
-`SettingsDialog.axaml`: явный `ItemTemplate` (TextBlock), `Padding=0` и
-`VerticalContentAlignment=Center` на `ListBox#SectionNav ListBoxItem` и на его ContentPresenter.
-Замер после фикса: `d = -0.5 px` (субпиксельный остаток от нечётной высоты строки 15 в строке 36),
-одинаково у всех пунктов.
+`SettingsDialog.axaml`: явный `ItemTemplate` (TextBlock); на `ListBox#SectionNav ListBoxItem`
+`Padding="12,0"` (левый отступ текста) + `VerticalContentAlignment=Center`; на ContentPresenter —
+только центрирование (его `Padding` приходит из template binding на Padding элемента).
+Замер после фикса: по вертикали `d = -0.5 px`, слева `inset = 12 px` — одинаково у всех пунктов.
 
 ### Тест
-`NavItems_TextIsVerticallyCentered` — контракт: центр текста в пределах 1 px от центра строки для каждого пункта.
+`NavItems_TextIsVerticallyCentered` — контракт: центр текста в пределах 1 px от центра строки
+и левый отступ 12 ± 1 px для каждого пункта.
 Проверка всего класса: `dotnet test tests/ARIA.App.Tests --filter SettingsDialogHeadlessTests` — 6/6.
 
 ---

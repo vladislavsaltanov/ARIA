@@ -211,6 +211,12 @@ public sealed class SettingsDialogHeadlessTests : IDisposable
                 {
                     mismatches.Add($"{index} '{text.Text}' d={textCenter.Y - presenterCenter.Y:F1}");
                 }
+                var leftInset = text.TranslatePoint(new Avalonia.Point(0, 0), dialog)!.Value.X
+                    - presenter.TranslatePoint(new Avalonia.Point(0, 0), dialog)!.Value.X;
+                if (Math.Abs(leftInset - 12.0) > 1.0)
+                {
+                    mismatches.Add($"{index} '{text.Text}' leftInset={leftInset:F1}");
+                }
             }
             Assert.True(mismatches.Count == 0, string.Join("; ", mismatches));
             dialog.Close();
