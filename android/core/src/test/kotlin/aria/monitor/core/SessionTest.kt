@@ -348,6 +348,24 @@ class SessionTest {
     }
 
     @Test
+    fun failedSendDropsConnectionAndReconnectsWithBackoff() = runTest {
+        val rig = connected()
+        val socket = rig.socket
+        socket.sendAccepted = false
+
+        step(250)
+
+        assertNotNull(socket.closedAtMs)
+        assertEquals(LinkState.Offline, rig.session.state.value.link)
+        assertEquals(1, rig.authenticator.calls.size)
+
+        step(500)
+
+        assertEquals(listOf(0.0, 750.0), rig.authTimes())
+        assertEquals(2, rig.transport.sockets.size)
+    }
+
+    @Test
     fun hostLevelsAppliedAndEchoed() = runTest {
         val rig = playing()
 

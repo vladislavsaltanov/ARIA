@@ -45,13 +45,18 @@ class FakeSocket(
     @Volatile
     var closedAtMs: Double? = null
 
-    override fun send(text: String) {
+    @Volatile
+    var sendAccepted = true
+
+    override fun send(text: String): Boolean {
+        if (!sendAccepted) return false
         val frame = Frame(clock.nowMs(), Json.parseToJsonElement(text).jsonObject)
         frames += frame
         val rtt = pongRttMs
         if (rtt != null && frame.type == "ping") {
             listener.onText(pongJson(frame.json.getValue("t0").jsonPrimitive.double - rtt, hostUsAtLocal(frame.atMs, hostAheadMs)))
         }
+        return true
     }
 
     override fun close() {

@@ -131,13 +131,14 @@ internal class AnsweringSocket(
 ) : MonitorSocket {
     val sent = CopyOnWriteArrayList<JsonObject>()
 
-    override fun send(text: String) {
+    override fun send(text: String): Boolean {
         val message = Json.parseToJsonElement(text).jsonObject
         sent += message
         if (answersPings() && message.getValue("type").jsonPrimitive.content == "ping") {
             val hostUs = hostUsAtLocal(clock.nowMs())
             listener.onText("""{"type":"pong","t0":${message.getValue("t0").jsonPrimitive.double},"t1":$hostUs,"t2":$hostUs}""")
         }
+        return true
     }
 
     override fun close() = Unit

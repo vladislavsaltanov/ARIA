@@ -310,7 +310,7 @@ class Session(
     }
 
     private fun send(message: ClientMessage) {
-        if (connected) socket?.send(ProtocolCodec.encode(message))
+        if (connected && socket?.send(ProtocolCodec.encode(message)) == false) connectionLost()
     }
 
     private fun sendStats() {
