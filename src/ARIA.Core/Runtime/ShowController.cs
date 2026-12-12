@@ -994,7 +994,6 @@ public sealed class ShowController : IShowHandler
             && _entryMap.TryGetValue(currentEntry, out var location)
             && location.Project.Id == command.Project)
         {
-            PushCurrentAudio();
             RefreshCurrentEndAction();
         }
         EmitShow();
