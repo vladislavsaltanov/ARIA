@@ -37,6 +37,20 @@
     <Style Selector="Button.action:disabled">
       <Setter Property="Opacity" Value="0.45"/>
     </Style>
+    <Style Selector="TabItem">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
+      <Setter Property="Padding" Value="10,6"/>
+    </Style>
+    <Style Selector="TabItem:selected">
+      <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+    </Style>
+    <Style Selector="NumericUpDown">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="FontSize" Value="12"/>
+    </Style>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,*,Auto" Margin="16,16,16,16">
     <StackPanel Spacing="8" Margin="0,0,0,8">

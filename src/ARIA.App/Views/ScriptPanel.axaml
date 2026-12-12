@@ -97,6 +97,7 @@
     <Style Selector="ListBox#TabsList ListBoxItem">
       <Setter Property="MinHeight" Value="26"/>
       <Setter Property="Margin" Value="0,0,6,0"/>
+      <Setter Property="CornerRadius" Value="13"/>
     </Style>
     <Style Selector="ListBox#TabsList ListBoxItem /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent"/>
