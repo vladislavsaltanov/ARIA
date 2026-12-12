@@ -327,6 +327,27 @@ class SessionTest {
     }
 
     @Test
+    fun forgetHostClosesSocketClearsPairingAndNeedsPairing() = runTest {
+        val rig = SessionRig(this)
+        rig.store.pairing = SHOW_PAIRING
+        connected(rig)
+        val socket = rig.socket
+
+        rig.session.forgetHost()
+        runCurrent()
+
+        assertNotNull(socket.closedAtMs)
+        assertEquals(listOf<Pairing?>(null), rig.store.savedPairings)
+        assertNull(rig.store.pairing)
+        assertTrue(rig.session.state.value.needsPairing)
+        assertEquals(LinkState.Offline, rig.session.state.value.link)
+
+        step(60_000)
+        assertEquals(1, rig.authenticator.calls.size)
+        assertEquals(1, rig.transport.sockets.size)
+    }
+
+    @Test
     fun hostLevelsAppliedAndEchoed() = runTest {
         val rig = playing()
 

@@ -85,6 +85,15 @@ class Session(
 
     fun stop(): Job = control.launch { halt() }
 
+    fun forgetHost() {
+        onControl {
+            pairing = null
+            store.savePairing(null)
+            halt()
+            mutableState.update { it.copy(needsPairing = true) }
+        }
+    }
+
     fun setLevels(levels: Levels) {
         onControl {
             settingsLoaded.await()
