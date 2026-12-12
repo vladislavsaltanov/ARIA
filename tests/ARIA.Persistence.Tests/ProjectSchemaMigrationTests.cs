@@ -99,6 +99,171 @@ public sealed class ProjectSchemaMigrationTests : IDisposable
         Assert.Equal(trackId, ((TrackContent)Assert.Single(project.Entries).Content).TrackId.Value);
     }
 
+    [Fact]
+    public void LegacyDbWithoutProjectsSettingsColumn_LoadsProjectsWithNullSettings()
+    {
+        var track = TestFactory.Track("base");
+        var entryId = Guid.NewGuid();
+        var projectId = Guid.NewGuid();
+        CreateOldShapeProjectsDatabase(track, entryId, projectId);
+
+        using (var store = new SqliteLibraryStore(_dbPath))
+        {
+            var (tracks, projects) = store.Load();
+
+            Assert.Equal(track.Id, Assert.Single(tracks).Id);
+            var project = Assert.Single(projects);
+            Assert.Equal(projectId, project.Id.Value);
+            Assert.Equal("Old", project.Name);
+            Assert.Null(project.Settings);
+            var entry = Assert.Single(project.Entries);
+            Assert.Equal(entryId, entry.Id.Value);
+            Assert.Equal(track.Id, ((TrackContent)entry.Content).TrackId);
+            Assert.Equal("legacy", ((TrackContent)entry.Content).Overrides!.Name);
+        }
+
+        using (var store = new SqliteLibraryStore(_dbPath))
+        {
+            Assert.Null(Assert.Single(store.Load().Projects).Settings);
+        }
+    }
+
+    [Fact]
+    public void ProjectSettings_RoundTripsThroughLibrary()
+    {
+        var track = TestFactory.Track("base");
+        var settings = FullSettings();
+        var project = TestFactory.Project("Main", TestFactory.Entry(track)) with { Settings = settings };
+        using (var store = new SqliteLibraryStore(_dbPath))
+        {
+            store.Upsert([track], [project]);
+        }
+
+        using (var store = new SqliteLibraryStore(_dbPath))
+        {
+            var loaded = Assert.Single(store.Load().Projects);
+
+            AssertSettingsEqual(settings, loaded.Settings);
+        }
+    }
+
+    [Fact]
+    public void ProjectSettings_NullSurvivesAsNullInLibrary()
+    {
+        var track = TestFactory.Track("base");
+        var project = TestFactory.Project("Main", TestFactory.Entry(track));
+        Assert.Null(project.Settings);
+        using (var store = new SqliteLibraryStore(_dbPath))
+        {
+            store.Upsert([track], [project]);
+        }
+
+        using (var store = new SqliteLibraryStore(_dbPath))
+        {
+            Assert.Null(Assert.Single(store.Load().Projects).Settings);
+        }
+    }
+
+    [Fact]
+    public void ProjectSettings_EmptySurvivesAsNonNullInLibrary()
+    {
+        var track = TestFactory.Track("base");
+        var project = TestFactory.Project("Main", TestFactory.Entry(track)) with { Settings = ProjectSettings.Empty };
+        using (var store = new SqliteLibraryStore(_dbPath))
+        {
+            store.Upsert([track], [project]);
+        }
+
+        using (var store = new SqliteLibraryStore(_dbPath))
+        {
+            Assert.Equal(ProjectSettings.Empty, Assert.Single(store.Load().Projects).Settings);
+        }
+    }
+
+    private static ProjectSettings FullSettings() => new(
+        DefaultEndAction: EndAction.Pause,
+        SmoothingEnabled: false,
+        ManualCrossfade: TimeSpan.FromMilliseconds(111),
+        AutoCrossfade: TimeSpan.FromMilliseconds(222),
+        StartFade: TimeSpan.FromMilliseconds(333),
+        StopFade: TimeSpan.FromMilliseconds(444),
+        SeekFade: TimeSpan.FromMilliseconds(555),
+        MarkerFade: TimeSpan.FromMilliseconds(666),
+        NormalizeEnabled: true,
+        NormalizeTargetLufs: -18.5,
+        Eq: new AudioEq([.. AudioEq.DefaultFrequencies.Select((f, i) => new EqBand(f, i - 3, 0.7f + i * 0.1f))]),
+        GainOffsetDb: -3.5,
+        CountNotesInNumbering: true);
+
+    private static void AssertSettingsEqual(ProjectSettings expected, ProjectSettings? actual)
+    {
+        Assert.NotNull(actual);
+        Assert.Equal(expected.DefaultEndAction, actual.DefaultEndAction);
+        Assert.Equal(expected.SmoothingEnabled, actual.SmoothingEnabled);
+        Assert.Equal(expected.ManualCrossfade, actual.ManualCrossfade);
+        Assert.Equal(expected.AutoCrossfade, actual.AutoCrossfade);
+        Assert.Equal(expected.StartFade, actual.StartFade);
+        Assert.Equal(expected.StopFade, actual.StopFade);
+        Assert.Equal(expected.SeekFade, actual.SeekFade);
+        Assert.Equal(expected.MarkerFade, actual.MarkerFade);
+        Assert.Equal(expected.NormalizeEnabled, actual.NormalizeEnabled);
+        Assert.Equal(expected.NormalizeTargetLufs, actual.NormalizeTargetLufs);
+        Assert.Equal(expected.GainOffsetDb, actual.GainOffsetDb);
+        Assert.Equal(expected.CountNotesInNumbering, actual.CountNotesInNumbering);
+        if (expected.Eq is null)
+        {
+            Assert.Null(actual.Eq);
+            return;
+        }
+        Assert.NotNull(actual.Eq);
+        Assert.Equal(expected.Eq.Bands.Length, actual.Eq.Bands.Length);
+        for (var i = 0; i < expected.Eq.Bands.Length; i++)
+        {
+            Assert.Equal(expected.Eq.Bands[i], actual.Eq.Bands[i]);
+        }
+    }
+
+    private void CreateOldShapeProjectsDatabase(Track track, Guid entryId, Guid projectId)
+    {
+        using var connection = new SqliteConnection($"Data Source={_dbPath};Pooling=false");
+        connection.Open();
+        Execute(connection, """
+            CREATE TABLE tracks(
+                id TEXT PRIMARY KEY,
+                file_path TEXT NOT NULL,
+                default_name TEXT NOT NULL,
+                duration_ticks INTEGER NOT NULL,
+                gain_db REAL NOT NULL,
+                end_action INTEGER NOT NULL,
+                fade_in_ticks INTEGER,
+                fade_in_curve INTEGER,
+                fade_out_ticks INTEGER,
+                fade_out_curve INTEGER,
+                markers_json TEXT,
+                audio_json TEXT)
+            """);
+        Execute(connection, """
+            CREATE TABLE projects(
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                position INTEGER NOT NULL)
+            """);
+        Execute(connection, """
+            CREATE TABLE project_entries(
+                id TEXT PRIMARY KEY,
+                project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+                track_id TEXT,
+                position INTEGER NOT NULL,
+                overrides_json TEXT,
+                text TEXT)
+            """);
+        Execute(connection, "INSERT INTO tracks(id, file_path, default_name, duration_ticks, gain_db, end_action) " +
+            $"VALUES('{track.Id.Value}', '{track.FilePath}', '{track.DefaultName}', {track.Duration.Ticks}, 0, 0)");
+        Execute(connection, $"INSERT INTO projects(id, name, position) VALUES('{projectId}', 'Old', 0)");
+        Execute(connection, "INSERT INTO project_entries(id, project_id, track_id, position, overrides_json) " +
+            $"VALUES('{entryId}', '{projectId}', '{track.Id.Value}', 0, '{{\"Name\":\"legacy\"}}')");
+    }
+
     private void CreateLegacyDatabase(Track track, Guid entryId, Guid projectId)
     {
         using var connection = new SqliteConnection($"Data Source={_dbPath};Pooling=false");
