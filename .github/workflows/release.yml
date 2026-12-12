@@ -62,6 +62,8 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
       - name: Publish win-x64 bundle
+        env:
+          MSYS_NO_PATHCONV: 1
         run: |
           dotnet publish src/ARIA.App -c Release -r win-x64 \
             --self-contained -o publish/win-x64/stage \

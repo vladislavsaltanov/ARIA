@@ -166,6 +166,14 @@ JNIEXPORT jint JNICALL Java_aria_monitor_engine_OboeAudioEngine_nativeXrunCount(
     });
 }
 
+JNIEXPORT jdouble JNICALL Java_aria_monitor_engine_OboeAudioEngine_nativeOutputLatencyMs(JNIEnv*, jobject, jlong handle) {
+    Engine* engine = engineOf(handle);
+    return guarded<jdouble>(0.0, [engine] {
+        std::lock_guard<std::mutex> lock(engine->control);
+        return static_cast<jdouble>(engine->output->outputLatencyMs());
+    });
+}
+
 JNIEXPORT void JNICALL Java_aria_monitor_engine_OboeAudioEngine_nativeGrowBuffer(JNIEnv*, jobject, jlong handle) {
     Engine* engine = engineOf(handle);
     guarded<bool>(false, [engine] {

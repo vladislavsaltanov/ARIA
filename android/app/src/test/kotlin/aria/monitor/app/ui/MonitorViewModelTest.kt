@@ -46,6 +46,17 @@ class MonitorViewModelTest {
     }
 
     @Test
+    fun forgetHostDelegatesToCallback() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        var calls = 0
+        val viewModel = MonitorViewModel(HeldSessionSource(), onForgetHost = { calls++ })
+
+        viewModel.forgetHost()
+
+        assertEquals(1, calls)
+    }
+
+    @Test
     fun withoutSessionTheUiIsTheEmptyOfflineState() = runTest {
         val viewModel = viewModelOver(HeldSessionSource())
 

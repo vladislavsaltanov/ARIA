@@ -65,7 +65,7 @@ public sealed class OsDropReproTests : IDisposable
         }
         Assert.NotNull(vm!.SelectedProject);
 
-        await _session.Dispatch(() =>
+        var count = await _session.Dispatch(async () =>
         {
             window!.UpdateLayout();
             var entryList = window.FindControl<Views.ProjectCenter>("ProjectCenter")!.EntryListBox;
@@ -76,16 +76,18 @@ public sealed class OsDropReproTests : IDisposable
             var transfer = new DataTransfer();
             transfer.Add(DataTransferItem.CreateFile(file));
             entryList.RaiseEvent(new DragEventArgs(DragDrop.DropEvent, transfer, entryList, new Point(10, 10), KeyModifiers.None));
-            return 0;
+            var dropDeadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
+            var entries = 0;
+            while (DateTime.UtcNow < dropDeadline && entries == 0)
+            {
+                entries = host.Bus.Snapshot().Show.Projects[0].Entries.Length;
+                if (entries == 0)
+                {
+                    await Task.Delay(50);
+                }
+            }
+            return entries;
         }, CancellationToken.None);
-
-        deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
-        var count = 0;
-        while (DateTime.UtcNow < deadline && count == 0)
-        {
-            count = host.Bus.Snapshot().Show.Projects[0].Entries.Length;
-            await Task.Delay(50);
-        }
         var probe = "not-run";
         if (count == 0)
         {

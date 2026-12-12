@@ -143,6 +143,9 @@ class FakeEngine(private val clock: MonotonicClock) : AudioEngine {
     override var xrunCount = 0
 
     @Volatile
+    var latencyMs = 0.0
+
+    @Volatile
     var startResult = true
 
     @Volatile
@@ -182,6 +185,8 @@ class FakeEngine(private val clock: MonotonicClock) : AudioEngine {
         val now = clock.nowMs()
         return OutputStamp(streamFirstFrame + ((now - streamStartMs) * SAMPLE_RATE / 1000).roundToLong(), (now * 1e6).roundToLong())
     }
+
+    override fun outputLatencyMs(): Double = latencyMs
 
     override fun growBuffer() {
         grows++

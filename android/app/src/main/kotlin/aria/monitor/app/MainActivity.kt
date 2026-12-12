@@ -43,7 +43,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val viewModel: MonitorViewModel by viewModels {
-        viewModelFactory { initializer { MonitorViewModel(sessions, appFlow::openPairing) } }
+        viewModelFactory { initializer { MonitorViewModel(sessions, appFlow::openPairing, appFlow::forgetHost) } }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

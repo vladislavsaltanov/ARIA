@@ -80,6 +80,9 @@ class OboeAudioEngine : AudioEngine {
     override val xrunCount: Int
         get() = synchronized(lock) { if (handle == NO_HANDLE) 0 else nativeXrunCount(handle) }
 
+    override fun outputLatencyMs(): Double =
+        synchronized(lock) { if (handle == NO_HANDLE) 0.0 else nativeOutputLatencyMs(handle) }
+
     override fun growBuffer() {
         synchronized(lock) { if (handle != NO_HANDLE) nativeGrowBuffer(handle) }
     }
@@ -118,6 +121,8 @@ class OboeAudioEngine : AudioEngine {
     private external fun nativeSampleStamp(handle: Long, out: LongArray): Boolean
 
     private external fun nativeXrunCount(handle: Long): Int
+
+    private external fun nativeOutputLatencyMs(handle: Long): Double
 
     private external fun nativeGrowBuffer(handle: Long)
 

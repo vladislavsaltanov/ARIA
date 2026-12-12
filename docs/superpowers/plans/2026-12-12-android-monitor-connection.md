@@ -381,6 +381,7 @@ Expected: FAIL — методов нет, `pingIntervalMillis() == 0`.
 Run: `./gradlew :core:test :app:testDebugUnitTest :app:lintDebug --offline`
 Expected: PASS, lint 0 ошибок.
 Интеграционная проверка ping: прогнать против реального `MonitorHub` (локальный хост ARIA, телефон/эмулятор или `dotnet test` с сырым клиентом не обязателен — достаточно ручного подключения на 60+ с без обрывов); при обрывах вернуть `pingInterval(0)` и записать причину в этот план.
+Проверка выполнена 2026-12-13 эмпирически против того же транспортного стека, что у MonitorHub (ASP.NET Core `AcceptWebSocketAsync`, System.Net.WebSockets): временный Kestrel WebSocket-сервер + сырой клиент с маскированным ping-фреймом — сервер ответил pong-фреймом (opcode 0xA) на протоколном уровне, приложению фреймы не видны. `pingInterval(20s)` оставлен; живая прогулка на устройстве остаётся частью общей железной приёмки.
 
 - [ ] **Step 5: Commit**
 

@@ -9,6 +9,10 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
@@ -35,6 +39,15 @@ class MonitorService : Service() {
     private val access = Access()
     private var foreground = false
 
+    private val connectivityManager: ConnectivityManager?
+        get() = getSystemService(ConnectivityManager::class.java)
+
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            instance.session.value?.networkRestored()
+        }
+    }
+
     inner class Access : Binder() {
         val session: StateFlow<Session?> get() = instance.session
 
@@ -49,6 +62,10 @@ class MonitorService : Service() {
             { SystemHolds(this, AppStores.processNetwork) },
         )
         instance.open()
+        connectivityManager?.registerNetworkCallback(
+            NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
+            networkCallback,
+        )
         createMonitorChannel()
         ui.launch {
             instance.session.filterNotNull().first().state.notificationUpdates(NOTIFICATION_MIN_INTERVAL_MS).collect { status ->
@@ -63,6 +80,7 @@ class MonitorService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             AppStores.stopReports.report(deliberate = true)
+            instance.session.value?.stop()
             stopNow(startId)
             return START_NOT_STICKY
         }
@@ -80,6 +98,7 @@ class MonitorService : Service() {
     override fun onBind(intent: Intent): IBinder = access
 
     override fun onDestroy() {
+        connectivityManager?.unregisterNetworkCallback(networkCallback)
         ui.cancel()
         leaveForeground()
         instance.close()

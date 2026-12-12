@@ -56,6 +56,7 @@ if(ARIA_HOST_TESTS)
         tests/click_test.cpp
         tests/engine_core_test.cpp
         tests/envelope_test.cpp
+        tests/latency_test.cpp
         tests/pcm_pool_test.cpp
         tests/plan_decoder_test.cpp
         tests/renderer_voice_test.cpp

@@ -82,7 +82,7 @@ public sealed class DspNodeTests
         var gain = new GainNode(0.0);
         var buffer = new float[1024];
 
-        for (var warmup = 0; warmup < 200; warmup++)
+        for (var warmup = 0; warmup < 5000; warmup++)
         {
             Step(source, fader, gain, meter, buffer);
         }

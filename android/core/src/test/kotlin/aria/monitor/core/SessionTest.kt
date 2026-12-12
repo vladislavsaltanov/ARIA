@@ -86,15 +86,35 @@ class SessionTest {
     }
 
     @Test
-    fun pingEvery250msFor5sThenEverySecond() = runTest {
-        val rig = connected()
+    fun notLockedKeepsFastPingPastFiveSeconds() = runTest {
+        val rig = SessionRig(this)
+        rig.transport.pongRttMs = 45.0
+        connected(rig)
         val openedAt = rig.socket.openedAtMs
 
         step(8000)
 
-        val pings = rig.socket.sent("ping")
-        assertEquals((0..20).map { it * 250.0 } + listOf(6000.0, 7000.0, 8000.0), pings.map { it.atMs - openedAt })
-        pings.forEach { assertEquals(it.atMs, it.number("t0")) }
+        val pings = rig.socket.sent("ping").map { it.atMs - openedAt }
+        assertEquals((0..32).map { it * 250.0 }, pings)
+        assertEquals(LinkState.Syncing, rig.session.state.value.link)
+    }
+
+    @Test
+    fun reopenResetsClockUntilFirstPong() = runTest {
+        val rig = connected()
+        step(2000)
+        assertEquals(LinkState.Locked, rig.session.state.value.link)
+        rig.transport.pongRttMs = null
+        rig.socket.pongRttMs = null
+
+        step(3500)
+
+        assertEquals(2, rig.transport.sockets.size)
+        assertNull(rig.session.hostNowUs())
+        val ping = rig.socket.sent("ping").last()
+        rig.socket.text(pongJson(ping.json.getValue("t0").jsonPrimitive.double, hostUsAtLocal(ping.atMs)))
+        runCurrent()
+        assertNotNull(rig.session.hostNowUs())
     }
 
     @Test
@@ -128,6 +148,17 @@ class SessionTest {
         assertEquals(LinkState.Locked, rig.session.state.value.link)
         assertEquals(0L, rig.session.state.value.uncertaintyUs)
         assertEquals(hostUsAtLocal(rig.clock.nowMs()).toDouble(), assertNotNull(rig.session.hostNowUs()), 1.0)
+    }
+
+    @Test
+    fun statsCarryEngineOutputLatency() = runTest {
+        val rig = connected()
+        rig.engine.latencyMs = 21.5
+
+        step(2000)
+
+        val stats = rig.socket.sent("stats").last()
+        assertEquals(21.5, stats.number("outputLatencyMs"))
     }
 
     @Test
@@ -304,6 +335,52 @@ class SessionTest {
     }
 
     @Test
+    fun networkRestoredReconnectsImmediatelyWithoutBackoff() = runTest {
+        val rig = connected()
+        rig.transport.pongRttMs = null
+        rig.socket.pongRttMs = null
+        step(2600)
+        assertEquals(1, rig.authenticator.calls.size)
+
+        rig.session.networkRestored()
+        runCurrent()
+
+        assertEquals(2, rig.authenticator.calls.size)
+        assertEquals(2, rig.transport.sockets.size)
+    }
+
+    @Test
+    fun repeatedNetworkRestoredWithinOneSecondIsIgnored() = runTest {
+        val rig = connected()
+
+        rig.session.networkRestored()
+        runCurrent()
+        assertEquals(2, rig.transport.sockets.size)
+
+        step(500)
+        rig.session.networkRestored()
+        runCurrent()
+        step(600)
+
+        assertEquals(2, rig.authenticator.calls.size)
+        assertEquals(2, rig.transport.sockets.size)
+    }
+
+    @Test
+    fun networkRestoredDoesNothingAfterKick() = runTest {
+        val rig = connected()
+        rig.socket.text(KICKED_JSON)
+        runCurrent()
+
+        rig.session.networkRestored()
+        runCurrent()
+        step(5000)
+
+        assertEquals(1, rig.authenticator.calls.size)
+        assertEquals(1, rig.transport.sockets.size)
+    }
+
+    @Test
     fun revokedForgetsPairing() = runTest {
         val rig = SessionRig(this)
         rig.store.pairing = SHOW_PAIRING
@@ -324,6 +401,45 @@ class SessionTest {
         step(60_000)
         assertEquals(1, rig.authenticator.calls.size)
         assertEquals(1, rig.transport.sockets.size)
+    }
+
+    @Test
+    fun forgetHostClosesSocketClearsPairingAndNeedsPairing() = runTest {
+        val rig = SessionRig(this)
+        rig.store.pairing = SHOW_PAIRING
+        connected(rig)
+        val socket = rig.socket
+
+        rig.session.forgetHost()
+        runCurrent()
+
+        assertNotNull(socket.closedAtMs)
+        assertEquals(listOf<Pairing?>(null), rig.store.savedPairings)
+        assertNull(rig.store.pairing)
+        assertTrue(rig.session.state.value.needsPairing)
+        assertEquals(LinkState.Offline, rig.session.state.value.link)
+
+        step(60_000)
+        assertEquals(1, rig.authenticator.calls.size)
+        assertEquals(1, rig.transport.sockets.size)
+    }
+
+    @Test
+    fun failedSendDropsConnectionAndReconnectsWithBackoff() = runTest {
+        val rig = connected()
+        val socket = rig.socket
+        socket.sendAccepted = false
+
+        step(250)
+
+        assertNotNull(socket.closedAtMs)
+        assertEquals(LinkState.Offline, rig.session.state.value.link)
+        assertEquals(1, rig.authenticator.calls.size)
+
+        step(500)
+
+        assertEquals(listOf(0.0, 750.0), rig.authTimes())
+        assertEquals(2, rig.transport.sockets.size)
     }
 
     @Test
@@ -724,17 +840,19 @@ class SessionTest {
     }
 
     @Test
-    fun hostThatAcceptsThenClosesWithoutAFrameStillSilencesAfter10s() = runTest {
+    fun hostThatAcceptsThenClosesWithoutAFrameStopsPublishingAfterReopen() = runTest {
         val rig = playing()
         rig.transport.pongRttMs = null
 
         rig.socket.closeFromServer()
         runCurrent()
+        step(2000)
+        val published = rig.engine.plans.size
+
         step(30_000)
 
         assertTrue(rig.transport.sockets.size > 3)
-        assertEquals(0f, rig.engine.plans.last().masterGain)
-        assertEquals(1.0f, rig.engine.plans.last().masterRampSeconds)
+        assertEquals(published, rig.engine.plans.size)
     }
 
     @Test

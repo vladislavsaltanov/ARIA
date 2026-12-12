@@ -9,7 +9,7 @@ interface SocketListener {
 }
 
 interface MonitorSocket {
-    fun send(text: String)
+    fun send(text: String): Boolean
 
     fun close()
 }

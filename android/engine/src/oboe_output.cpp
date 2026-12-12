@@ -76,6 +76,15 @@ void OboeOutput::refreshXrunsLocked() {
     }
 }
 
+double OboeOutput::outputLatencyMs() {
+    std::unique_lock<std::mutex> lock(streamMutex_, std::try_to_lock);
+    if (!lock.owns_lock() || !stream_) return 0.0;
+    const auto result = stream_->getTimestamp(CLOCK_MONOTONIC);
+    if (result.error() != oboe::Result::OK) return 0.0;
+    return aria::outputLatencyMs(deviceFrame_.load(std::memory_order_relaxed), result.value().position,
+                                 stream_->getSampleRate());
+}
+
 int32_t OboeOutput::xrunCount() {
     std::unique_lock<std::mutex> lock(streamMutex_, std::try_to_lock);
     if (lock.owns_lock() && stream_) refreshXrunsLocked();

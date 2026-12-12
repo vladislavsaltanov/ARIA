@@ -19,7 +19,7 @@ internal fun OkHttpClient.forMonitorSocket(handshakeTimeoutMs: Long = HANDSHAKE_
     newBuilder()
         .callTimeout(handshakeTimeoutMs, TimeUnit.MILLISECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
-        .pingInterval(0, TimeUnit.MILLISECONDS)
+        .pingInterval(20, TimeUnit.SECONDS)
         .build()
 
 internal class OkHttpTransport(client: OkHttpClient, handshakeTimeoutMs: Long = HANDSHAKE_TIMEOUT_MS) : MonitorTransport {
@@ -31,16 +31,14 @@ internal class OkHttpTransport(client: OkHttpClient, handshakeTimeoutMs: Long = 
         } catch (invalid: Exception) {
             listener.onClosed(unauthorized = false)
             return object : MonitorSocket {
-                override fun send(text: String) = Unit
+                override fun send(text: String) = false
 
                 override fun close() = Unit
             }
         }
         val webSocket = client.newWebSocket(request, Bridge(listener))
         return object : MonitorSocket {
-            override fun send(text: String) {
-                webSocket.send(text)
-            }
+            override fun send(text: String): Boolean = webSocket.send(text)
 
             override fun close() {
                 webSocket.close(NORMAL_CLOSURE, null)

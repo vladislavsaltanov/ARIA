@@ -18,7 +18,6 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.math.roundToLong
 
 private const val DISCONNECT_GRACE_MS = 10_000.0
-private const val FAST_PING_WINDOW_MS = 5000.0
 private const val FAST_PING_MS = 250L
 private const val SLOW_PING_MS = 1000L
 private const val STATS_MS = 2000L
@@ -28,6 +27,7 @@ private const val STAMP_TICK_MS = 250L
 private const val NO_STAMP_LIMIT_MS = 2000.0
 private const val SILENCE_RAMP_SECONDS = 1.0f
 private const val MICROS_PER_MILLI = 1000.0
+private const val NETWORK_RESTORE_DEBOUNCE_MS = 1000.0
 
 class Session(
     scope: CoroutineScope,
@@ -62,6 +62,7 @@ class Session(
     private var lastMessageAtMs = 0.0
     private var lastHostMessageAtMs = 0.0
     private var reconnectDelayMs = LinkPolicy.RECONNECT_MIN_MS
+    private var lastNetworkRestoreAtMs = -1e18
     private var authJob: Job? = null
     private var connectionJob: Job? = null
     private var lastSeq: Long? = null
@@ -84,6 +85,15 @@ class Session(
     }
 
     fun stop(): Job = control.launch { halt() }
+
+    fun forgetHost() {
+        onControl {
+            pairing = null
+            store.savePairing(null)
+            halt()
+            mutableState.update { it.copy(needsPairing = true) }
+        }
+    }
 
     fun setLevels(levels: Levels) {
         onControl {
@@ -123,6 +133,19 @@ class Session(
                 mutableState.update { it.copy(kicked = false) }
                 authenticate(afterBackoff = false, ::connect)
             }
+        }
+    }
+
+    fun networkRestored() {
+        onControl {
+            if (pairing == null || state.value.kicked || state.value.needsPairing) return@onControl
+            val now = clock.nowMs()
+            if (now - lastNetworkRestoreAtMs < NETWORK_RESTORE_DEBOUNCE_MS) return@onControl
+            lastNetworkRestoreAtMs = now
+            reconnectDelayMs = LinkPolicy.RECONNECT_MIN_MS
+            authJob?.cancel()
+            dropSocket()
+            authenticate(afterBackoff = false, ::connect)
         }
     }
 
@@ -214,6 +237,7 @@ class Session(
         lastMessageAtMs = connectedAtMs
         lastSeq = null
         mutableState.update { it.copy(link = LinkState.Syncing) }
+        clockSync = ClockSync()
         send(ClientMessage.Hello(state.value.name, state.value.levels))
         connectionJob = run?.launch {
             launch { ping() }
@@ -225,7 +249,7 @@ class Session(
     private suspend fun ping() {
         while (true) {
             send(ClientMessage.Ping(clock.nowMs()))
-            delay(if (clock.nowMs() - connectedAtMs < FAST_PING_WINDOW_MS) FAST_PING_MS else SLOW_PING_MS)
+            delay(if (clockSync.locked) SLOW_PING_MS else FAST_PING_MS)
         }
     }
 
@@ -301,7 +325,7 @@ class Session(
     }
 
     private fun send(message: ClientMessage) {
-        if (connected) socket?.send(ProtocolCodec.encode(message))
+        if (connected && socket?.send(ProtocolCodec.encode(message)) == false) connectionLost()
     }
 
     private fun sendStats() {
@@ -312,7 +336,7 @@ class Session(
                 offsetUs = (sync.offsetAt(clock.nowMs()) * MICROS_PER_MILLI).roundToLong(),
                 uncertaintyUs = sync.uncertaintyUs ?: 0L,
                 rttUs = sync.minDelayMs?.let { (it * MICROS_PER_MILLI).roundToLong() } ?: 0L,
-                outputLatencyMs = 0.0,
+                outputLatencyMs = engine.outputLatencyMs(),
                 trimMs = state.value.trimMs.toDouble(),
                 state = if (sync.locked) "locked" else "syncing",
             ),

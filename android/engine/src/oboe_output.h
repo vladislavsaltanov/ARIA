@@ -1,5 +1,6 @@
 #pragma once
 
+#include "latency.h"
 #include "pcm_pool.h"
 #include "plan_slot.h"
 #include "renderer.h"
@@ -34,6 +35,7 @@ public:
     bool restart();
     void stop();
     std::optional<OutputTimestamp> timestamp();
+    double outputLatencyMs();
     int32_t xrunCount();
     void growBuffer();
     int32_t consumeReopenCount();
@@ -64,7 +66,7 @@ private:
 #ifdef ARIA_TEST_HOOKS
     std::atomic<int> failReopenAttempts_{0};
 #endif
-    int64_t deviceFrame_ = 0;
+    std::atomic<int64_t> deviceFrame_{0};
 };
 
 }

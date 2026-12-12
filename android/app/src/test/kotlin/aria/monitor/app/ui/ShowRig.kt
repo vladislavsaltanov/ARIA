@@ -131,16 +131,22 @@ internal class AnsweringSocket(
 ) : MonitorSocket {
     val sent = CopyOnWriteArrayList<JsonObject>()
 
-    override fun send(text: String) {
+    override fun send(text: String): Boolean {
         val message = Json.parseToJsonElement(text).jsonObject
         sent += message
         if (answersPings() && message.getValue("type").jsonPrimitive.content == "ping") {
             val hostUs = hostUsAtLocal(clock.nowMs())
             listener.onText("""{"type":"pong","t0":${message.getValue("t0").jsonPrimitive.double},"t1":$hostUs,"t2":$hostUs}""")
         }
+        return true
     }
 
-    override fun close() = Unit
+    @Volatile
+    var closed = false
+
+    override fun close() {
+        closed = true
+    }
 
     fun text(json: String) = listener.onText(json)
 
@@ -183,6 +189,15 @@ internal class HeldSessionSource(initial: Session? = null, private val journal: 
 
     @Volatile
     var accepts = true
+
+    @Volatile
+    var stopCalls = 0
+
+    override fun stop(): Boolean {
+        stopCalls++
+        journal?.add("stop")
+        return true
+    }
 
     override fun start(pairing: Pairing?): Boolean {
         journal?.add("start:${pairing?.identifier}")
