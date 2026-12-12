@@ -48,13 +48,13 @@
     </Style>
     <Style Selector="Border.mention">
       <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="4"/>
       <Setter Property="Padding" Value="8,2"/>
     </Style>
     <Style Selector="Border.mention:pointerover">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
       <Setter Property="BorderBrush" Value="{StaticResource BrushFg}"/>
-      <Setter Property="BorderThickness" Value="1"/>
     </Style>
     <Style Selector="Border.mention.dangling">
       <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
@@ -83,10 +83,16 @@
       </Setter>
     </Style>
     <Style Selector="Button.scriptFooter:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.scriptFooter:pressed">
+      <Setter Property="BorderBrush" Value="{StaticResource BrushFaint}"/>
+    </Style>
+    <Style Selector="Button.scriptFooter:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
     </Style>
     <Style Selector="Button.scriptFooter:disabled">
-      <Setter Property="Opacity" Value="0.4"/>
+      <Setter Property="Opacity" Value="0.45"/>
     </Style>
     <Style Selector="ListBox#TabsList ListBoxItem">
       <Setter Property="MinHeight" Value="26"/>
@@ -121,7 +127,7 @@
                FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" VerticalContentAlignment="Center"
                Background="Transparent" BorderThickness="0" Padding="0"
                KeyDown="OnNameKeyDown" LostFocus="OnNameCommit"/>
-      <Button Grid.Column="1" x:Name="PaneCloseButton" Classes="scriptFooter" Width="28" Height="28" Padding="0"
+      <Button Grid.Column="1" x:Name="PaneCloseButton" Classes="ghost" Width="28" Height="28" Padding="0"
               Click="OnCloseClick" ToolTip.Tip="Скрыть панель — Ctrl+T">
         <PathIcon Data="{StaticResource icon_x}" Width="13" Height="13"/>
       </Button>

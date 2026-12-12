@@ -20,7 +20,7 @@
                   <TextBlock Grid.Column="1" Text="{Binding SyncText}" Classes="value" Margin="12,0"/>
                   <Button Grid.Column="2" Content="Отключить" Command="{Binding KickCommand}" Classes="action"/>
                 </Grid>
-                <Grid ColumnDefinitions="120,*,Auto" Margin="0,10,0,0">
+                <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
                   <TextBlock Text="подложка" Classes="fieldLabel"/>
                   <Slider Grid.Column="1" Minimum="-80" Maximum="12" Value="{Binding BackingDb, Mode=TwoWay}"
                           VerticalAlignment="Center" Margin="14,0"/>
@@ -37,7 +37,7 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <Grid ColumnDefinitions="120,*,Auto" Margin="0,12,0,0">
+      <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
         <TextBlock Text="задержка зала" Classes="fieldLabel"/>
         <Slider Grid.Column="1" Minimum="-50" Maximum="200" Value="{Binding HallTrimMs, Mode=TwoWay}"
                 TickFrequency="1" IsSnapToTickEnabled="True" VerticalAlignment="Center" Margin="14,0"/>
@@ -45,8 +45,8 @@
       </Grid>
       <TextBlock Text="{Binding DeviceBufferText}" Classes="hint" Margin="0,4,0,0"/>
       <TextBlock Text="задержка выхода зала поверх буфера устройства: колонки, процессор, расстояние до сцены"
-                 Classes="hint" TextWrapping="Wrap" Margin="0,2,0,0"/>
-      <CheckBox x:Name="TestClickCheck" Content="тест-клик в зал" IsChecked="{Binding TestClickEnabled, Mode=TwoWay}" Margin="0,12,0,2"/>
+                 Classes="hint" TextWrapping="Wrap" Margin="0,4,0,0"/>
+      <CheckBox x:Name="TestClickCheck" Content="тест-клик в зал" IsChecked="{Binding TestClickEnabled, Mode=TwoWay}" Margin="0,12,0,0"/>
       <Border Background="{StaticResource BrushFaulted}" CornerRadius="4" Padding="10,6" Margin="0,6,0,0"
               IsVisible="{Binding TestClickEnabled}" HorizontalAlignment="Left">
         <TextBlock Text="ТЕСТ-КЛИК В ЗАЛЕ — выключится на первом Play/GO" Foreground="{StaticResource BrushFg}"

@@ -25,6 +25,9 @@
     <Style Selector="Button.bar:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
+    <Style Selector="Button.bar:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
     <Style Selector="Button.bar.playing /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushSignalSoft}"/>
       <Setter Property="BorderBrush" Value="{StaticResource BrushSignal}"/>
@@ -34,7 +37,7 @@
       <Setter Property="Foreground" Value="{StaticResource BrushSignal}"/>
     </Style>
     <Style Selector="Button.bar:disabled">
-      <Setter Property="Opacity" Value="0.35"/>
+      <Setter Property="Opacity" Value="0.45"/>
     </Style>
     <Style Selector="Button.panic">
       <Setter Property="Background" Value="Transparent"/>
@@ -174,7 +177,7 @@
         </Border>
         <Border Grid.Column="2" Classes="cluster">
           <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Button x:Name="MuteButton" Classes="bar" Width="30" Height="30" Command="{Binding ToggleMuteCommand}"
+            <Button x:Name="MuteButton" Classes="bar" Width="44" Height="44" Command="{Binding ToggleMuteCommand}"
                     ToolTip.Tip="Выключить / вернуть звук">
               <Panel>
                 <PathIcon Data="{StaticResource icon_volume}" Width="17" Height="17" IsVisible="{Binding !Muted}"/>

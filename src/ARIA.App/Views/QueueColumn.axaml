@@ -51,6 +51,12 @@
     <Style Selector="Button.headerChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
+    <Style Selector="Button.headerChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.headerChip:disabled">
+      <Setter Property="Opacity" Value="0.45"/>
+    </Style>
   </UserControl.Styles>
   <Border Background="Transparent" BorderBrush="{StaticResource BrushLine}"
           BorderThickness="1,0,0,0">
@@ -99,7 +105,7 @@
         </ListBox.ItemTemplate>
       </ListBox>
       <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top" Spacing="8"
-                  Margin="28,40,28,0" IsVisible="{Binding IsEmpty}" IsHitTestVisible="False">
+                  Margin="16,40,16,0" IsVisible="{Binding IsEmpty}" IsHitTestVisible="False">
         <PathIcon Data="{StaticResource icon_list}" Width="26" Height="26" Foreground="{StaticResource BrushFaint}"
                   HorizontalAlignment="Center"/>
         <TextBlock Text="Очередь пуста" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>

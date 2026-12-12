@@ -4,7 +4,41 @@
              xmlns:vms="using:Aria.App.ViewModels.Settings"
              x:Class="Aria.App.Views.TrackAudioView"
              x:DataType="vm:TrackAudioVm">
-  <Grid RowDefinitions="Auto,*,Auto" Margin="16,16,16,12">
+  <UserControl.Styles>
+    <Style Selector="Button.action">
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="Padding" Value="12,0"/>
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.action /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="Transitions">
+        <Transitions>
+          <BrushTransition Property="Background" Duration="0:0:0.3"/>
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button.action:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.action:pressed">
+      <Setter Property="BorderBrush" Value="{StaticResource BrushFaint}"/>
+    </Style>
+    <Style Selector="Button.action:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.action:disabled">
+      <Setter Property="Opacity" Value="0.45"/>
+    </Style>
+  </UserControl.Styles>
+  <Grid RowDefinitions="Auto,*,Auto" Margin="16,16,16,16">
     <StackPanel Spacing="8" Margin="0,0,0,8">
       <TextBlock Text="Звук вхождения" FontSize="15" FontWeight="SemiBold"/>
       <CheckBox Content="Наследовать настройки трека" IsChecked="{Binding InheritTrackSettings}" FontSize="12"
@@ -28,7 +62,7 @@
               <TextBlock Grid.Column="2" Text="{Binding Pan, StringFormat={}{0:0.00}}" FontSize="11" FontFamily="{StaticResource MonoFont}" Foreground="{StaticResource BrushDim}"
                          VerticalAlignment="Center" Width="72"/>
             </Grid>
-            <CheckBox Content="Нормализация" IsChecked="{Binding NormalizeEnabled}" FontSize="12" Margin="0,8,0,0"/>
+            <CheckBox Content="Нормализация" IsChecked="{Binding NormalizeEnabled}" FontSize="12"/>
             <TextBlock Text="{Binding NormalizeStatus}" FontSize="12" Foreground="{StaticResource BrushDim}"/>
             <CheckBox Content="Своя цель" IsChecked="{Binding OwnTargetLufs}" FontSize="12"/>
             <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding OwnTargetLufs}">
@@ -57,7 +91,7 @@
               <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
                 <NumericUpDown x:Name="GridFirstBeat" Value="{Binding FirstBeatMs}" Minimum="0" Increment="1" FormatString="0"
                                FontFamily="{StaticResource MonoFont}" Width="150"/>
-                <Button Content="← текущая позиция" Command="{Binding TakeCurrentPositionCommand}" FontSize="12"/>
+                <Button Classes="action" Content="← текущая позиция" Command="{Binding TakeCurrentPositionCommand}"/>
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -71,8 +105,8 @@
             <AutoCompleteBox x:Name="BackingSearch" ItemsSource="{Binding BackingOptions}" SelectedItem="{Binding SelectedBacking}"
                              FilterMode="Contains" MinimumPrefixLength="1" PlaceholderText="Найти трек библиотеки…" FontSize="12"/>
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <Button Content="Добавить файл…" Click="OnAddBackingFile" FontSize="12"/>
-              <Button Content="Убрать" Command="{Binding ClearBackingCommand}" FontSize="12"/>
+              <Button Classes="action" Content="Добавить файл…" Click="OnAddBackingFile"/>
+              <Button Classes="action" Content="Убрать" Command="{Binding ClearBackingCommand}"/>
             </StackPanel>
           </StackPanel>
         </ScrollViewer>
@@ -96,9 +130,9 @@
       </TabItem>
     </TabControl>
     <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,12,0,0">
-      <Button Content="Прослушать" Command="{Binding PreviewCommand}"/>
-      <Button Content="Стоп" Command="{Binding StopPreviewCommand}"/>
-      <Button Content="Измерить" Command="{Binding NormalizeCommand}"/>
+      <Button Classes="action" Content="Прослушать" Command="{Binding PreviewCommand}"/>
+      <Button Classes="action" Content="Стоп" Command="{Binding StopPreviewCommand}"/>
+      <Button Classes="action" Content="Измерить" Command="{Binding NormalizeCommand}"/>
     </StackPanel>
   </Grid>
 </UserControl>

@@ -28,7 +28,7 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
       <TextBlock Text="запись: кликните жест и нажмите клавиши; Esc — отмена; конфликты проверяются мгновенно"
-                 Classes="hint" Margin="0,10,0,0"/>
+                 Classes="hint" Margin="0,12,0,0"/>
     </StackPanel>
   </Border>
 </UserControl>

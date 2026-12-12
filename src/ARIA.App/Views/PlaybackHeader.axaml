@@ -41,19 +41,11 @@
     <Style Selector="Button.clockBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
+    <Style Selector="Button.clockBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
     <Style Selector="Button.clockBtn:disabled">
-      <Setter Property="Opacity" Value="0.28"/>
-    </Style>
-    <Style Selector="StackPanel.clockControls">
-      <Setter Property="Opacity" Value="1"/>
-      <Setter Property="Transitions">
-        <Transitions>
-          <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
-        </Transitions>
-      </Setter>
-    </Style>
-    <Style Selector="Border.headerWave:pointerover StackPanel.clockControls">
-      <Setter Property="Opacity" Value="1"/>
+      <Setter Property="Opacity" Value="0.45"/>
     </Style>
   </UserControl.Styles>
   <Border x:Name="WaveformBorder" Classes="headerWave" BorderBrush="{StaticResource BrushLine}" BorderThickness="0,0,0,1">
@@ -70,7 +62,7 @@
       <TextBlock Grid.Row="1" x:Name="TimerSubBig" Text="{Binding TimerSubText}"
                  FontFamily="{StaticResource MonoFont}" FontSize="13"
                  Foreground="{StaticResource BrushDim}" HorizontalAlignment="Center" Margin="0,2,0,6"/>
-      <StackPanel Grid.Row="2" Classes="clockControls" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" Margin="0,0,0,6">
+      <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" Margin="0,0,0,6">
         <Button x:Name="StartClockButton" Classes="clockBtn" Command="{Binding StartClockCommand}"
                 IsEnabled="{Binding !ClockRunning}" ToolTip.Tip="Запустить часы шоу">
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">

@@ -79,10 +79,16 @@
       </Setter>
     </Style>
     <Style Selector="Button.chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.chip:pressed">
+      <Setter Property="BorderBrush" Value="{StaticResource BrushFaint}"/>
+    </Style>
+    <Style Selector="Button.chip:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
     </Style>
     <Style Selector="Button.chip:disabled">
-      <Setter Property="Opacity" Value="0.4"/>
+      <Setter Property="Opacity" Value="0.45"/>
     </Style>
     <Style Selector="Button.chipIcon">
       <Setter Property="Width" Value="30"/>
@@ -103,6 +109,12 @@
     </Style>
     <Style Selector="Button.chipIcon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+    </Style>
+    <Style Selector="Button.chipIcon:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.chipIcon:disabled">
+      <Setter Property="Opacity" Value="0.45"/>
     </Style>
     <Style Selector="TextBlock.col">
       <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
@@ -176,7 +188,7 @@
                     HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0"/>
           <TextBox PlaceholderText="Поиск по списку" Text="{Binding CenterSearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                    Padding="28,5,26,5" FontSize="12" Background="{StaticResource BrushSurfaceAlt}"
-                   BorderBrush="{StaticResource BrushLine}" MinHeight="30" CornerRadius="6" VerticalContentAlignment="Center"/>
+                   BorderBrush="{StaticResource BrushLine}" MinHeight="32" CornerRadius="6" VerticalContentAlignment="Center"/>
           <Button Classes="chipIcon" Width="24" Height="24" HorizontalAlignment="Right" VerticalAlignment="Center"
                   Margin="0,0,3,0" Command="{Binding ClearSearchCommand}"
                   IsVisible="{Binding CenterSearchText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

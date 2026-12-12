@@ -659,11 +659,26 @@ public partial class PlaybackHeader : UserControl
         {
             signal = sigBrush;
         }
+        PathIcon? closeGlyph = null;
+        if (this.TryFindResource("icon_x", out var glyph) && glyph is Geometry closeGeometry)
+        {
+            closeGlyph = new PathIcon
+            {
+                Data = closeGeometry,
+                Width = 11,
+                Height = 11,
+                Foreground = MarkerBrush,
+            };
+        }
+
         var closer = new Button
         {
-            Content = "×",
+            Content = closeGlyph,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+            HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
             Padding = new Thickness(8, 0, 8, 0),
+            MinWidth = 28,
+            MinHeight = 28,
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),
             Foreground = MarkerBrush,

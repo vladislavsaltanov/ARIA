@@ -45,6 +45,12 @@
     <Style Selector="Button.railChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
+    <Style Selector="Button.railChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.railChip:disabled">
+      <Setter Property="Opacity" Value="0.45"/>
+    </Style>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,*" DragDrop.AllowDrop="True" DragDrop.Drop="OnRailDropped" DragDrop.DragOver="OnRailDragOver">
     <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="16,12,16,8">
