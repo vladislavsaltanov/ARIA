@@ -116,4 +116,50 @@ public sealed class ProjectSmoothingTests
         var pausePush = Assert.Single(h.Engine.VoiceAudios);
         Assert.Equal(6f, pausePush.Audio.Eq.Bands[1].GainDb);
     }
+
+    [Fact]
+    public void SetProjectSettings_GainOffset_PushesDeltaEncodedGain()
+    {
+        using var h = new Harness();
+        var track = TestShow.Track("one");
+        track = track with { Defaults = track.Defaults with { Audio = new TrackAudioSettings(2, 0, AudioEq.Flat) } };
+        var entry = TestShow.Entry(track);
+        var project = TestShow.Project("Main", entry);
+        h.Submit(new LoadShow([track], [project], project.Id));
+        h.Submit(new Play());
+
+        var noChangeSeq = h.Submit(new SetProjectSettings(project.Id, new ProjectSettings()));
+
+        Assert.Null(h.RejectionOf(noChangeSeq));
+        Assert.Equal(2, Assert.Single(h.Engine.VoiceAudios).Audio.GainDb);
+
+        h.Engine.VoiceAudios.Clear();
+        var offsetSeq = h.Submit(new SetProjectSettings(project.Id, new ProjectSettings(GainOffsetDb: -6)));
+
+        Assert.Null(h.RejectionOf(offsetSeq));
+        Assert.Equal(-4, Assert.Single(h.Engine.VoiceAudios).Audio.GainDb);
+
+        h.Engine.VoiceAudios.Clear();
+        var reducedSeq = h.Submit(new SetProjectSettings(project.Id, new ProjectSettings(GainOffsetDb: -2)));
+
+        Assert.Null(h.RejectionOf(reducedSeq));
+        Assert.Equal(0, Assert.Single(h.Engine.VoiceAudios).Audio.GainDb);
+    }
+
+    [Fact]
+    public void SetSmoothing_WhileProjectDeckPlaying_PushesDeckEffectiveSmoothing()
+    {
+        using var h = new Harness();
+        var track = TestShow.Track("one");
+        var entry = TestShow.Entry(track);
+        var project = TestShow.Project("Main", entry) with { Settings = new ProjectSettings(ManualCrossfade: TimeSpan.FromSeconds(2)) };
+        h.Submit(new LoadShow([track], [project], project.Id));
+        h.Submit(new SetSmoothing(Enabled(manualMs: 400, autoMs: 900)));
+        h.Submit(new Play());
+        h.Engine.Smoothings.Clear();
+
+        h.Submit(new SetSmoothing(Enabled(manualMs: 800, autoMs: 1000)));
+
+        Assert.Equal(Enabled(manualMs: 800, autoMs: 1000) with { ManualCrossfade = TimeSpan.FromSeconds(2) }, Assert.Single(h.Engine.Smoothings));
+    }
 }
