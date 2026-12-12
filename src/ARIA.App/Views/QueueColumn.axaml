@@ -8,7 +8,7 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Transitions">
         <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.12"/>
+          <BrushTransition Property="Background" Duration="0:0:0.3"/>
         </Transitions>
       </Setter>
     </Style>
@@ -44,12 +44,12 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Transitions">
         <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.15"/>
+          <BrushTransition Property="Background" Duration="0:0:0.3"/>
         </Transitions>
       </Setter>
     </Style>
     <Style Selector="Button.headerChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
   </UserControl.Styles>
   <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLine}"

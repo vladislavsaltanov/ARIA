@@ -2,6 +2,7 @@ namespace Aria.App.ViewModels;
 
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Aria.App.Services;
@@ -33,17 +34,23 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     private readonly Dictionary<TrackId, SourceOpenFault> _faultCauses = [];
     private string? _awaitedProjectName;
     private bool _syncingSelection;
+    private bool _rebuilding;
     private readonly Dictionary<ProjectId, string> _projectDirs = [];
     private readonly List<(string Name, string Dir)> _pendingDirs = [];
     private List<StagedProjectScript>? _pendingProjectScripts;
     private readonly HashSet<(ProjectId, string)> _submittedProjectScripts = [];
     private readonly IDisposable _subscription;
+    private readonly HashSet<EntryId> _expandedNotes = [];
+    private EntryId? _editingNote;
+    private (ProjectId Project, int Index)? _pendingSelect;
     private ShowState? _lastShow;
     private TrackId? _linkedTrackId;
+    private EntryId? _currentEntryId;
     private AppSettings _rowSettings = AppSettings.Default;
     private const int MaxListedImportErrors = 30;
     private long _seq;
     private string? _lastKey;
+    private string? _lastContentKey;
     private readonly TimeSpan _transientStatusTtl;
     private CancellationTokenSource? _statusClear;
 
@@ -52,6 +59,9 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private EntryVm? selectedEntry;
+
+    [ObservableProperty]
+    private string noteDraft = string.Empty;
 
     [ObservableProperty]
     private string centerSearchText = string.Empty;
@@ -188,7 +198,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         _rowSettings = settings;
         if (_lastShow is { } show)
         {
-            Rebuild(show, _trackSource?.Invoke() ?? []);
+            Rebuild(show, _trackSource?.Invoke() ?? [], full: true);
         }
     }
 
@@ -473,11 +483,11 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         var mappedEntries = new List<ProjectExportEntry>();
         foreach (var entry in entries)
         {
-            if (File.Exists(entry.File))
+            if (entry.File is { } file && File.Exists(file))
             {
-                var relative = ProjectFolder.ZipAudioDir + "/" + Path.GetFileName(entry.File);
-                rel[entry.File] = relative;
-                audio.Add(entry.File);
+                var relative = ProjectFolder.ZipAudioDir + "/" + Path.GetFileName(file);
+                rel[file] = relative;
+                audio.Add(file);
                 mappedEntries.Add(entry with { File = relative });
             }
             else
@@ -679,9 +689,11 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     {
         var tracks = _trackSource?.Invoke() ?? [];
         var files = tracks.ToDictionary(t => t.Id, t => t.FilePath);
-        var entries = target.Entries.Select(entry => new ProjectExportEntry(
-            mapPath(files.GetValueOrDefault(entry.TrackId, entry.DisplayName)),
-            entry.Overrides)).ToList();
+        var entries = target.Entries.Select(entry => entry.IsNote
+            ? new ProjectExportEntry(null, Text: entry.Note)
+            : new ProjectExportEntry(
+                mapPath(files.GetValueOrDefault(entry.TrackId, entry.DisplayName)),
+                entry.Overrides)).ToList();
         var show = _bus.Snapshot().Show;
         var scripts = show.Scripts
             .Where(s => s.Project == target.Id || (s.Project is null && target.Id == show.ActiveId))
@@ -720,9 +732,14 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         var pendingTransitions = 0;
         foreach (var entry in document.Entries)
         {
-            if (!TryResolveTrack(entry.File, sourceDir, byPath, byName, out var trackId))
+            if (string.Equals(entry.Kind, "note", StringComparison.OrdinalIgnoreCase))
             {
-                missing.Add(entry.File);
+                imports.Add(new ImportProjectEntry(null, Text: entry.Text));
+                continue;
+            }
+            if (entry.File is null || !TryResolveTrack(entry.File, sourceDir, byPath, byName, out var trackId))
+            {
+                missing.Add(entry.File ?? string.Empty);
                 continue;
             }
             if (entry.Transition is { Kind: var kind } && !kind.Equals("cut", StringComparison.OrdinalIgnoreCase))
@@ -766,7 +783,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         _awaitedProjectName = document.Name;
         Submit(new ImportProject(document.Name, [.. imports]));
         var pathsByTrack = tracks.ToDictionary(t => t.Id, t => t.FilePath);
-        var missingIds = imports.Select(i => i.Track).Distinct()
+        var missingIds = imports.Select(i => i.Track).OfType<TrackId>().Distinct()
             .Where(id => pathsByTrack.TryGetValue(id, out var path) && !File.Exists(path))
             .ToImmutableArray();
         if (!missingIds.IsEmpty)
@@ -943,10 +960,14 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     public void SetEntryEndAction(EntryVm entry, EndAction? action)
     {
-        var fresh = _bus.Snapshot().Show.Projects
+        if (entry.IsNote)
+        {
+            return;
+        }
+        var freshEntry = _bus.Snapshot().Show.Projects
             .SelectMany(p => p.Entries)
-            .FirstOrDefault(e => e.Id == entry.Id)
-            ?.Overrides;
+            .FirstOrDefault(e => e.Id == entry.Id);
+        var fresh = (freshEntry?.Content as TrackContent)?.Overrides;
         ProjectOverrides? merged;
         if ((fresh ?? entry.Overrides) is { } current)
         {
@@ -966,7 +987,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     public void SetEntryBacking(EntryVm entry, TrackId? backing)
     {
-        var current = _bus.Snapshot().Show.Projects.SelectMany(p => p.Entries).FirstOrDefault(e => e.Id == entry.Id)?.Overrides;
+        var current = (_bus.Snapshot().Show.Projects.SelectMany(p => p.Entries).FirstOrDefault(e => e.Id == entry.Id)?.Content as TrackContent)?.Overrides;
         ProjectOverrides? merged;
         if (current is not null)
         {
@@ -1000,10 +1021,10 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         var snapshot = _bus.Snapshot();
         var global = snapshot.Mixer.EffectiveGlobal;
         var track = _trackSource?.Invoke().FirstOrDefault(t => t.Id == entry.TrackId);
-        var fresh = snapshot.Show.Projects
+        var freshEntry = snapshot.Show.Projects
             .SelectMany(p => p.Entries)
-            .FirstOrDefault(e => e.Id == entry.Id)
-            ?.Overrides;
+            .FirstOrDefault(e => e.Id == entry.Id);
+        var fresh = (freshEntry?.Content as TrackContent)?.Overrides;
         var initial = fresh?.Audio
             ?? entry.Overrides?.Audio
             ?? _trackAudio?.Invoke(entry.TrackId)
@@ -1080,9 +1101,114 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         Submit(new AddEntry(project.Id, track, Math.Clamp(index, 0, project.Entries.Count)));
     }
 
-    public void EnqueueEntry(EntryVm entry) => Submit(new EnqueueEntry(entry.Id));
+    public void EnqueueEntry(EntryVm entry)
+    {
+        if (!entry.IsNote)
+        {
+            Submit(new EnqueueEntry(entry.Id));
+        }
+    }
 
-    public void PlayEntry(EntryVm entry) => Submit(new JumpTo(entry.Id));
+    public void PlayEntry(EntryVm entry)
+    {
+        if (!entry.IsNote)
+        {
+            Submit(new JumpTo(entry.Id));
+        }
+    }
+
+    public void AddNote(ProjectVm project, EntryVm? anchor = null)
+    {
+        CommitNoteEdit();
+        var at = anchor is { } entry && project.Entries.Contains(entry) ? project.Entries.IndexOf(entry) : (int?)null;
+        _pendingSelect = (project.Id, at ?? project.Entries.Count);
+        Submit(new AddNoteEntry(project.Id, "Заметка", at));
+    }
+
+    public void SetNoteText(EntryVm entry, string text)
+    {
+        if (entry.IsNote)
+        {
+            Submit(new SetNoteText(entry.Id, text));
+        }
+    }
+
+    public void ToggleNoteExpanded(EntryVm entry)
+    {
+        if (!entry.IsNote)
+        {
+            return;
+        }
+        CommitNoteEdit();
+        if (!_expandedNotes.Remove(entry.Id))
+        {
+            _expandedNotes.Add(entry.Id);
+        }
+        RebuildRows();
+    }
+
+    public bool IsEditingNote => _editingNote is not null;
+
+    public void BeginNoteEdit(EntryVm entry)
+    {
+        if (!entry.IsNote)
+        {
+            return;
+        }
+        if (_editingNote == entry.Id)
+        {
+            return;
+        }
+        CommitNoteEdit();
+        _editingNote = entry.Id;
+        NoteDraft = entry.Note ?? string.Empty;
+        RebuildRows();
+    }
+
+    public void CancelNoteEdit()
+    {
+        if (_editingNote is null)
+        {
+            return;
+        }
+        _editingNote = null;
+        NoteDraft = string.Empty;
+        RebuildRows();
+    }
+
+    public void CommitNoteEdit()
+    {
+        if (_editingNote is not { } id)
+        {
+            return;
+        }
+        var draft = NoteDraft;
+        _editingNote = null;
+        NoteDraft = string.Empty;
+        RebuildRows();
+        if (NoteContent.TryCreate(draft, out var note) && note is not null)
+        {
+            Submit(new SetNoteText(id, note.Text));
+        }
+    }
+
+    public void CommitNoteText(EntryVm entry, string text)
+    {
+        if (!entry.IsNote || _editingNote != entry.Id)
+        {
+            return;
+        }
+        NoteDraft = text;
+        CommitNoteEdit();
+    }
+
+    private void RebuildRows()
+    {
+        if (_lastShow is { } show)
+        {
+            Rebuild(show, _trackSource?.Invoke() ?? []);
+        }
+    }
 
     public void SetLinkedTrack(TrackId? track)
     {
@@ -1157,7 +1283,15 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             case TransportDelta delta:
                 var incoming = new HashSet<TrackId>(delta.State.Faulted);
                 var incomingCauses = FaultCauseMap(delta.State);
-                if (!incoming.SetEquals(_faulted) || !CausesEqual(incomingCauses))
+                var faultsChanged = !incoming.SetEquals(_faulted) || !CausesEqual(incomingCauses);
+                var activeEntry = delta.State.Status is TransportStatus.Playing or TransportStatus.Paused
+                    ? delta.State.Current?.EntryId
+                    : null;
+                if (!faultsChanged && activeEntry == _currentEntryId)
+                {
+                    break;
+                }
+                if (faultsChanged)
                 {
                     _faulted.Clear();
                     foreach (var id in incoming)
@@ -1165,10 +1299,11 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                         _faulted.Add(id);
                     }
                     MirrorFaultCauses(delta.State);
-                    if (_lastShow is { } show)
-                    {
-                        Rebuild(show, _trackSource?.Invoke() ?? []);
-                    }
+                }
+                _currentEntryId = activeEntry;
+                if (_lastShow is { } show)
+                {
+                    Rebuild(show, _trackSource?.Invoke() ?? []);
                 }
                 break;
         }
@@ -1213,18 +1348,36 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         return true;
     }
 
-    private string BuildKey(ShowState state, ImmutableArray<Track> tracks)
+    private void RefreshActiveProject(ProjectId? activeId)
+    {
+        foreach (var project in Projects)
+        {
+            project.SetActive(project.Id == activeId);
+        }
+        _syncingSelection = true;
+        SelectedProject = SelectedProject?.Id == activeId
+            ? SelectedProject
+            : Projects.FirstOrDefault(p => p.Id == activeId) ?? SelectedProject;
+        _syncingSelection = false;
+        RefreshVisible();
+        RefreshCenterHeader();
+    }
+
+    private string BuildKey(ShowState state, ImmutableArray<Track> tracks, bool includeActive = true)
     {
         var sb = new StringBuilder();
-        sb.Append(state.ActiveId);
+        if (includeActive)
+        {
+            sb.Append(state.ActiveId);
+        }
         foreach (var project in state.Projects)
         {
             sb.Append('|').Append(project.Id).Append(':').Append(project.Name)
-                .Append(project.Id == state.ActiveId ? "*" : ".");
+                .Append(includeActive && project.Id == state.ActiveId ? "*" : ".");
             foreach (var entry in project.Entries)
             {
                 sb.Append('|').Append(entry)
-                    .Append(RuntimeHelpers.GetHashCode(_thumbs?.For(entry.TrackId)));
+                    .Append(entry.Content is TrackContent keyContent ? RuntimeHelpers.GetHashCode(_thumbs?.For(keyContent.TrackId)) : 0);
             }
         }
         foreach (var track in tracks)
@@ -1236,12 +1389,35 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             faultedHash ^= HashCode.Combine(id, _faultCauses.GetValueOrDefault(id, SourceOpenFault.Unknown));
         }
-        sb.Append('|').Append(faultedHash).Append('|').Append(_linkedTrackId).Append('|').Append(_rowSettings);
+        var expandedHash = 0;
+        foreach (var id in _expandedNotes)
+        {
+            expandedHash ^= id.GetHashCode();
+        }
+        sb.Append('|').Append(faultedHash).Append('|').Append(expandedHash).Append('|').Append(_editingNote).Append('|').Append(_linkedTrackId).Append('|').Append(_currentEntryId).Append('|').Append(_rowSettings);
         return sb.ToString();
     }
 
-    private void Rebuild(ShowState state, ImmutableArray<Track> tracks)
+    private void Rebuild(ShowState state, ImmutableArray<Track> tracks, bool full = false)
     {
+        if (_rebuilding)
+        {
+            return;
+        }
+        _rebuilding = true;
+        try
+        {
+            RebuildCore(state, tracks, full);
+        }
+        finally
+        {
+            _rebuilding = false;
+        }
+    }
+
+    private void RebuildCore(ShowState state, ImmutableArray<Track> tracks, bool full)
+    {
+        var previous = _lastShow;
         _lastShow = state;
         DrainPendingDirs(state);
         var key = BuildKey(state, tracks);
@@ -1249,7 +1425,16 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             return;
         }
+        var contentKey = BuildKey(state, tracks, includeActive: false);
+        if (!full && contentKey == _lastContentKey)
+        {
+            _lastKey = key;
+            _lastContentKey = contentKey;
+            RefreshActiveProject(state.ActiveId);
+            return;
+        }
         _lastKey = key;
+        _lastContentKey = contentKey;
 
         _newProjectCounter = Math.Max(_newProjectCounter, state.Projects.Length);
         var trackNames = tracks.ToDictionary(t => t.Id, t => t.DefaultName);
@@ -1264,19 +1449,45 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         foreach (var project in state.Projects)
         {
             var projectVm = new ProjectVm(project.Id, project.Name, project.Id == state.ActiveId);
+            var projectOrdinal = 0;
             for (var index = 0; index < project.Entries.Length; index++)
             {
                 var entry = project.Entries[index];
-                var displayName = entry.Overrides?.Name ?? trackNames.GetValueOrDefault(entry.TrackId, $"track {entry.TrackId.Value:N}");
-                var fileName = trackFiles.GetValueOrDefault(entry.TrackId, displayName);
-                var duration = trackDurations.GetValueOrDefault(entry.TrackId, TimeSpan.Zero);
-                var position = $"{index + 1:00}";
-                var trackEndAction = trackEndActions.GetValueOrDefault(entry.TrackId, EndAction.Advance);
-                var effectiveEndAction = entry.Overrides?.EndAction
+                if (entry.Content is NoteContent note)
+                {
+                    projectVm.Entries.Add(new EntryVm(
+                        entry.Id,
+                        default,
+                        note.Text,
+                        string.Empty,
+                        OneLine(note.Text),
+                        null,
+                        note.Text,
+                        null,
+                        null,
+                        false,
+                        string.Empty,
+                        TimeSpan.Zero,
+                        false,
+                        false,
+                        EndAction.Advance,
+                        true,
+                        _expandedNotes.Contains(entry.Id),
+                        _editingNote == entry.Id));
+                    continue;
+                }
+                var content = (TrackContent)entry.Content;
+                projectOrdinal++;
+                var position = $"{projectOrdinal:00}";
+                var displayName = content.Overrides?.Name ?? trackNames.GetValueOrDefault(content.TrackId, $"track {content.TrackId.Value:N}");
+                var fileName = trackFiles.GetValueOrDefault(content.TrackId, displayName);
+                var duration = trackDurations.GetValueOrDefault(content.TrackId, TimeSpan.Zero);
+                var trackEndAction = trackEndActions.GetValueOrDefault(content.TrackId, EndAction.Advance);
+                var effectiveEndAction = content.Overrides?.EndAction
                     ?? (trackEndAction != EndAction.Advance ? trackEndAction : _rowSettings.DefaultEndAction);
                 projectVm.Entries.Add(new EntryVm(
                     entry.Id,
-                    entry.TrackId,
+                    content.TrackId,
                     displayName,
                     fileName,
                     RowFormatter.Format(
@@ -1285,15 +1496,19 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                         RowFormatter.DisplayName(_rowSettings, displayName, fileName),
                         fileName,
                         duration.ToString(@"mm\:ss")),
-                    entry.Overrides?.Color,
-                    entry.Overrides?.Note,
-                    entry.Overrides,
-                    _thumbs?.For(entry.TrackId),
-                    _faulted.Contains(entry.TrackId),
+                    content.Overrides?.Color,
+                    content.Overrides?.Note,
+                    content.Overrides,
+                    _thumbs?.For(content.TrackId),
+                    _faulted.Contains(content.TrackId),
                     position,
                     duration,
-                    _linkedTrackId == entry.TrackId,
-                    effectiveEndAction));
+                    _linkedTrackId == content.TrackId,
+                    _currentEntryId == entry.Id,
+                    effectiveEndAction,
+                    false,
+                    false,
+                    false));
             }
             Projects.Add(projectVm);
         }
@@ -1308,9 +1523,16 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             }
         }
         _syncingSelection = true;
-        SelectedProject = awaited ?? Projects.FirstOrDefault(p => p.Id == selectedProjectId) ?? Projects.FirstOrDefault();
+        SelectedProject = awaited
+            ?? Projects.FirstOrDefault(p => p.Id == selectedProjectId)
+            ?? Projects.FirstOrDefault(p => p.Id == state.ActiveId)
+            ?? Projects.FirstOrDefault();
+        var pendingRow = _pendingSelect is { } pending && SelectedProject?.Id == pending.Project && pending.Index < SelectedProject.Entries.Count
+            ? SelectedProject.Entries[pending.Index]
+            : null;
+        _pendingSelect = null;
+        SelectedEntry = pendingRow ?? SelectedProject?.Entries.FirstOrDefault(e => e.Id == selectedEntryId) ?? SelectedProject?.Entries.FirstOrDefault();
         _syncingSelection = false;
-        SelectedEntry = SelectedProject?.Entries.FirstOrDefault(e => e.Id == selectedEntryId) ?? SelectedProject?.Entries.FirstOrDefault();
         RefreshVisible();
         RefreshCenterHeader();
         FireReveal();
@@ -1326,7 +1548,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             return;
         }
-        var row = SelectedProject.Entries.FirstOrDefault(e => tracks.Contains(e.TrackId));
+        var row = SelectedProject.Entries.FirstOrDefault(e => !e.IsNote && tracks.Contains(e.TrackId));
         if (row is not null)
         {
             SelectedEntry = row;
@@ -1336,6 +1558,10 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     partial void OnSelectedProjectChanged(ProjectVm? value)
     {
+        if (!_syncingSelection && !_rebuilding)
+        {
+            CommitNoteEdit();
+        }
         RefreshVisible();
         RefreshCenterHeader();
         if (!_syncingSelection && value is { } project && _bus.Snapshot().Show.ActiveId != project.Id)
@@ -1348,6 +1574,14 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     {
         RefreshVisible();
         RefreshCenterHeader();
+    }
+
+    partial void OnSelectedEntryChanged(EntryVm? value)
+    {
+        if (!_syncingSelection && !_rebuilding && _editingNote is { } editing && value?.Id != editing)
+        {
+            CommitNoteEdit();
+        }
     }
 
     [RelayCommand]
@@ -1369,10 +1603,32 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             ? $"{seconds / 3600}:{seconds % 3600 / 60:00}:{seconds % 60:00}"
             : $"{seconds / 60}:{seconds % 60:00}";
         var count = SelectedProject.Entries.Count;
+        var notes = SelectedProject.Entries.Count(entry => entry.IsNote);
+        var tracks = count - notes;
         var shown = VisibleEntries.Count;
+        var tracksText = $"{tracks} {TrackCountWord(tracks)}";
+        if (notes > 0)
+        {
+            tracksText += $" · {notes} {NoteCountWord(notes)}";
+        }
         EntryCountText = CenterSearchText.Length == 0 || shown == count
-            ? $"{count} {TrackCountWord(count)} · {total}"
+            ? $"{tracksText} · {total}"
             : $"{shown} из {count} · {total}";
+    }
+
+    private static string NoteCountWord(int count)
+    {
+        var mod10 = count % 10;
+        var mod100 = count % 100;
+        if (mod10 == 1 && mod100 != 11)
+        {
+            return "заметка";
+        }
+        if (mod10 is 2 or 3 or 4 && mod100 is not (12 or 13 or 14))
+        {
+            return "заметки";
+        }
+        return "заметок";
     }
 
     private static string TrackCountWord(int count)
@@ -1415,16 +1671,30 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         int PendingTransitions,
         string? Error = null);
 
-    public sealed class ProjectVm(ProjectId id, string name, bool isActive)
+    public sealed class ProjectVm(ProjectId id, string name, bool isActive) : INotifyPropertyChanged
     {
+        public event PropertyChangedEventHandler? PropertyChanged;
+
         public ProjectId Id { get; } = id;
 
         public string Name { get; } = name;
 
-        public bool IsActive { get; } = isActive;
+        public bool IsActive { get; private set; } = isActive;
 
         public ObservableCollection<EntryVm> Entries { get; } = [];
+
+        public void SetActive(bool value)
+        {
+            if (IsActive == value)
+            {
+                return;
+            }
+            IsActive = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsActive)));
+        }
     }
+
+    private static string OneLine(string text) => text.ReplaceLineEndings(" ");
 
     public sealed record EntryVm(
         EntryId Id,
@@ -1440,8 +1710,16 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         string Position,
         TimeSpan Duration,
         bool IsLinked = false,
-        EndAction EffectiveEndAction = EndAction.Advance)
+        bool IsCurrent = false,
+        EndAction EffectiveEndAction = EndAction.Advance,
+        bool IsNote = false,
+        bool IsExpanded = false,
+        bool IsEditing = false)
     {
+        public bool NoteCollapsed => IsNote && !IsExpanded && !IsEditing;
+
+        public bool NoteExpandedVisible => IsNote && IsExpanded && !IsEditing;
+
         public bool HasOverrides => Overrides is not null;
 
         public bool HasNote => !string.IsNullOrEmpty(Note);

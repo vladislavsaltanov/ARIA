@@ -1,0 +1,228 @@
+# TASK_STATE
+
+Обновлено: 2026-11-27. Источник: запрос пользователя (3 задачи).
+Статусы: `open` → `in_progress` → `done`. Формат задачи: симптом / дефект / гипотеза / RED-GREEN / verify.
+
+---
+
+## T1 — При старте открывается последний открытый проект
+
+**Статус:** done (2026-11-27). **Приоритет:** high. **Область:** app-startup / playlist-selection.
+
+### Симптом
+После запуска приложение открывает первый проект в списке, а не тот, что был открыт в конце прошлой сессии.
+
+### Дефект (факты из кода)
+- Снапшот восстанавливается вместе с `ActiveId`: `src/ARIA.App/AppHost.cs:172` (`RestoreShow(..., saved.ActiveId, ...)`).
+- Но UI-выбор не берёт `ActiveId`: `src/ARIA.App/ViewModels/PlaylistsViewModel.cs:1486`
+  `SelectedProject = awaited ?? Projects.FirstOrDefault(p => p.Id == selectedProjectId) ?? Projects.FirstOrDefault();`
+  На холодном старте `selectedProjectId == null` → берётся `Projects.FirstOrDefault()` (первый проект).
+- Признак активного проекта в VM уже считается (`project.Id == state.ActiveId`, строка 1413), но в выбор не используется.
+
+### Гипотеза (подтверждена чтением кода; семантика согласована 2026-11-27)
+На первом `ApplyOnUi` после `RestoreShow` выбор должен сидироваться из `state.ActiveId`; текущий порядок «предыдущий выбор → первый» игнорирует восстановленный ActiveId.
+
+### План (RED-GREEN)
+1. **RED:** тест «LoadShow с ActiveId=проект B, порядок [A, B] → `vm.SelectedProject == B`» (headless/VM).
+   **GREEN:** в `ApplyOnUi` начальное восстановление выбора — проект с `Id == state.ActiveId`, иначе предыдущий выбор, иначе первый. Не ломать последующие ручные переключения.
+   **verify:** `dotnet test tests/ARIA.App.Tests`
+2. **REFACTOR:** при необходимости вынести правило выбора в один helper; новых зависимостей нет.
+
+### Затрагивает
+`PlaylistsViewModel.cs` (ApplyOnUi), тесты `tests/ARIA.App.Tests/PlaylistsViewModelTests.cs`.
+Проверка полной сборки: `dotnet build` 0 предупреждений + `dotnet test` весь солюшен.
+
+---
+
+## T2 — Две строки подсвечены одновременно при клике
+
+**Статус:** done (вариант A, 2026-11-27). **Приоритет:** medium. **Область:** playlist-row styling.
+
+### Симптом
+По клику на строку новую и прежнюю выбранные строки подсвечивает одновременно.
+
+### Воспроизвод (скриншот пользователя, 2026-11-27)
+Одновременно залиты две соседние строки плейлиста — «02 Deadlock…» и «03 jumpsuit (synth + vocals + drums)»;
+пользователь кликнул другую строку, пока была выбрана одна. Это строки `Border.plRow`, не рельс проектов.
+
+### Уже сделано ранее (коммиты `0e3c7c2`, `f540683`, `577bfd6`)
+- Fluent-подложка hover/selected убрана: `PlaylistRowItem` — ControlTheme с пустым шаблоном, `FocusAdorner="{x:Null}"`, презентер прозрачен (`src/ARIA.App/App.axaml:35-50`).
+- Hover строки вообще без заливки; выбор — `Border.plRow.selected` `#222222` (≈9% белого), переход 120 мс (`src/ARIA.App/Views/PlaylistCenter.axaml:15-28`).
+- Контракт запинен тестом `tests/ARIA.App.Tests/NoteEntryHeadlessTests.cs:88` (`Rows_PaintOnlyThemselves_NotTheContainer`): hover → Transparent, selected → `#222222`, презентер контейнера → Transparent.
+
+### RCA (подтверждено headless-пробой)
+Проба: клик по строке 0, затем по строке 1, снимок цвета фона каждой строки (`Border.plRow.Background`).
+
+| момент | строка 0 (тассортируется) | строка 1 |
+|---|---|---|
+| сразу после клика | `#FD2B2B2B` | `#02FEFEFE` |
+| +20 мс | **`#DA6E6E6E`** (светло-серая!) | **`#25EEEEEE`** (светло-серая!) |
+| +300 мс | `Transparent` | `#FF222222` |
+
+Причина: `BrushTransition Property="Background" Duration="0:0:0.12"` на `Border.plRow` (`PlaylistCenter.axaml:17-21`)
+анимирует **и появление, и исчезновение** заливки. На середине перехода обе строки непусты — старая ещё не погасла,
+новая уже набрала цвет. Это и даёт кадр с двумя подсвеченными строками и «вспышку».
+Постоянное состояние (после перехода) корректно: залита ровно одна строка.
+
+### Варианты фикса (нужно решение пользователя)
+- **A (рекомендую):** перенести `Transitions`/`BrushTransition` из `Border.plRow` в стиль `Border.plRow.selected`.
+  Тогда при снятии `.selected` переход не применяется → старая строка гаснет мгновенно, новая набирает цвет 120 мс;
+  двойной заливки нет. Минимальная правка, контраст-тест проходит.
+- **B:** убрать переход совсем (мгновенный выбор) — проще, но против DESIGN.md (120–150 мс ease-out на выборе).
+- **C:** оставить как есть и считать это особенностью перехода.
+
+### План (RED-GREEN)
+1. **RED:** постоянный тест в `NoteEntryHeadlessTests`: клик по строке 0 → клик по строке 1 → на каждом сэмпле перехода
+   не более одной строки с непрозрачной заливкой.
+   **GREEN:** вариант A выше.
+   **verify:** `dotnet test tests/ARIA.App.Tests`
+2. **REFACTOR:** синхронизировать контракт в DESIGN.md (если выбран A — уточнить, что снятие выбора мгновенное).
+
+### Справка context7
+Avalonia docs (`/avaloniaui/avalonia-docs`, how-to/listbox-how-to): дефолтный ховер/селект красится через
+`ListBoxItem:pointerover /template/ ContentPresenter`; псевдоклассы включают `:focus` и `:focus-visible`
+(отличия от `:pointerover` важны для «вспышки при клике»).
+
+---
+
+## T3 — Позиция вставки заметки по ПКМ
+
+**Статус:** done (2026-11-27). **Приоритет:** high. **Область:** playlist-note-entry.
+
+### Симптом / требование
+- ПКМ по треку → «вставить заметку» должна добавлять заметку **перед** этим треком.
+- ПКМ по пустому месту списка → заметка **в конец** списка.
+
+### Дефект (факты из кода)
+- `PlaylistsViewModel.AddNote` (`src/ARIA.App/ViewModels/PlaylistsViewModel.cs:1117-1125`) вставляет после выбранной записи:
+  `index = SelectedEntry ... ? IndexOf(selected) + 1 : Entries.Count`.
+- Индекс `null` = добавление в конец (`src/ARIA.Core/Runtime/ShowController.cs:1066`) — механика «в конец» уже есть, но VM её не использует.
+- Обработчик `OnAddNoteClick` (`src/ARIA.App/Views/PlaylistCenter.axaml.cs:299`) игнорирует то, по какой строке кликнули, и смотрит только на глобальный `SelectedEntry`.
+- Пункт «Добавить заметку» сейчас есть только в контекстном меню панели (`PlaylistCenter.axaml:187`), а в меню строки (`PlaylistCenter.axaml:208-221`) его нет.
+- При ПКМ по пустому месту `SelectedEntry` может быть авто-первой строкой (`PlaylistsViewModel.cs:1491`) → заметка уедет после первого трека вместо конца.
+
+### Решения пользователя (2026-11-27)
+1. «Перед треком» = непосредственно **над** строкой (`IndexOf(anchor)`), а не «после» (`+1`). Подтверждено.
+2. Пункт **добавить в контекстное меню строки** (сейчас его там нет), якорь — `MenuItem.DataContext`.
+3. ПКМ по пустому месту панели → якоря нет → конец списка (`Index = null`).
+
+Осталось решить при реализации: ПКМ по заметке — тоже вставлять перед ней (общий случай) или не показывать пункт.
+
+### План (RED-GREEN)
+1. **RED:** `AddNote` с явным якорем-записью вставляет заметку на `IndexOf(anchor)`; без якоря — в конец (`Index = null`).
+   **GREEN:** расширить `AddNote(ProjectVm, EntryVm? anchor)`; `OnAddNoteClick` брать якорь из `MenuItem.DataContext` для меню строки, для меню панели — `null`.
+   **verify:** `dotnet test tests/ARIA.App.Tests` (существует `NoteEntryViewModelTests.AddNote_InsertsAfterSelectedEntry_AndSelectsIt` — обновить под новое поведение; контракт Core `NoteEntryTests.AddNote_InsertsAtRequestedIndex` не меняется).
+2. **REFACTOR:** при необходимости один тест на «ПКМ по пустому месту → конец».
+
+### Затрагивает
+`PlaylistsViewModel.cs`, `PlaylistCenter.axaml(.cs)`, тесты `NoteEntryViewModelTests.cs` / `NoteEntryHeadlessTests.cs`.
+
+---
+
+## T4 — Мерцание строки проекта при клике в списке проектов
+
+**Статус:** done (2026-11-27). **Приоритет:** medium. **Область:** rail-projects / VM rebuild.
+
+### Симптом
+Клик по строке проекта в рельсе даёт несколько быстрых мерцаний подсветки.
+
+### RCA (подтверждено пробой)
+Проба (`T4ProbeTests`, удалена после снятия данных): каждое выделение проекта давало `CollectionChanged = Reset + Add + Add`
+(`Projects.Clear()` + пересоздание всех `ProjectVm`), причём экземпляры проектов пересоздавались (`instances kept: False`).
+Список пересоздаёт контейнеры → на них повторно срабатывают стили `:pointerover`/`:selected` с `BrushTransition`,
+что и видно как мерцание.
+
+### Фикс
+В `PlaylistsViewModel` добавлен быстрый путь: если при пересборке отличается только `ActiveId`
+(ключ содержимого `BuildKey(..., includeActive: false)` совпал), коллекция `Projects` не пересоздаётся —
+только обновляются флаги `IsActive` (`ProjectVm.SetActive` + `INotifyPropertyChanged`) и выбор.
+Прочие изменения (linked, faults, expanded, row settings) по-прежнему идут полной пересборкой.
+Тест `ProjectsViewModelTests.SelectionChange_KeepsProjectInstances` (0 collection-событий, те же экземпляры, флаги переключились).
+
+---
+
+## T5 — Перманентная подсветка текущей записи (играет/на паузе)
+
+**Статус:** done (2026-11-27). **Приоритет:** medium. **Область:** playlist-row styling / transport sync.
+
+### Требование
+Текущий энтри (играет или на паузе) должен быть подсвечен постоянно, независимо от того, выбран он или нет.
+
+### Решение пользователя (2026-11-27)
+Вариант «линия + фон»: фон `BrushHover` (#1A1A1A) + янтарная линия 2px слева; выбранная строка (#222222) перекрывает отметку.
+
+### Реализация
+- `TransportDelta` теперь обновляет `_currentEntryId` (Playing/Paused → `Current.EntryId`, иначе null) и перестраивает строки при смене;
+  `_currentEntryId` добавлен в `BuildKey`, чтобы изменение не съедалось быстрым путём.
+- `EntryVm.IsCurrent`; в `PlaylistCenter.axaml` — `Classes.current` + стиль `Border.plRow.current:not(.selected)`.
+- Тест `ProjectsViewModelTests.PlayingEntry_IsMarkedCurrent_AndClearedOnStop` (Play → отмечен, Pause → остаётся, Stop → снимается).
+- DESIGN.md: контракт описан в разделе States.
+
+---
+
+## T6 — Рельса проектов: убрать резкий hover, мягкая анимация выбора
+
+**Статус:** done (2026-11-27). **Приоритет:** low. **Область:** rail-projects styling.
+
+### Решение
+`RailPlaylists.axaml`: `pointerover` → `Transparent` (локальный селектор перекрывает глобальный `BrushSurfaceAlt`);
+выбранная строка — `BrushHover` (#1A1A1A) вместо SurfaceAlt (#1F1F1F); `BrushTransition` 0.3 с перенесён в `:selected`
+(появление плавное, снятие мгновенное). DESIGN.md (States, RailProjects) обновлён.
+Проверено: build 0 предупреждений; `dotnet test ARIA.slnx` — 1368 зелёных. Коммит `9831191`.
+
+---
+
+## T7 — Единая политика hover/анимаций для всех кнопок и списков
+
+**Статус:** done (2026-11-27, после зелёного прогона). **Приоритет:** medium. **Область:** styling (все представления).
+
+### Правило
+Hover больше не даёт резкой заливки: везде BrushHover (#1A1A1A) вместо
+SurfaceHi/SurfaceAlt; переход 300 мс ease-out на появление, уход курсора мгновенный.
+Семантические цвета (PANIC, текущая строка сценария, mention) сохранены.
+
+### Затронуто
+`App.axaml` (глобальный ListBoxItem), `TransportBar` (bar, panic), `MainWindow`
+(railAction, ghost — добавлен переход), `SettingsDialog` (action, SectionNav),
+`RemotePanel` (action), `QueueColumn` (qRow, headerChip), `RailPlaylists` (railChip),
+`PlaylistCenter` (chip, chipIcon), `ScriptPanel` (scriptLine, scriptFooter, TabsList),
+`PlaybackHeader` (clockBtn). DESIGN.md — раздел Motion переписан под это правило.
+Проверка: `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — полный прогон.
+
+---
+
+## T8 — Текст в кнопках/навигации: выравнивание по высоте
+
+**Статус:** done (2026-11-27). **Приоритет:** medium. **Область:** settings-nav layout.
+
+### Симптом
+Пользователь: в настройках (список разделов слева) часть текста не выровнена по высоте
+внутри своих «кнопок».
+
+### RCA (замер headless)
+`SettingsDialogHeadlessTests.NavItems_TextIsVerticallyCentered` измерил центр текстового блока
+относительно фона-презентеровха для всех 9 пунктов: до фикса `d = -1.5 px` у ВСЕХ пунктов,
+включая выделенные (жирных): `ListBoxItem` по умолчанию имел внутренний отступ (~1.5 px),
+из-за чего текст стоял выше центра подсвеченной полосы.
+
+### Фикс
+`SettingsDialog.axaml`: явный `ItemTemplate` (TextBlock); на `ListBox#SectionNav ListBoxItem`
+`Padding="12,0"` (левый отступ текста) + `VerticalContentAlignment=Center`; на ContentPresenter —
+только центрирование (его `Padding` приходит из template binding на Padding элемента).
+Замер после фикса: по вертикали `d = -0.5 px`, слева `inset = 12 px` — одинаково у всех пунктов.
+
+### Тест
+`NavItems_TextIsVerticallyCentered` — контракт: центр текста в пределах 1 px от центра строки
+и левый отступ 12 ± 1 px для каждого пункта.
+Проверка всего класса: `dotnet test tests/ARIA.App.Tests --filter SettingsDialogHeadlessTests` — 6/6.
+
+---
+
+## Общие замечания
+
+- Правила репозитория: без комментариев в коде, `TreatWarningsAsErrors`, коммит только после зелёного `dotnet build` + `dotnet test`.
+- Полный прогон после каждой задачи: `dotnet build` → `dotnet test` (весь солюшен, 0 предупреждений).
+- Итог 2026-11-27 (после T4/T5): `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — 1368 зелёных, 0 упавших.
+  Коммиты: `a5dc0b7` (T1–T3), `1a58975` (T4–T5), `9831191` (T6), T7 (`718c24e`), T8 — ждёт коммита.
+- Реализация: T1 и T3 — `PlaylistsViewModel.cs`; T2 — `PlaylistCenter.axaml` (+ DESIGN.md).
+  Визуальную проверку T2 в живом приложении не делали — только headless-контракт (стоит кликнуть строки глазами).

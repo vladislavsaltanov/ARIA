@@ -9,7 +9,7 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Transitions">
         <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.12"/>
+          <BrushTransition Property="Background" Duration="0:0:0.3"/>
         </Transitions>
       </Setter>
     </Style>
@@ -78,12 +78,12 @@
       <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
       <Setter Property="Transitions">
         <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.15"/>
+          <BrushTransition Property="Background" Duration="0:0:0.3"/>
         </Transitions>
       </Setter>
     </Style>
     <Style Selector="Button.scriptFooter:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
     <Style Selector="Button.scriptFooter:disabled">
       <Setter Property="Opacity" Value="0.4"/>
@@ -98,12 +98,12 @@
       <Setter Property="Padding" Value="11,3"/>
       <Setter Property="Transitions">
         <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.15"/>
+          <BrushTransition Property="Background" Duration="0:0:0.3"/>
         </Transitions>
       </Setter>
     </Style>
     <Style Selector="ListBox#TabsList ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
     <Style Selector="ListBox#TabsList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>

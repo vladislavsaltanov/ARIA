@@ -29,9 +29,11 @@ internal sealed class DragCoordinator
         project.AddHandler(InputElement.PointerPressedEvent, OnPress, RoutingStrategies.Bubble, handledEventsToo: true);
         project.AddHandler(InputElement.PointerMovedEvent, OnMove, RoutingStrategies.Bubble, handledEventsToo: true);
         project.AddHandler(InputElement.PointerReleasedEvent, OnRelease, RoutingStrategies.Bubble, handledEventsToo: true);
+        project.AddHandler(InputElement.PointerCaptureLostEvent, OnCaptureLost, RoutingStrategies.Bubble, handledEventsToo: true);
         queue.AddHandler(InputElement.PointerPressedEvent, OnPress, RoutingStrategies.Bubble, handledEventsToo: true);
         queue.AddHandler(InputElement.PointerMovedEvent, OnMove, RoutingStrategies.Bubble, handledEventsToo: true);
         queue.AddHandler(InputElement.PointerReleasedEvent, OnRelease, RoutingStrategies.Bubble, handledEventsToo: true);
+        queue.AddHandler(InputElement.PointerCaptureLostEvent, OnCaptureLost, RoutingStrategies.Bubble, handledEventsToo: true);
     }
 
     private void OnPress(object? sender, PointerPressedEventArgs e)
@@ -89,6 +91,8 @@ internal sealed class DragCoordinator
         }
     }
 
+    private void OnCaptureLost(object? sender, PointerCaptureLostEventArgs e) => Clear();
+
     private void OnRelease(object? sender, PointerReleasedEventArgs e)
     {
         var source = _source;
@@ -105,7 +109,7 @@ internal sealed class DragCoordinator
             && IsInside(_project, e.GetPosition(_project)))
         {
             var visible = projects.VisibleEntries;
-            var visual = DropIndex(_project, e.GetPosition(_project), visible.Count);
+            var visual = DropTargetAt(_project, e.GetPosition(_project)).Index;
             var model = visual >= visible.Count
                 ? projects.SelectedProject?.Entries.Count ?? 0
                 : projects.EntryIndex(visible[visual].Id);
@@ -124,7 +128,7 @@ internal sealed class DragCoordinator
             && IsInside(_queue, e.GetPosition(_queue)))
         {
             var from = queue.Items.IndexOf(queueItem);
-            var visual = DropIndex(_queue, e.GetPosition(_queue), queue.Items.Count);
+            var visual = DropTargetAt(_queue, e.GetPosition(_queue)).Index;
             if (from >= 0)
             {
                 var to = from < visual ? visual - 1 : visual;
@@ -174,23 +178,7 @@ internal sealed class DragCoordinator
         {
             return;
         }
-        var count = list.Items.Count;
-        var index = DropIndex(list, pos, count);
-        ListBoxItem? container = null;
-        var after = false;
-        if (count > 0 && list.ItemsPanelRoot is Panel panel)
-        {
-            var items = panel.Children.OfType<ListBoxItem>().ToList();
-            if (index >= count && items.Count > 0)
-            {
-                container = items[^1];
-                after = true;
-            }
-            else if (index < items.Count)
-            {
-                container = items[index];
-            }
-        }
+        var (container, after, _) = DropTargetAt(list, pos);
         if (container is null)
         {
             if (_listHighlight == list)
@@ -256,11 +244,13 @@ internal sealed class DragCoordinator
         }
         foreach (var child in panel.Children.OfType<ListBoxItem>())
         {
+            if (child.TranslatePoint(new Point(0, 0), list) is not { } origin)
+            {
+                continue;
+            }
             var bounds = child.Bounds;
-            var origin = child.TranslatePoint(new Point(0, 0), panel);
-            if (origin is { } o
-                && pos.X >= o.X && pos.X <= o.X + bounds.Width
-                && pos.Y >= o.Y && pos.Y <= o.Y + bounds.Height)
+            if (pos.X >= origin.X && pos.X <= origin.X + bounds.Width
+                && pos.Y >= origin.Y && pos.Y <= origin.Y + bounds.Height)
             {
                 return child;
             }
@@ -268,23 +258,28 @@ internal sealed class DragCoordinator
         return null;
     }
 
-    private static int DropIndex(ListBox list, Point pos, int count)
+    private static (ListBoxItem? Container, bool After, int Index) DropTargetAt(ListBox list, Point pos)
     {
         if (list.ItemsPanelRoot is not Panel panel)
         {
-            return count;
+            return (null, false, 0);
         }
-        var index = 0;
+        ListBoxItem? last = null;
         foreach (var child in panel.Children.OfType<ListBoxItem>())
         {
-            var bounds = child.Bounds;
-            var origin = child.TranslatePoint(new Point(0, 0), panel);
-            if (origin is { } o && pos.Y > o.Y + bounds.Height / 2)
+            last = child;
+            if (child.TranslatePoint(new Point(0, 0), list) is { } origin
+                && pos.Y <= origin.Y + child.Bounds.Height / 2)
             {
-                index++;
+                return (child, false, Math.Max(list.IndexFromContainer(child), 0));
             }
         }
-        return Math.Min(index, count);
+        if (last is null)
+        {
+            return (null, false, 0);
+        }
+        var index = list.IndexFromContainer(last);
+        return (last, true, index >= 0 ? index + 1 : list.ItemCount);
     }
 
     private static bool IsInside(ListBox list, Point pos) =>

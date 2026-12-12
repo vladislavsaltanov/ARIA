@@ -9,12 +9,14 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 public partial class ProjectCenter : UserControl
 {
     public ProjectCenter()
     {
         InitializeComponent();
+        AddHandler(PointerPressedEvent, OnPanelPointerPressed, RoutingStrategies.Tunnel);
         DataContextChanged += OnDataContextChanged;
     }
 
@@ -261,6 +263,11 @@ public partial class ProjectCenter : UserControl
             && list.SelectedItem is ProjectsViewModel.EntryVm entry
             && DataContext is ProjectsViewModel viewModel)
         {
+            if (entry.IsNote)
+            {
+                viewModel.BeginNoteEdit(entry);
+                return;
+            }
             if (entry.IsFaulted)
             {
                 _ = ShowFaultDialog(entry);
@@ -270,13 +277,113 @@ public partial class ProjectCenter : UserControl
         }
     }
 
-    private void OnFaultRowTapped(object? sender, TappedEventArgs e)
+    private void OnRowTapped(object? sender, TappedEventArgs e)
     {
-        if (sender is Border border
-            && border.DataContext is ProjectsViewModel.EntryVm entry
-            && entry.IsFaulted)
+        if (sender is not Grid grid
+            || grid.DataContext is not ProjectsViewModel.EntryVm entry
+            || DataContext is not ProjectsViewModel viewModel)
+        {
+            return;
+        }
+        if (entry.IsFaulted)
         {
             _ = ShowFaultDialog(entry);
+            return;
+        }
+        if (entry.IsNote)
+        {
+            viewModel.ToggleNoteExpanded(entry);
+        }
+    }
+
+    private void OnAddNoteClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is ProjectsViewModel viewModel && viewModel.SelectedProject is { } project)
+        {
+            ResetDragState();
+            var anchor = sender is MenuItem { DataContext: ProjectsViewModel.EntryVm entry } ? entry : null;
+            viewModel.AddNote(project, anchor);
+        }
+    }
+
+    private void OnEditNoteClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem item
+            && item.DataContext is ProjectsViewModel.EntryVm entry
+            && DataContext is ProjectsViewModel viewModel)
+        {
+            viewModel.BeginNoteEdit(entry);
+        }
+    }
+
+    private void OnEntryListKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.F2)
+        {
+            return;
+        }
+        if (sender is ListBox { SelectedItem: ProjectsViewModel.EntryVm { IsNote: true } entry }
+            && DataContext is ProjectsViewModel viewModel)
+        {
+            viewModel.BeginNoteEdit(entry);
+            e.Handled = true;
+        }
+    }
+
+    private void OnPanelPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is not ProjectsViewModel { IsEditingNote: true } viewModel)
+        {
+            return;
+        }
+        var inEditor = e.Source is Visual source
+            && (source is TextBox { Name: "NoteEditor" }
+                || source.GetVisualAncestors().OfType<TextBox>().Any(box => box.Name == "NoteEditor"));
+        if (inEditor)
+        {
+            return;
+        }
+        viewModel.CommitNoteEdit();
+    }
+
+    private void OnNoteEditorAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (sender is not TextBox editor)
+        {
+            return;
+        }
+        Dispatcher.UIThread.Post(() =>
+        {
+            editor.Focus();
+            editor.CaretIndex = editor.Text?.Length ?? 0;
+            editor.SelectAll();
+        });
+    }
+
+    private void OnNoteEditorKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not ProjectsViewModel viewModel)
+        {
+            return;
+        }
+        if (e.Key == Key.Escape)
+        {
+            viewModel.CancelNoteEdit();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Enter && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        {
+            viewModel.CommitNoteEdit();
+            e.Handled = true;
+        }
+    }
+
+    private void OnNoteEditorLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is ProjectsViewModel viewModel)
+        {
+            viewModel.CommitNoteEdit();
         }
     }
 

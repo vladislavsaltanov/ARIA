@@ -13,6 +13,7 @@
       <SolidColorBrush x:Key="BrushHover" Color="#1A1A1A"/>
       <SolidColorBrush x:Key="BrushSurfaceHi" Color="#2A2A2A"/>
       <SolidColorBrush x:Key="BrushLine" Color="#2C2C2C"/>
+      <SolidColorBrush x:Key="BrushNoteLine" Color="#662C2C2C"/>
       <SolidColorBrush x:Key="BrushFg" Color="#ECECEC"/>
       <SolidColorBrush x:Key="BrushDim" Color="#8A8A8A"/>
       <SolidColorBrush x:Key="BrushFaint" Color="#565656"/>
@@ -31,6 +32,22 @@
         <Setter Property="Padding" Value="0"/>
         <Setter Property="Margin" Value="0"/>
       </ControlTheme>
+      <ControlTheme x:Key="PlaylistRowItem" TargetType="ListBoxItem">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="FocusAdorner" Value="{x:Null}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Template">
+          <ControlTemplate>
+            <ContentPresenter Name="PART_ContentPresenter"
+                              Background="Transparent"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"/>
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
     </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>
@@ -43,7 +60,7 @@
       <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
     </Style>
     <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
     <Style Selector="TextBox">
       <Setter Property="SelectionBrush" Value="{StaticResource BrushSurfaceHi}"/>
