@@ -141,7 +141,12 @@ internal class AnsweringSocket(
         return true
     }
 
-    override fun close() = Unit
+    @Volatile
+    var closed = false
+
+    override fun close() {
+        closed = true
+    }
 
     fun text(json: String) = listener.onText(json)
 

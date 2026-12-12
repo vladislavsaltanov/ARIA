@@ -556,6 +556,26 @@ class AppFlowViewModelTest {
     }
 
     @Test
+    fun forgetHostClosesTheRunningSessionSocket() = runTest {
+        val store = RecordingStore().apply { pairing = SHOW_PAIRING }
+        val rig = ShowRig(this)
+        rig.store.pairing = SHOW_PAIRING
+        val source = HeldSessionSource(rig.session)
+        val flow = flowOver(store, FakeOnboarding(done = true), source)
+        rig.session.start(SHOW_PAIRING)
+        runCurrent()
+        rig.socket.text(WELCOME_JSON)
+        runCurrent()
+        assertFalse(rig.socket.closed)
+
+        flow.forgetHost()
+        runCurrent()
+
+        assertTrue(rig.socket.closed)
+        assertNull(rig.store.pairing)
+    }
+
+    @Test
     fun resumeOutsideTheMonitorStartsNothing() = runTest {
         val source = HeldSessionSource()
         val flow = flowOver(RecordingStore(), FakeOnboarding(done = false), source)

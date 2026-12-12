@@ -111,6 +111,7 @@ class AppFlowViewModel(
         deliberate = true
         current.value = Destination.Pairing(canCancel = false)
         stopped.value = false
+        sessions.session.value?.forgetHost()
         appScope.launch {
             settings.savePairing(null)
             sessions.stop()

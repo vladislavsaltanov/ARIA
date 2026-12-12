@@ -64,7 +64,10 @@ internal class ServiceSessionSource(context: Context) : SessionSource {
 
     override fun start(pairing: Pairing?): Boolean = MonitorService.start(app, pairing)
 
-    override fun stop(): Boolean = app.stopService(Intent(app, MonitorService::class.java))
+    override fun stop(): Boolean {
+        unbind()
+        return app.stopService(Intent(app, MonitorService::class.java))
+    }
 
     fun bind() {
         if (!bound) bound = app.bindService(Intent(app, MonitorService::class.java), connection, 0)
