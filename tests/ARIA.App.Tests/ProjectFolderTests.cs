@@ -33,8 +33,7 @@ public sealed class ProjectFolderTests : IDisposable
         var project = new Project(ProjectId.New(), "Main", [new ProjectEntry(EntryId.New(), new TrackContent(FirstTrack.Id))]);
         _bus.Submit(new ClientId("setup"), 1, new LoadShow([FirstTrack], [project], project.Id));
         _bus.Submit(new ClientId("setup"), 2, new CreateScript("Утро", project.Id));
-        using var scripts = new ScriptPanelViewModel(_bus, () => [FirstTrack]);
-        using var projects = new ProjectsViewModel(_bus, () => [FirstTrack], scriptExporter: scripts.ExportProjectScripts);
+        using var projects = new ProjectsViewModel(_bus, () => [FirstTrack]);
         var dir = Path.Combine(_root, "band");
         Directory.CreateDirectory(dir);
 
@@ -53,8 +52,7 @@ public sealed class ProjectFolderTests : IDisposable
         var seed = new Project(ProjectId.New(), "Seed", [new ProjectEntry(EntryId.New(), new TrackContent(FirstTrack.Id))]);
         _bus.Submit(new ClientId("setup"), 1, new LoadShow([FirstTrack], [seed], seed.Id));
         _bus.Submit(new ClientId("setup"), 2, new CreateScript("Утро", seed.Id));
-        using var scripts = new ScriptPanelViewModel(_bus, () => [FirstTrack]);
-        using var projects = new ProjectsViewModel(_bus, () => [FirstTrack], scriptExporter: scripts.ExportProjectScripts);
+        using var projects = new ProjectsViewModel(_bus, () => [FirstTrack]);
         var dir = Path.Combine(_root, "band");
         Directory.CreateDirectory(dir);
         projects.SelectedProject = projects.Projects.Single(pr => pr.Name == "Seed");
@@ -62,8 +60,7 @@ public sealed class ProjectFolderTests : IDisposable
 
         using var freshBus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
         freshBus.Submit(new ClientId("setup"), 1, new LoadShow([FirstTrack], [], null));
-        using var freshScripts = new ScriptPanelViewModel(freshBus, () => [FirstTrack]);
-        using var freshProjects = new ProjectsViewModel(freshBus, () => [FirstTrack], scriptExporter: freshScripts.ExportProjectScripts);
+        using var freshProjects = new ProjectsViewModel(freshBus, () => [FirstTrack]);
 
         var report = await freshProjects.OpenProjectFolderAsync(dir);
 

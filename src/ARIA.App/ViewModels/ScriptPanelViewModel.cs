@@ -203,15 +203,6 @@ public sealed partial class ScriptPanelViewModel : ObservableObject, IDisposable
         ImportDocument(await reader.ReadToEndAsync(), files[0].Path.LocalPath);
     }
 
-    public IReadOnlyList<(string Name, string Json)> ExportProjectScripts(ProjectId project)
-    {
-        var state = _bus.Snapshot().Show;
-        var tracks = _trackSource?.Invoke() ?? [];
-        return [.. state.Scripts
-            .Where(s => s.Project == project)
-            .Select(s => (s.Name, ExportDocument(s, tracks)))];
-    }
-
     public string ExportSelectedDocument()
     {
         var state = _bus.Snapshot().Show;

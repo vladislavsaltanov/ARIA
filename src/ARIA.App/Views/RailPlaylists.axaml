@@ -60,6 +60,8 @@
           <Border Height="36" CornerRadius="6" Padding="8,0,8,0" Background="Transparent">
             <Border.ContextMenu>
               <ContextMenu>
+                <MenuItem Header="Настройки проекта…" Click="OnProjectSettingsClick"/>
+                <MenuItem Header="Проект в папку…" Click="OnProjectFolderClick"/>
                 <MenuItem Header="Закрыть проект" Click="OnDeleteClick"/>
               </ContextMenu>
             </Border.ContextMenu>

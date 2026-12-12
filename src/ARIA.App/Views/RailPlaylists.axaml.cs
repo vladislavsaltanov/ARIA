@@ -44,6 +44,26 @@ public partial class RailProjects : UserControl
         }
     }
 
+    private void OnProjectSettingsClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem item
+            && item.DataContext is ProjectsViewModel.ProjectVm project
+            && DataContext is ProjectsViewModel viewModel)
+        {
+            viewModel.OpenProjectSettingsCommand.Execute(project);
+        }
+    }
+
+    private void OnProjectFolderClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem item
+            && item.DataContext is ProjectsViewModel.ProjectVm project
+            && DataContext is ProjectsViewModel viewModel)
+        {
+            viewModel.ExportProjectToFolderCommand.Execute(project);
+        }
+    }
+
     private void OnDeleteClick(object? sender, RoutedEventArgs e)
     {
         if (sender is MenuItem item

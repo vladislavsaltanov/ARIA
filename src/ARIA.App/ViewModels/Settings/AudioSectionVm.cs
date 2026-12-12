@@ -25,16 +25,20 @@ public sealed partial class AudioSectionVm : ObservableObject
     private double _previewGainDb;
     private bool _previewMuted;
     private readonly Func<ProjectId?>? _activeProject;
+    private readonly Func<ProjectSettings?>? _projectSettings;
+    private readonly Func<bool>? _globalNormalizeEnabled;
     private readonly AudioOutputService? _outputs;
     private readonly SynchronizationContext? _sync;
     private bool _measuringProject;
     private string _normalizeProjectStatus = "Не измерялся";
 
-    public AudioSectionVm(Action<Command> submit, Func<ProjectId?>? activeProject = null, AudioOutputService? outputs = null, SynchronizationContext? sync = null)
+    public AudioSectionVm(Action<Command> submit, Func<ProjectId?>? activeProject = null, AudioOutputService? outputs = null, SynchronizationContext? sync = null, Func<ProjectSettings?>? projectSettings = null, Func<bool>? globalNormalizeEnabled = null)
     {
         _submit = submit;
         _sync = sync;
         _activeProject = activeProject;
+        _projectSettings = projectSettings;
+        _globalNormalizeEnabled = globalNormalizeEnabled;
         _outputs = outputs;
         EqBands = [.. AudioEq.DefaultFrequencies.Select((f, i) => new EqBandVm(BandLabel(i, f), f, 0, SubmitGlobal))];
         if (_outputs is not null)
@@ -108,6 +112,8 @@ public sealed partial class AudioSectionVm : ObservableObject
         private set => SetProperty(ref _normalizeProjectStatus, value);
     }
 
+    private bool GlobalNormalizeEnabled => _globalNormalizeEnabled?.Invoke() ?? _normalizeEnabled;
+
     [RelayCommand]
     private void MeasureProject()
     {
@@ -117,6 +123,15 @@ public sealed partial class AudioSectionVm : ObservableObject
         }
         _measuringProject = true;
         NormalizeProjectStatus = "Замер выполняется…";
+        if (_projectSettings is not null)
+        {
+            var current = _projectSettings.Invoke();
+            var effective = current?.NormalizeEnabled ?? GlobalNormalizeEnabled;
+            if (!effective)
+            {
+                _submit(new SetProjectSettings(id, (current ?? ProjectSettings.Empty) with { NormalizeEnabled = true }));
+            }
+        }
         _submit(new NormalizeProject(id));
     }
 
@@ -127,7 +142,9 @@ public sealed partial class AudioSectionVm : ObservableObject
             return;
         }
         _measuringProject = false;
-        NormalizeProjectStatus = "Готово";
+        NormalizeProjectStatus = GlobalNormalizeEnabled
+            ? "Готово"
+            : "Готово: замер сделан, в воспроизведении включится с глобальным переключателем в разделе «Звук»";
     }
 
     public IReadOnlyList<EqBandVm> EqBands { get; }

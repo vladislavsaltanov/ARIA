@@ -6,6 +6,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text;
 using Aria.App.Services;
+using Aria.App.Views;
 using Aria.Core.Commands;
 using Aria.Core.Model;
 using Aria.Core.Playback;
@@ -168,7 +169,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<EntryVm> VisibleEntries { get; } = [];
 
-    public ProjectsViewModel(ICommandBus bus, Func<ImmutableArray<Track>>? trackSource = null, WaveformThumbs? thumbs = null, AppSettings? rowSettings = null, SynchronizationContext? sync = null, Func<TopLevel?>? topLevel = null, Func<IReadOnlyList<string>, IProgress<string>?, Task<ImportReport>>? audioImport = null, TimeSpan? transientStatusTtl = null, Func<TrackId, TrackAudioSettings?>? trackAudio = null, Func<Task<IReadOnlyList<string>>>? folderPicker = null, Func<ProjectId, IReadOnlyList<(string Name, string Json)>>? scriptExporter = null, Func<TrackId, TimeSpan?>? playingPosition = null)
+    public ProjectsViewModel(ICommandBus bus, Func<ImmutableArray<Track>>? trackSource = null, WaveformThumbs? thumbs = null, AppSettings? rowSettings = null, SynchronizationContext? sync = null, Func<TopLevel?>? topLevel = null, Func<IReadOnlyList<string>, IProgress<string>?, Task<ImportReport>>? audioImport = null, TimeSpan? transientStatusTtl = null, Func<TrackId, TrackAudioSettings?>? trackAudio = null, Func<Task<IReadOnlyList<string>>>? folderPicker = null, Func<TrackId, TimeSpan?>? playingPosition = null)
     {
         _bus = bus;
         _trackSource = trackSource;
@@ -324,7 +325,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
-    private async Task ExportProjectToFolderAsync()
+    private async Task ExportProjectToFolderAsync(ProjectVm? project = null)
     {
         var topLevel = _topLevel?.Invoke();
         if (topLevel is null)
@@ -332,7 +333,8 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             SetTransientStatus("экспорт недоступен");
             return;
         }
-        if (SelectedProject is null)
+        var target = project ?? SelectedProject;
+        if (target is null)
         {
             SetTransientStatus("нет проекта для экспорта");
             return;
@@ -346,7 +348,6 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             return;
         }
-        var target = SelectedProject;
         var dir = folders[0].Path.LocalPath;
         await Task.Run(() => SaveProjectToFolder(dir, target));
         ExportSucceeded?.Invoke(target.Name, $"Сохранено: {target.Name}\nТреков: {target.Entries.Count}");
@@ -1103,6 +1104,24 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         return _trackSource?.Invoke().FirstOrDefault(t => UnicodePaths.Key(t.FilePath) == key)?.Id;
     }
 
+    public ProjectSettingsVm CreateProjectSettingsVm(ProjectVm project)
+    {
+        var fresh = _bus.Snapshot().Show.Projects.FirstOrDefault(p => p.Id == project.Id);
+        return new ProjectSettingsVm(Submit, project.Id, fresh?.Settings ?? project.Settings, fresh?.Name ?? project.Name);
+    }
+
+    [RelayCommand]
+    private async Task OpenProjectSettingsAsync(ProjectVm? project = null)
+    {
+        var target = project ?? SelectedProject;
+        if (target is null || _topLevel?.Invoke() is not Window owner)
+        {
+            return;
+        }
+        var dialog = new ProjectSettingsDialog(CreateProjectSettingsVm(target));
+        await dialog.ShowDialog(owner);
+    }
+
     public TrackAudioVm CreateEntryAudioEditor(EntryVm entry)
     {
         var snapshot = _bus.Snapshot();
@@ -1460,7 +1479,15 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         foreach (var project in state.Projects)
         {
             sb.Append('|').Append(project.Id).Append(':').Append(project.Name)
-                .Append(includeActive && project.Id == state.ActiveId ? "*" : ".");
+                .Append(includeActive && project.Id == state.ActiveId ? "*" : ".")
+                .Append('|').Append(project.Settings);
+            if (project.Settings?.Eq is { } settingsEq)
+            {
+                foreach (var band in settingsEq.Bands)
+                {
+                    sb.Append('|').Append(band);
+                }
+            }
             foreach (var entry in project.Entries)
             {
                 sb.Append('|').Append(entry)
@@ -1542,6 +1569,12 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                 var entry = project.Entries[index];
                 if (entry.Content is NoteContent note)
                 {
+                    var notePosition = string.Empty;
+                    if (project.Settings?.CountNotesInNumbering == true)
+                    {
+                        projectOrdinal++;
+                        notePosition = $"{projectOrdinal:00}";
+                    }
                     projectVm.Entries.Add(new EntryVm(
                         entry.Id,
                         default,
@@ -1553,7 +1586,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                         null,
                         null,
                         false,
-                        string.Empty,
+                        notePosition,
                         TimeSpan.Zero,
                         false,
                         false,
@@ -1571,7 +1604,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                 var duration = trackDurations.GetValueOrDefault(content.TrackId, TimeSpan.Zero);
                 var trackEndAction = trackEndActions.GetValueOrDefault(content.TrackId, EndAction.Advance);
                 var effectiveEndAction = content.Overrides?.EndAction
-                    ?? (trackEndAction != EndAction.Advance ? trackEndAction : _rowSettings.DefaultEndAction);
+                    ?? (trackEndAction != EndAction.Advance ? trackEndAction : project.Settings?.DefaultEndAction ?? _rowSettings.DefaultEndAction);
                 projectVm.Entries.Add(new EntryVm(
                     entry.Id,
                     content.TrackId,
