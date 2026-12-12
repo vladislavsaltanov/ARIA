@@ -27,6 +27,7 @@ private const val STAMP_TICK_MS = 250L
 private const val NO_STAMP_LIMIT_MS = 2000.0
 private const val SILENCE_RAMP_SECONDS = 1.0f
 private const val MICROS_PER_MILLI = 1000.0
+private const val NETWORK_RESTORE_DEBOUNCE_MS = 1000.0
 
 class Session(
     scope: CoroutineScope,
@@ -61,6 +62,7 @@ class Session(
     private var lastMessageAtMs = 0.0
     private var lastHostMessageAtMs = 0.0
     private var reconnectDelayMs = LinkPolicy.RECONNECT_MIN_MS
+    private var lastNetworkRestoreAtMs = -1e18
     private var authJob: Job? = null
     private var connectionJob: Job? = null
     private var lastSeq: Long? = null
@@ -131,6 +133,19 @@ class Session(
                 mutableState.update { it.copy(kicked = false) }
                 authenticate(afterBackoff = false, ::connect)
             }
+        }
+    }
+
+    fun networkRestored() {
+        onControl {
+            if (pairing == null || state.value.kicked || state.value.needsPairing) return@onControl
+            val now = clock.nowMs()
+            if (now - lastNetworkRestoreAtMs < NETWORK_RESTORE_DEBOUNCE_MS) return@onControl
+            lastNetworkRestoreAtMs = now
+            reconnectDelayMs = LinkPolicy.RECONNECT_MIN_MS
+            authJob?.cancel()
+            dropSocket()
+            authenticate(afterBackoff = false, ::connect)
         }
     }
 

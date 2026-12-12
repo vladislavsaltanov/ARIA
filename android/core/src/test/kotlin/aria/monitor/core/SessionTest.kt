@@ -324,6 +324,52 @@ class SessionTest {
     }
 
     @Test
+    fun networkRestoredReconnectsImmediatelyWithoutBackoff() = runTest {
+        val rig = connected()
+        rig.transport.pongRttMs = null
+        rig.socket.pongRttMs = null
+        step(2600)
+        assertEquals(1, rig.authenticator.calls.size)
+
+        rig.session.networkRestored()
+        runCurrent()
+
+        assertEquals(2, rig.authenticator.calls.size)
+        assertEquals(2, rig.transport.sockets.size)
+    }
+
+    @Test
+    fun repeatedNetworkRestoredWithinOneSecondIsIgnored() = runTest {
+        val rig = connected()
+
+        rig.session.networkRestored()
+        runCurrent()
+        assertEquals(2, rig.transport.sockets.size)
+
+        step(500)
+        rig.session.networkRestored()
+        runCurrent()
+        step(600)
+
+        assertEquals(2, rig.authenticator.calls.size)
+        assertEquals(2, rig.transport.sockets.size)
+    }
+
+    @Test
+    fun networkRestoredDoesNothingAfterKick() = runTest {
+        val rig = connected()
+        rig.socket.text(KICKED_JSON)
+        runCurrent()
+
+        rig.session.networkRestored()
+        runCurrent()
+        step(5000)
+
+        assertEquals(1, rig.authenticator.calls.size)
+        assertEquals(1, rig.transport.sockets.size)
+    }
+
+    @Test
     fun revokedForgetsPairing() = runTest {
         val rig = SessionRig(this)
         rig.store.pairing = SHOW_PAIRING
