@@ -336,7 +336,7 @@ class Session(
                 offsetUs = (sync.offsetAt(clock.nowMs()) * MICROS_PER_MILLI).roundToLong(),
                 uncertaintyUs = sync.uncertaintyUs ?: 0L,
                 rttUs = sync.minDelayMs?.let { (it * MICROS_PER_MILLI).roundToLong() } ?: 0L,
-                outputLatencyMs = 0.0,
+                outputLatencyMs = engine.outputLatencyMs(),
                 trimMs = state.value.trimMs.toDouble(),
                 state = if (sync.locked) "locked" else "syncing",
             ),

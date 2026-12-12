@@ -15,6 +15,8 @@ interface AudioEngine : ChunkSink {
 
     val xrunCount: Int
 
+    fun outputLatencyMs(): Double = 0.0
+
     fun growBuffer()
 
     fun setEventListener(listener: (EngineEvent) -> Unit)

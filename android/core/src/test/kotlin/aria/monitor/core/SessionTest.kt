@@ -151,6 +151,17 @@ class SessionTest {
     }
 
     @Test
+    fun statsCarryEngineOutputLatency() = runTest {
+        val rig = connected()
+        rig.engine.latencyMs = 21.5
+
+        step(2000)
+
+        val stats = rig.socket.sent("stats").last()
+        assertEquals(21.5, stats.number("outputLatencyMs"))
+    }
+
+    @Test
     fun staleTimelineSeqIgnored() = runTest {
         val rig = connected()
         val accepted = showTimeline(5)
