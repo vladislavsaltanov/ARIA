@@ -53,7 +53,7 @@ public sealed record SetNoteText(EntryId Entry, string Text) : Command;
 
 public sealed record ImportProjectEntry(TrackId? Track, ProjectOverrides? Overrides = null, string? Text = null);
 
-public sealed record ImportProject(string Name, ImmutableArray<ImportProjectEntry> Entries) : Command;
+public sealed record ImportProject(string Name, ImmutableArray<ImportProjectEntry> Entries, ProjectSettings? Settings = null) : Command;
 
 public sealed record RemoveEntry(EntryId Entry) : Command;
 

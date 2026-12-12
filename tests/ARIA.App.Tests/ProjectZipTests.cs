@@ -48,6 +48,7 @@ public sealed class ProjectZipTests : IDisposable
         using var reader = new StreamReader(jsonEntry.Open());
         var document = ProjectFormat.Import(reader.ReadToEnd());
         Assert.Equal("Band", document.Name);
+        Assert.Equal(4, document.Version);
         Assert.Equal("audio/one.wav", Assert.Single(document.Entries).File);
         Assert.Equal("Утро", Assert.Single(document.Scripts).Name);
     }

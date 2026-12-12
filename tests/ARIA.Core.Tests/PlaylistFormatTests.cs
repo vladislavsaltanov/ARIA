@@ -22,7 +22,7 @@ public sealed class ProjectFormatTests
         var document = ProjectFormat.Import(json);
 
         Assert.Equal("aria-project", document.Format);
-        Assert.Equal(3, document.Version);
+        Assert.Equal(4, document.Version);
         Assert.Empty(document.Scripts);
         Assert.Equal("Вечер", document.Name);
         var first = Assert.Single(document.Entries.Take(1));
@@ -45,13 +45,13 @@ public sealed class ProjectFormatTests
     }
 
     [Fact]
-    public void Export_WritesV3()
+    public void Export_WritesV4()
     {
         var json = ProjectFormat.Export("Вечер", [new ProjectExportEntry("/audio/one.flac")]);
         var document = ProjectFormat.Import(json);
 
         Assert.Equal("aria-project", document.Format);
-        Assert.Equal(3, document.Version);
+        Assert.Equal(4, document.Version);
         Assert.Equal("Вечер", document.Name);
         Assert.Equal("/audio/one.flac", Assert.Single(document.Entries).File);
         Assert.Empty(document.Scripts);
@@ -113,7 +113,7 @@ public sealed class ProjectFormatTests
         var document = ProjectFormat.Import(json);
 
         Assert.Equal("aria-project", document.Format);
-        Assert.Equal(3, document.Version);
+        Assert.Equal(4, document.Version);
         Assert.Equal(2, document.Scripts.Length);
         Assert.Equal("Утро", document.Scripts[0].Name);
         Assert.Equal(2, document.Scripts[0].Lines?.Length);
@@ -146,7 +146,7 @@ public sealed class ProjectFormatTests
         var json = ProjectFormat.Export("Вечер", entries);
         var document = ProjectFormat.Import(json);
 
-        Assert.Equal(3, document.Version);
+        Assert.Equal(4, document.Version);
         Assert.Equal("track", document.Entries[0].Kind);
         Assert.Null(document.Entries[0].Text);
         var note = document.Entries[1];
@@ -177,7 +177,7 @@ public sealed class ProjectFormatTests
     [InlineData("{\"format\":\"aria-project\",\"version\":3,\"name\":\"Шоу\",\"entries\":[{\"kind\":\"note\"}]}", "bad-note")]
     [InlineData("{\"format\":\"aria-project\",\"version\":3,\"name\":\"Шоу\",\"entries\":[{\"kind\":\"note\",\"text\":\"a\",\"file\":\"a.flac\"}]}", "bad-note")]
     [InlineData("{\"format\":\"aria-project\",\"version\":3,\"name\":\"Шоу\",\"entries\":[{\"kind\":\"видео\",\"file\":\"a.flac\"}]}", "bad-entry")]
-    [InlineData("{\"format\":\"aria-project\",\"version\":4,\"name\":\"Шоу\",\"entries\":[{\"file\":\"a.flac\"}]}", "bad-version")]
+    [InlineData("{\"format\":\"aria-project\",\"version\":5,\"name\":\"Шоу\",\"entries\":[{\"file\":\"a.flac\"}]}", "bad-version")]
     public void Import_InvalidNoteDocument_Throws(string json, string prefix)
     {
         var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
@@ -210,6 +210,116 @@ public sealed class ProjectFormatTests
     {
         var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
         Assert.StartsWith(prefix, exception.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void V4_RoundTrip_SettingsAndEntryAudio()
+    {
+        var eq = new AudioEq([.. AudioEq.DefaultFrequencies.Select((f, i) => new EqBand(f, i == 0 ? 3f : 0f, 1f))]);
+        var settings = new ProjectSettings(
+            DefaultEndAction: EndAction.Pause,
+            AutoCrossfade: TimeSpan.FromSeconds(2),
+            NormalizeTargetLufs: -20,
+            Eq: eq,
+            CountNotesInNumbering: true);
+        var audio = new TrackAudioSettings(2, -0.5, AudioEq.Flat, NormalizeEnabled: true, NormalizeTargetLufs: -18);
+        var entries = ImmutableArray.Create(new ProjectExportEntry(
+            "/audio/one.flac",
+            new ProjectOverrides(Audio: audio)));
+
+        var json = ProjectFormat.Export("Вечер", entries, [], settings);
+        var document = ProjectFormat.Import(json);
+
+        Assert.Equal(4, document.Version);
+        var importedSettings = ProjectFormat.ToSettings(document.Settings);
+        Assert.NotNull(importedSettings);
+        Assert.Equal(EndAction.Pause, importedSettings.DefaultEndAction);
+        Assert.Null(importedSettings.SmoothingEnabled);
+        Assert.Equal(TimeSpan.FromSeconds(2), importedSettings.AutoCrossfade);
+        Assert.Null(importedSettings.ManualCrossfade);
+        Assert.Null(importedSettings.StartFade);
+        Assert.Null(importedSettings.StopFade);
+        Assert.Null(importedSettings.SeekFade);
+        Assert.Null(importedSettings.MarkerFade);
+        Assert.Null(importedSettings.NormalizeEnabled);
+        Assert.Equal(-20, importedSettings.NormalizeTargetLufs);
+        Assert.Equal(3f, importedSettings.Eq!.Bands[0].GainDb);
+        Assert.Equal(eq.Bands.Length, importedSettings.Eq.Bands.Length);
+        foreach (var (expected, actual) in eq.Bands.Zip(importedSettings.Eq.Bands))
+        {
+            Assert.Equal(expected, actual);
+        }
+        Assert.Null(importedSettings.GainOffsetDb);
+        Assert.True(importedSettings.CountNotesInNumbering);
+
+        var overrides = ProjectFormat.ToOverrides(document.Entries[0]);
+        Assert.NotNull(overrides);
+        Assert.NotNull(overrides.Audio);
+        Assert.Equal(audio.GainDb, overrides.Audio.GainDb);
+        Assert.Equal(audio.Pan, overrides.Audio.Pan);
+        Assert.Equal(audio.NormalizeEnabled, overrides.Audio.NormalizeEnabled);
+        Assert.Null(overrides.Audio.MeasuredLufs);
+        Assert.Equal(audio.NormalizeTargetLufs, overrides.Audio.NormalizeTargetLufs);
+        foreach (var (expected, actual) in audio.Eq.Bands.Zip(overrides.Audio.Eq.Bands))
+        {
+            Assert.Equal(expected, actual);
+        }
+    }
+
+    [Fact]
+    public void V3File_Imports_SettingsAndAudioNull()
+    {
+        var json = """
+            {
+                "format": "aria-project", "version": 3, "name": "Вечер",
+                "entries": [{ "file": "/audio/one.flac" }]
+            }
+            """;
+
+        var document = ProjectFormat.Import(json);
+
+        Assert.Equal(3, document.Version);
+        Assert.Null(document.Settings);
+        var entry = Assert.Single(document.Entries);
+        Assert.Null(entry.Audio);
+        Assert.Null(ProjectFormat.ToOverrides(entry));
+    }
+
+    [Theory]
+    [InlineData("{\"format\":\"aria-project\",\"version\":4,\"name\":\"Шоу\",\"entries\":[{\"file\":\"a.flac\"}],\"settings\":{\"normalizeTargetLufs\":-50}}", "bad-settings: lufs-out-of-range")]
+    [InlineData("{\"format\":\"aria-project\",\"version\":4,\"name\":\"Шоу\",\"entries\":[{\"file\":\"a.flac\"}],\"settings\":{\"smoothing\":{\"autoCrossfade\":6}}}", "bad-settings: smoothing-out-of-range")]
+    public void V4_BadSettings_Rejected(string json, string expected)
+    {
+        var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void V4_BadEntryAudio_Rejected()
+    {
+        var json = """
+            {
+                "format": "aria-project", "version": 4, "name": "Шоу",
+                "entries": [{
+                    "file": "a.flac",
+                    "audio": {
+                        "gainDb": 0, "pan": 0,
+                        "eq": { "bands": [
+                            { "freq": 63, "gain": 99, "q": 1 },
+                            { "freq": 160, "gain": 0, "q": 1 },
+                            { "freq": 400, "gain": 0, "q": 1 },
+                            { "freq": 1000, "gain": 0, "q": 1 },
+                            { "freq": 2500, "gain": 0, "q": 1 },
+                            { "freq": 6300, "gain": 0, "q": 1 },
+                            { "freq": 12000, "gain": 0, "q": 1 }
+                        ] }
+                    }
+                }]
+            }
+            """;
+
+        var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
+        Assert.Equal("bad-entry: audio: eq-out-of-range", exception.Message);
     }
 
     [Fact]

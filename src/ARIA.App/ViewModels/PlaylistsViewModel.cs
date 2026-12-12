@@ -25,7 +25,6 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     private readonly WaveformThumbs? _thumbs;
     private readonly Func<TopLevel?>? _topLevel;
     private readonly Func<Task<IReadOnlyList<string>>>? _folderPicker;
-    private readonly Func<ProjectId, IReadOnlyList<(string Name, string Json)>>? _scriptExporter;
     private Func<IReadOnlyList<string>, IProgress<string>?, Task<ImportReport>>? _audioImport;
     private readonly Func<TrackId, TrackAudioSettings?>? _trackAudio;
     private readonly Func<TrackId, TimeSpan?>? _playingPosition;
@@ -179,7 +178,6 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         _sync = sync;
         _topLevel = topLevel;
         _folderPicker = folderPicker;
-        _scriptExporter = scriptExporter;
         _audioImport = audioImport;
         _trackAudio = trackAudio;
         _playingPosition = playingPosition;
@@ -326,6 +324,35 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private async Task ExportProjectToFolderAsync()
+    {
+        var topLevel = _topLevel?.Invoke();
+        if (topLevel is null)
+        {
+            SetTransientStatus("экспорт недоступен");
+            return;
+        }
+        if (SelectedProject is null)
+        {
+            SetTransientStatus("нет проекта для экспорта");
+            return;
+        }
+        var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Проект в папку",
+            AllowMultiple = false,
+        });
+        if (folders.Count == 0)
+        {
+            return;
+        }
+        var target = SelectedProject;
+        var dir = folders[0].Path.LocalPath;
+        await Task.Run(() => SaveProjectToFolder(dir, target));
+        ExportSucceeded?.Invoke(target.Name, $"Сохранено: {target.Name}\nТреков: {target.Entries.Count}");
+    }
+
+    [RelayCommand]
     private async Task ImportZipAsync()
     {
         var topLevel = _topLevel?.Invoke();
@@ -445,15 +472,82 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     public void SaveProjectToFolder(string dir, ProjectVm target)
     {
-        Directory.CreateDirectory(ProjectFolder.ScriptsPath(dir));
-        File.WriteAllText(ProjectFolder.ProjectPath(dir), ExportDocument(target));
-        foreach (var (name, json) in _scriptExporter?.Invoke(target.Id) ?? [])
+        var (entries, scripts, settings, copies) = BuildPackagedModel(target, dir);
+        Directory.CreateDirectory(Path.Combine(dir, ProjectFolder.FolderName));
+        foreach (var (source, packaged) in copies)
         {
-            File.WriteAllText(
-                Path.Combine(ProjectFolder.ScriptsPath(dir), ProjectFolder.SafeFileName(name) + ScriptPanelViewModel.ScriptFileExtension),
-                json);
+            var dest = Path.Combine(dir, packaged.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            File.Copy(source, dest, overwrite: true);
         }
+        File.WriteAllText(ProjectFolder.ProjectPath(dir), ProjectFormat.Export(target.Name, entries, scripts, settings));
         _projectDirs[target.Id] = dir;
+    }
+
+    private (List<ProjectExportEntry> Entries, List<ProjectExportScript> Scripts, ProjectSettings? Settings, List<(string Source, string Packaged)> Copies) BuildPackagedModel(ProjectVm target, string? root)
+    {
+        var (entries, scripts, settings) = CollectExportModel(target, path => path);
+        var candidates = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        void Consider(string? file)
+        {
+            if (file is not null && File.Exists(file) && seen.Add(file))
+            {
+                candidates.Add(file);
+            }
+        }
+        foreach (var entry in entries)
+        {
+            Consider(entry.File);
+        }
+        foreach (var script in scripts)
+        {
+            foreach (var line in script.Lines)
+            {
+                foreach (var track in line.Tracks ?? [])
+                {
+                    Consider(track);
+                }
+            }
+        }
+        var rel = new Dictionary<string, string>(StringComparer.Ordinal);
+        var copies = new List<(string Source, string Packaged)>();
+        var rootFull = root is null ? null : Path.GetFullPath(root);
+        var outside = new List<string>();
+        foreach (var file in candidates)
+        {
+            var full = Path.GetFullPath(file);
+            if (rootFull is not null && IsInside(rootFull, full))
+            {
+                rel[file] = Path.GetRelativePath(rootFull, full).Replace(Path.DirectorySeparatorChar, '/');
+            }
+            else
+            {
+                outside.Add(file);
+            }
+        }
+        foreach (var (source, packaged) in ProjectFolder.BuildPackagingMap(outside))
+        {
+            rel[source] = packaged;
+            copies.Add((source, packaged));
+        }
+        var mappedEntries = entries
+            .Select(entry => entry.File is { } file && rel.TryGetValue(file, out var packaged)
+                ? entry with { File = packaged }
+                : entry)
+            .ToList();
+        var mappedScripts = scripts
+            .Select(script => new ProjectExportScript(
+                script.Name,
+                script.Lines.Select(line => line with { Tracks = MapRefs(line.Tracks, path => rel.GetValueOrDefault(path, path)) })))
+            .ToList();
+        return (mappedEntries, mappedScripts, settings, copies);
+    }
+
+    private static bool IsInside(string rootFull, string fileFull)
+    {
+        var root = Path.TrimEndingDirectorySeparator(rootFull);
+        return fileFull.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
 
     public async Task<ProjectImportReport?> OpenProjectFolderAsync(string dir)
@@ -472,35 +566,19 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             SetTransientStatus("проект не открылся");
             return null;
         }
+        var audioDir = Path.Combine(dir, ProjectFolder.ZipAudioDir);
+        if (_audioImport is not null && Directory.Exists(audioDir))
+        {
+            IProgress<string>? progress = new Progress<string>(name => ProjectIoStatus = $"импорт: {name}");
+            await _audioImport([audioDir], progress);
+        }
         return await ImportDocumentAsync(json, dir);
     }
 
     public void ExportZipToFile(string zipPath, ProjectVm target)
     {
-        var (entries, scripts) = CollectExportModel(target, path => path);
-        var audio = new List<string>();
-        var rel = new Dictionary<string, string>(StringComparer.Ordinal);
-        var mappedEntries = new List<ProjectExportEntry>();
-        foreach (var entry in entries)
-        {
-            if (entry.File is { } file && File.Exists(file))
-            {
-                var relative = ProjectFolder.ZipAudioDir + "/" + Path.GetFileName(file);
-                rel[file] = relative;
-                audio.Add(file);
-                mappedEntries.Add(entry with { File = relative });
-            }
-            else
-            {
-                mappedEntries.Add(entry);
-            }
-        }
-        var mappedScripts = scripts
-            .Select(script => new ProjectExportScript(
-                script.Name,
-                script.Lines.Select(line => line with { Tracks = MapRefs(line.Tracks, path => rel.GetValueOrDefault(path, path)) })))
-            .ToList();
-        ProjectFolder.BuildZip(zipPath, ProjectFormat.Export(target.Name, mappedEntries, mappedScripts), audio);
+        var (entries, scripts, settings, copies) = BuildPackagedModel(target, null);
+        ProjectFolder.BuildZip(zipPath, ProjectFormat.Export(target.Name, entries, scripts, settings), copies.Select(copy => copy.Source));
     }
 
     public async Task<ProjectImportReport?> ImportZipFile(string zipPath, string destDir)
@@ -681,11 +759,11 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     private string ExportDocument(ProjectVm target)
     {
-        var (entries, scripts) = CollectExportModel(target, path => path);
-        return ProjectFormat.Export(target.Name, entries, scripts);
+        var (entries, scripts, settings) = CollectExportModel(target, path => path);
+        return ProjectFormat.Export(target.Name, entries, scripts, settings);
     }
 
-    private (List<ProjectExportEntry> Entries, List<ProjectExportScript> Scripts) CollectExportModel(ProjectVm target, Func<string, string> mapPath)
+    private (List<ProjectExportEntry> Entries, List<ProjectExportScript> Scripts, ProjectSettings? Settings) CollectExportModel(ProjectVm target, Func<string, string> mapPath)
     {
         var tracks = _trackSource?.Invoke() ?? [];
         var files = tracks.ToDictionary(t => t.Id, t => t.FilePath);
@@ -703,7 +781,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                 ScriptPanelViewModel.FormatLineTime(line.AtElapsed),
                 line.Text,
                 MapRefs(ScriptPanelViewModel.TrackPaths(line.Mentions, tracks), mapPath))))).ToList();
-        return (entries, scripts);
+        return (entries, scripts, target.Settings);
     }
 
     private static string[]? MapRefs(string[]? refs, Func<string, string> mapPath) =>
@@ -711,7 +789,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     public string? GetProjectDirectory(ProjectId? id) => id is { } pid ? _projectDirs.GetValueOrDefault(pid) : null;
 
-    public Task<ProjectImportReport> ImportDocumentAsync(string json, string? sourceDir = null)
+    public async Task<ProjectImportReport> ImportDocumentAsync(string json, string? sourceDir = null)
     {
         ProjectFileDocument document;
         try
@@ -720,8 +798,9 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         }
         catch (ProjectFormatException e)
         {
-            return FailDocumentImport(e.Message);
+            return await FailDocumentImport(e.Message);
         }
+        var settings = ProjectFormat.ToSettings(document.Settings);
         var tracks = _trackSource?.Invoke() ?? [];
         var byPath = tracks.ToDictionary(t => UnicodePaths.Key(t.FilePath), t => t.Id);
         var byName = tracks
@@ -757,7 +836,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             {
                 if (!ScriptPanelViewModel.TryParseLineTime(line.At, out var at))
                 {
-                    return FailDocumentImport($"bad-script: {scriptName}: неверное время: {line.At}");
+                    return await FailDocumentImport($"bad-script: {scriptName}: неверное время: {line.At}");
                 }
                 stagedLines.Add(new StagedProjectScriptLine(at, line.Text ?? string.Empty, ResolveScriptRefs(line.Tracks, sourceDir, byPath, byName)));
             }
@@ -773,15 +852,23 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                 Submit(new CreateProject(shellName));
                 MergeProjectScripts(stagedScripts, shellName);
                 NoteProjectDirectory(shellName, sourceDir);
+                if (settings is not null)
+                {
+                    var shell = await WaitForProjectAsync(shellName);
+                    if (shell is not null)
+                    {
+                        Submit(new SetProjectSettings(shell.Id, settings));
+                    }
+                }
             }
             if (empty.MissingFiles.Length > 0)
             {
                 ProjectImportMissing?.Invoke(empty);
             }
-            return Task.FromResult(empty);
+            return empty;
         }
         _awaitedProjectName = document.Name;
-        Submit(new ImportProject(document.Name, [.. imports]));
+        Submit(new ImportProject(document.Name, [.. imports], settings));
         var pathsByTrack = tracks.ToDictionary(t => t.Id, t => t.FilePath);
         var missingIds = imports.Select(i => i.Track).OfType<TrackId>().Distinct()
             .Where(id => pathsByTrack.TryGetValue(id, out var path) && !File.Exists(path))
@@ -799,7 +886,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             ProjectImportMissing?.Invoke(report);
         }
-        return Task.FromResult(report);
+        return report;
     }
 
     private Task<ProjectImportReport> FailDocumentImport(string error)
@@ -1448,7 +1535,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         Projects.Clear();
         foreach (var project in state.Projects)
         {
-            var projectVm = new ProjectVm(project.Id, project.Name, project.Id == state.ActiveId);
+            var projectVm = new ProjectVm(project.Id, project.Name, project.Id == state.ActiveId, project.Settings);
             var projectOrdinal = 0;
             for (var index = 0; index < project.Entries.Length; index++)
             {
@@ -1671,13 +1758,15 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         int PendingTransitions,
         string? Error = null);
 
-    public sealed class ProjectVm(ProjectId id, string name, bool isActive) : INotifyPropertyChanged
+    public sealed class ProjectVm(ProjectId id, string name, bool isActive, ProjectSettings? settings = null) : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler? PropertyChanged;
 
         public ProjectId Id { get; } = id;
 
         public string Name { get; } = name;
+
+        public ProjectSettings? Settings { get; } = settings;
 
         public bool IsActive { get; private set; } = isActive;
 

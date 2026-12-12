@@ -18,6 +18,35 @@ public static class ProjectFolder
 
     public const string ZipAudioDir = "audio";
 
+    public static IReadOnlyDictionary<string, string> BuildPackagingMap(IEnumerable<string> absoluteFiles)
+    {
+        var map = new Dictionary<string, string>(StringComparer.Ordinal);
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in absoluteFiles)
+        {
+            if (map.ContainsKey(file))
+            {
+                continue;
+            }
+            var name = Path.GetFileName(file);
+            var candidate = ZipAudioDir + "/" + name;
+            if (!used.Add(candidate))
+            {
+                var stem = Path.GetFileNameWithoutExtension(name);
+                var extension = Path.GetExtension(name);
+                var suffix = 2;
+                do
+                {
+                    candidate = ZipAudioDir + "/" + stem + "_" + suffix + extension;
+                    suffix++;
+                }
+                while (!used.Add(candidate));
+            }
+            map[file] = candidate;
+        }
+        return map;
+    }
+
     public static void BuildZip(string zipPath, string projectJson, IEnumerable<string> audioFiles)
     {
         if (File.Exists(zipPath))
@@ -30,9 +59,9 @@ public static class ProjectFolder
         {
             writer.Write(projectJson);
         }
-        foreach (var file in audioFiles.Distinct(StringComparer.Ordinal))
+        foreach (var (file, packaged) in BuildPackagingMap(audioFiles))
         {
-            archive.CreateEntryFromFile(file, ZipAudioDir + "/" + Path.GetFileName(file));
+            archive.CreateEntryFromFile(file, packaged);
         }
     }
 

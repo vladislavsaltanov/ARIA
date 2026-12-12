@@ -1161,11 +1161,16 @@ public sealed class ShowController : IShowHandler
                 return;
             }
         }
+        if (command.Settings is { } settings && ProjectSettingsValidation.Validate(settings) is { } settingsReason)
+        {
+            Reject(client, seq, settingsReason);
+            return;
+        }
         var entries = command.Entries.Select(imported =>
             imported.Text is { } text && NoteContent.TryCreate(text, out var note)
                 ? new ProjectEntry(EntryId.New(), note!)
                 : new ProjectEntry(EntryId.New(), new TrackContent(imported.Track!.Value, imported.Overrides)));
-        _projects = _projects.Add(new Project(ProjectId.New(), command.Name, [.. entries]));
+        _projects = _projects.Add(new Project(ProjectId.New(), command.Name, [.. entries], command.Settings));
         RebuildEntryMap();
         EmitShow();
         EmitTransport();
