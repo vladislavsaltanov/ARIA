@@ -117,6 +117,7 @@ public partial class ProjectCenter : UserControl
                 },
             },
         };
+        global::Aria.App.App.AttachToolTipDismiss(dialog);
         find.Click += (_, _) => dialog.Close("find");
         dismiss.Click += (_, _) => dialog.Close(null);
         if (await dialog.ShowDialog<string?>(owner) == "find")
@@ -196,6 +197,7 @@ public partial class ProjectCenter : UserControl
                 },
             },
         };
+        global::Aria.App.App.AttachToolTipDismiss(dialog);
         remove.Click += (_, _) => dialog.Close(true);
         cancel.Click += (_, _) => dialog.Close(false);
         return await dialog.ShowDialog<bool>(owner);
@@ -234,6 +236,7 @@ public partial class ProjectCenter : UserControl
                 },
             },
         };
+        global::Aria.App.App.AttachToolTipDismiss(dialog);
         ok.Click += (_, _) => dialog.Close();
         await dialog.ShowDialog(owner);
     }
@@ -452,7 +455,8 @@ public partial class ProjectCenter : UserControl
             var find = new Button { Content = "Найти…" };
             var remove = new Button { Content = "Убрать из проекта" };
             var ignore = new Button { Content = "Игнорировать" };
-            find.Click += (_, _) => dialog.Close("find");
+            global::Aria.App.App.AttachToolTipDismiss(dialog);
+        find.Click += (_, _) => dialog.Close("find");
             remove.Click += (_, _) => dialog.Close("remove");
             ignore.Click += (_, _) => dialog.Close("ignore");
             buttons.Children.Add(find);
@@ -622,6 +626,7 @@ public partial class ProjectCenter : UserControl
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Content = new TrackAudioView { DataContext = editor },
         };
+        global::Aria.App.App.AttachToolTipDismiss(dialog);
         using var refresh = DispatcherTimer.Run(
             () =>
             {

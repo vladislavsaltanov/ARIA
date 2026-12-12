@@ -25,6 +25,8 @@ public partial class SettingsDialog : Window
             DataContext = settings;
         }
         BuildSections(remote);
+        Deactivated += (_, _) => global::Aria.App.App.HideOpenTooltips(this);
+        AddHandler(InputElement.PointerPressedEvent, (_, _) => global::Aria.App.App.HideOpenTooltips(this), Avalonia.Interactivity.RoutingStrategies.Tunnel);
         AddHandler(InputElement.KeyDownEvent, OnDialogKeyDown, RoutingStrategies.Tunnel);
     }
 

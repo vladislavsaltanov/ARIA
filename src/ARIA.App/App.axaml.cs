@@ -2,9 +2,13 @@ namespace Aria.App;
 
 using System.Net;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Aria.App.Services;
 using Aria.App.ViewModels;
 using Aria.App.Views;
@@ -71,6 +75,26 @@ public partial class App : Application
         }
     }
 
+    internal static void AttachToolTipDismiss(Window window)
+    {
+        window.Deactivated += (_, _) => HideOpenTooltips(window);
+        window.AddHandler(
+            InputElement.PointerPressedEvent,
+            (_, _) => HideOpenTooltips(window),
+            RoutingStrategies.Tunnel);
+    }
+
+    internal static void HideOpenTooltips(Window window)
+    {
+        foreach (var control in window.GetVisualDescendants().OfType<Control>().ToList())
+        {
+            if (ToolTip.GetIsOpen(control))
+            {
+                ToolTip.SetIsOpen(control, false);
+            }
+        }
+    }
+
     private static void OnUiUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Host?.ReportUiFault(e.Exception);
@@ -100,6 +124,7 @@ public partial class App : Application
                 },
             },
         };
+        AttachToolTipDismiss(window);
         close.Click += (_, _) => window.Close();
         window.Closed += (_, _) => desktop.Shutdown(1);
         desktop.MainWindow = window;
@@ -243,6 +268,7 @@ public partial class App : Application
                 },
             },
         };
+        AttachToolTipDismiss(notice);
         ok.Click += (_, _) => notice.Close();
         notice.Show(owner);
         return notice;
