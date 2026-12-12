@@ -15,11 +15,6 @@
     </Style>
     <Style Selector="ListBox#ProjectNames ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
-      <Setter Property="Transitions">
-        <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.3"/>
-        </Transitions>
-      </Setter>
     </Style>
     <Style Selector="ListBoxItem:selected TextBlock">
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
@@ -36,11 +31,6 @@
     </Style>
     <Style Selector="Button.railChip /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Transitions">
-        <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.3"/>
-        </Transitions>
-      </Setter>
     </Style>
     <Style Selector="Button.railChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
