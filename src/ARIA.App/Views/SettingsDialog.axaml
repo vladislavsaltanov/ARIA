@@ -111,6 +111,8 @@
       <Setter Property="MinHeight" Value="36"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="Padding" Value="12,0"/>
+      <Setter Property="Margin" Value="0,0,0,4"/>
+      <Setter Property="CornerRadius" Value="6"/>
       <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
@@ -124,11 +126,17 @@
         </Transitions>
       </Setter>
     </Style>
+    <Style Selector="ListBox#SectionNav ListBoxItem:pointerover">
+      <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+    </Style>
     <Style Selector="ListBox#SectionNav ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="ListBox#SectionNav ListBoxItem:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
     </Style>
     <Style Selector="ListBox#SectionNav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
     </Style>
     <Style Selector="ListBox#SectionNav ListBoxItem:selected">
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
