@@ -46,7 +46,7 @@ internal sealed class TrackAudioDto
     public double GainDb { get; set; }
     public double Pan { get; set; }
     public EqDto? Eq { get; set; }
-    public bool NormalizeEnabled { get; set; }
+    public bool? NormalizeEnabled { get; set; }
     public double? MeasuredLufs { get; set; }
     public double? NormalizeTargetLufs { get; set; }
 }

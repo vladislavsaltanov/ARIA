@@ -43,4 +43,4 @@ public sealed record ProjectOverrides(
     ImmutableArray<Marker>? Markers = null,
     TrackId? Backing = null);
 
-public sealed record Project(ProjectId Id, string Name, ImmutableArray<ProjectEntry> Entries);
+public sealed record Project(ProjectId Id, string Name, ImmutableArray<ProjectEntry> Entries, ProjectSettings? Settings = null);

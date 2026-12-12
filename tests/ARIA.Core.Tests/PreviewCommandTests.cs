@@ -21,7 +21,7 @@ public sealed class PreviewCommandTests : IDisposable
 
         var start = Assert.Single(_harness.Engine.PreviewStarts);
         Assert.Equal(track.FilePath, start.Source.FilePath);
-        Assert.Equal(audio, start.Source.Audio);
+        Assert.Equal(audio with { NormalizeEnabled = false }, start.Source.Audio);
         Assert.Equal(StreamBus.Preview, start.Options.Bus);
     }
 
@@ -38,7 +38,7 @@ public sealed class PreviewCommandTests : IDisposable
         _harness.Submit(new StartPreviewTrack(track.Id, entry.Id));
 
         var start = Assert.Single(_harness.Engine.PreviewStarts);
-        Assert.Equal(entryAudio, start.Source.Audio);
+        Assert.Equal(entryAudio with { NormalizeEnabled = false }, start.Source.Audio);
     }
 
     [Fact]
@@ -138,6 +138,6 @@ public sealed class PreviewCommandTests : IDisposable
 
         _harness.Submit(new PlayTrack(track.Id));
 
-        Assert.Equal(audio, _harness.Engine.Last!.Source.Audio);
+        Assert.Equal(audio with { NormalizeEnabled = false }, _harness.Engine.Last!.Source.Audio);
     }
 }

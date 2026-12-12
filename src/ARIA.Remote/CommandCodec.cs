@@ -156,7 +156,7 @@ internal static class CommandCodec
             DoubleOf(element, "gain_db"),
             DoubleOf(element, "pan"),
             ParseAudioEq(element.GetProperty("eq")),
-            OptionalBool(element, "normalize_enabled", false),
+            OptionalNullableBool(element, "normalize_enabled"),
             OptionalNullableDouble(element, "measured_lufs"),
             OptionalNullableDouble(element, "normalize_target_lufs"));
         if (AudioValidation.ValidateTrack(value) is { } reason)
@@ -189,6 +189,11 @@ internal static class CommandCodec
         element.TryGetProperty(name, out var flag) && flag.ValueKind is JsonValueKind.True or JsonValueKind.False
             ? flag.GetBoolean()
             : fallback;
+
+    private static bool? OptionalNullableBool(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var flag) && flag.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? flag.GetBoolean()
+            : null;
 
     private static double? OptionalNullableDouble(JsonElement element, string name) =>
         element.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.Number

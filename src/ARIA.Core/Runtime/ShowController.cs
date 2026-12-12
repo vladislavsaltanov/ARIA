@@ -158,6 +158,9 @@ public sealed class ShowController : IShowHandler
             case SetActiveProject setActiveProject:
                 OnSetActiveProject(client, seq, setActiveProject);
                 break;
+            case SetProjectSettings setProjectSettings:
+                OnSetProjectSettings(client, seq, setProjectSettings);
+                break;
             case AddEntry addEntry:
                 OnAddEntry(client, seq, addEntry);
                 break;
@@ -845,7 +848,7 @@ public sealed class ShowController : IShowHandler
             Reject(client, seq, "unknown-track");
             return;
         }
-        var settings = EffectiveSettings.Resolve(content, track, _defaultEndAction);
+        var settings = EffectiveSettings.Resolve(content, track, location.Project.Settings, _defaultEndAction, _globalAudio.NormalizeEnabled);
         _queue.Add(new QueueItem(entry.Id, track.Id, settings.DisplayName, settings.Color));
         EmitQueue();
         EmitTransport();
@@ -971,6 +974,29 @@ public sealed class ShowController : IShowHandler
         }
         _projects = _projects.SetItem(index, _projects[index] with { Name = command.Name });
         RebuildEntryMap();
+        EmitShow();
+    }
+
+    private void OnSetProjectSettings(ClientId client, long seq, SetProjectSettings command)
+    {
+        if (!RequireProject(command.Project, client, seq, out var index))
+        {
+            return;
+        }
+        if (command.Value is { } value && ProjectSettingsValidation.Validate(value) is { } reason)
+        {
+            Reject(client, seq, reason);
+            return;
+        }
+        _projects = _projects.SetItem(index, _projects[index] with { Settings = command.Value });
+        RebuildEntryMap();
+        if (_current?.Entry is { } currentEntry
+            && _entryMap.TryGetValue(currentEntry, out var location)
+            && location.Project.Id == command.Project)
+        {
+            PushCurrentAudio();
+            RefreshCurrentEndAction();
+        }
         EmitShow();
     }
 
@@ -1299,7 +1325,7 @@ public sealed class ShowController : IShowHandler
                 Reject(client, seq, "unknown-entry");
                 return;
             }
-            settings = EffectiveSettings.Resolve(previewContent, track, _defaultEndAction);
+            settings = EffectiveSettings.Resolve(previewContent, track, location.Project.Settings, _defaultEndAction, _globalAudio.NormalizeEnabled);
         }
         var source = new TrackSource(track.FilePath, TimeSpan.Zero, null, settings.Audio);
         var options = new StreamOptions(StreamBus.Preview, ArmedMarkers(settings.Markers, TimeSpan.Zero));
@@ -1484,7 +1510,7 @@ public sealed class ShowController : IShowHandler
         var settings = deck.Entry is { } entryId
             && _entryMap.TryGetValue(entryId, out var location)
             && location.Project.Entries[location.Index].Content is TrackContent entryContent
-            ? EffectiveSettings.Resolve(entryContent, track, _defaultEndAction)
+            ? EffectiveSettings.Resolve(entryContent, track, location.Project.Settings, _defaultEndAction, _globalAudio.NormalizeEnabled)
             : EffectiveSettings.ForTrack(track, _defaultEndAction);
         _current = new DeckInstance
         {
@@ -1676,7 +1702,7 @@ public sealed class ShowController : IShowHandler
         var settings = deck.Entry is { } entryId
             && _entryMap.TryGetValue(entryId, out var location)
             && location.Project.Entries[location.Index].Content is TrackContent entryContent
-            ? EffectiveSettings.Resolve(entryContent, track, _defaultEndAction)
+            ? EffectiveSettings.Resolve(entryContent, track, location.Project.Settings, _defaultEndAction, _globalAudio.NormalizeEnabled)
             : EffectiveSettings.ForTrack(track, _defaultEndAction);
         if (settings.EndAction == deck.Settings.EndAction && settings.Backing == deck.Settings.Backing)
         {
@@ -2196,7 +2222,7 @@ public sealed class ShowController : IShowHandler
             var settings = item.EntryId is { } entryId
                 && _entryMap.TryGetValue(entryId, out var location)
                 && location.Project.Entries[location.Index].Content is TrackContent entryContent
-                ? EffectiveSettings.Resolve(entryContent, track, _defaultEndAction)
+                ? EffectiveSettings.Resolve(entryContent, track, location.Project.Settings, _defaultEndAction, _globalAudio.NormalizeEnabled)
                 : EffectiveSettings.ForTrack(track, _defaultEndAction);
             _current = new DeckInstance { Entry = item.EntryId, Track = track, Settings = settings };
             StartStreamFor(_current, auto: true, lead);
@@ -2227,7 +2253,7 @@ public sealed class ShowController : IShowHandler
         var entry = project.Entries[index];
         var content = (TrackContent)entry.Content;
         var track = _trackMap[content.TrackId];
-        var settings = EffectiveSettings.Resolve(content, track, _defaultEndAction);
+        var settings = EffectiveSettings.Resolve(content, track, project.Settings, _defaultEndAction, _globalAudio.NormalizeEnabled);
         _activeProjectId = project.Id;
         _cursor = index + 1;
         _current = new DeckInstance { Entry = entry.Id, Track = track, Settings = settings };
@@ -2530,7 +2556,7 @@ public sealed class ShowController : IShowHandler
             var settings = item.EntryId is { } entryId
                 && _entryMap.TryGetValue(entryId, out var location)
                 && location.Project.Entries[location.Index].Content is TrackContent entryContent
-                ? EffectiveSettings.Resolve(entryContent, track, _defaultEndAction)
+                ? EffectiveSettings.Resolve(entryContent, track, location.Project.Settings, _defaultEndAction, _globalAudio.NormalizeEnabled)
                 : EffectiveSettings.ForTrack(track, _defaultEndAction);
             return new DeckContent(item.EntryId, track.Id, settings.DisplayName, settings.Color, settings.EndAction, track.Duration, settings.CueIn, settings.CueOut, track.Defaults.Grid, settings.Markers, settings.Backing);
         }
@@ -2544,7 +2570,7 @@ public sealed class ShowController : IShowHandler
                 var entry = project.Entries[index];
                 var content = (TrackContent)entry.Content;
                 var track = _trackMap[content.TrackId];
-                var settings = EffectiveSettings.Resolve(content, track, _defaultEndAction);
+                var settings = EffectiveSettings.Resolve(content, track, project.Settings, _defaultEndAction, _globalAudio.NormalizeEnabled);
                 return new DeckContent(entry.Id, track.Id, settings.DisplayName, settings.Color, settings.EndAction, track.Duration, settings.CueIn, settings.CueOut, track.Defaults.Grid, settings.Markers, settings.Backing);
             }
         }

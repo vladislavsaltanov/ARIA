@@ -43,6 +43,8 @@ public sealed record DeleteProject(ProjectId Id) : Command;
 
 public sealed record SetActiveProject(ProjectId Id) : Command;
 
+public sealed record SetProjectSettings(ProjectId Project, ProjectSettings? Value) : Command;
+
 public sealed record AddEntry(ProjectId Project, TrackId Track, int? Index = null) : Command;
 
 public sealed record AddNoteEntry(ProjectId Project, string Text, int? Index = null) : Command;
