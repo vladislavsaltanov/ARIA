@@ -672,9 +672,9 @@ public sealed class ShowController : IShowHandler
         }
         if (_current is { Handle: { } handle })
         {
-            if (_smoothing.Enabled && _smoothing.StopFade > TimeSpan.Zero)
+            if (_current.Smoothing.Enabled && _current.Smoothing.StopFade > TimeSpan.Zero)
             {
-                _engine.SetMix(handle, new MixParameters(_current.Settings.GainDb, new FadeSpec(_smoothing.StopFade, FadeCurve.Linear, SilenceDb, StopWhenDone: true)));
+                _engine.SetMix(handle, new MixParameters(_current.Settings.GainDb, new FadeSpec(_current.Smoothing.StopFade, FadeCurve.Linear, SilenceDb, StopWhenDone: true)));
                 _retired.Add(handle);
                 _monitor?.Unbind(handle);
                 _current.Handle = null;
@@ -753,7 +753,7 @@ public sealed class ShowController : IShowHandler
         }
         deck.MarkerFloor = TimeSpan.Zero;
         deck.ResumeAt = null;
-        if (_status == TransportStatus.Playing && _smoothing.Enabled && _smoothing.SeekFade > TimeSpan.Zero)
+        if (_status == TransportStatus.Playing && deck.Smoothing.Enabled && deck.Smoothing.SeekFade > TimeSpan.Zero)
         {
             SeekWithCrossfade(deck, filePosition);
             return;
@@ -769,9 +769,11 @@ public sealed class ShowController : IShowHandler
 
     private void SeekWithCrossfade(DeckInstance deck, TimeSpan filePosition)
     {
+        SnapshotSmoothing(deck);
+        _engine.SetSmoothing(deck.Smoothing);
         var settings = deck.Settings;
         var old = deck.Handle!.Value;
-        _engine.SetMix(old, new MixParameters(settings.GainDb, new FadeSpec(_smoothing.SeekFade, settings.Out.Curve, SilenceDb, StopWhenDone: true)));
+        _engine.SetMix(old, new MixParameters(settings.GainDb, new FadeSpec(deck.Smoothing.SeekFade, settings.Out.Curve, SilenceDb, StopWhenDone: true)));
         _retired.Add(old);
         var source = new TrackSource(deck.Track.FilePath, filePosition, settings.CueOut, settings.Audio);
         var options = new StreamOptions(StreamBus.Main, ArmedMarkers(deck));
@@ -781,7 +783,7 @@ public sealed class ShowController : IShowHandler
         _monitor?.Bind(handle, Content(deck));
         _monitor?.Publish(handle, TimeSpan.Zero);
         _monitor?.Unbind(old);
-        _engine.SetMix(handle, new MixParameters(settings.GainDb, new FadeSpec(_smoothing.SeekFade, settings.In.Curve, settings.GainDb, StopWhenDone: false)));
+        _engine.SetMix(handle, new MixParameters(settings.GainDb, new FadeSpec(deck.Smoothing.SeekFade, settings.In.Curve, settings.GainDb, StopWhenDone: false)));
         _engine.Transport(handle, TransportCommand.Play);
         _preRolled = false;
     }
@@ -994,6 +996,7 @@ public sealed class ShowController : IShowHandler
             && _entryMap.TryGetValue(currentEntry, out var location)
             && location.Project.Id == command.Project)
         {
+            PushCurrentAudio();
             RefreshCurrentEndAction();
         }
         EmitShow();
@@ -1389,6 +1392,7 @@ public sealed class ShowController : IShowHandler
                 Entry = _current.Entry,
                 Track = updated,
                 Settings = _current.Settings,
+                Smoothing = _current.Smoothing,
                 Handle = _current.Handle,
                 StartAt = _current.StartAt,
                 MarkerFloor = _current.MarkerFloor,
@@ -1516,6 +1520,7 @@ public sealed class ShowController : IShowHandler
             Entry = deck.Entry,
             Track = track,
             Settings = settings,
+            Smoothing = deck.Smoothing,
             Handle = deck.Handle,
             StartAt = deck.StartAt,
             MarkerFloor = deck.MarkerFloor,
@@ -1589,15 +1594,15 @@ public sealed class ShowController : IShowHandler
 
     private void OnNormalizeProject(ClientId client, long seq, NormalizeProject command)
     {
-        if (!_globalAudio.NormalizeEnabled)
-        {
-            Reject(client, seq, "normalize-disabled");
-            return;
-        }
         var index = IndexOfProject(command.Project);
         if (index < 0)
         {
             Reject(client, seq, "unknown-playlist");
+            return;
+        }
+        if (!(_projects[index].Settings?.NormalizeEnabled ?? _globalAudio.NormalizeEnabled))
+        {
+            Reject(client, seq, "normalize-disabled");
             return;
         }
         var ids = _projects[index].Entries
@@ -1629,7 +1634,7 @@ public sealed class ShowController : IShowHandler
                 continue;
             }
             var audio = existing.Defaults.Audio ?? TrackAudioSettings.Default;
-            var adjusted = audio with { MeasuredLufs = scan.Lufs, NormalizeEnabled = true };
+            var adjusted = audio with { MeasuredLufs = scan.Lufs };
             if (AudioValidation.ValidateTrack(adjusted) is not null)
             {
                 continue;
@@ -1738,13 +1743,13 @@ public sealed class ShowController : IShowHandler
         {
             return null;
         }
-        if (_current.Entry is { } entryId && _entryMap.TryGetValue(entryId, out var location))
+        if (_current.Entry is { } entryId
+            && _entryMap.TryGetValue(entryId, out var location)
+            && location.Project.Entries[location.Index].Content is TrackContent content)
         {
-            return location.Project.Entries[location.Index].Content is TrackContent content
-                ? content.Overrides?.Audio ?? track.Defaults.Audio
-                : track.Defaults.Audio;
+            return EffectiveSettings.Resolve(content, track, location.Project.Settings, _defaultEndAction, _globalAudio.NormalizeEnabled).Audio;
         }
-        return track.Defaults.Audio;
+        return EffectiveSettings.Resolve(new TrackContent(track.Id), track, null, _defaultEndAction, _globalAudio.NormalizeEnabled).Audio;
     }
 
     private void OnSetEntryAudio(ClientId client, long seq, SetEntryAudio command)
@@ -1993,6 +1998,10 @@ public sealed class ShowController : IShowHandler
             return;
         }
         _smoothing = value;
+        if (_current is { } deck)
+        {
+            SnapshotSmoothing(deck);
+        }
         _engine.SetSmoothing(value);
         EmitMixer();
     }
@@ -2029,20 +2038,20 @@ public sealed class ShowController : IShowHandler
         {
             return;
         }
-        if (!_smoothing.Enabled || _smoothing.AutoCrossfade <= TimeSpan.Zero)
+        if (!current.Smoothing.Enabled || current.Smoothing.AutoCrossfade <= TimeSpan.Zero)
         {
             return;
         }
         if (current.Settings.EndAction == EndAction.Replay)
         {
-            if (snapshot.Remaining > _smoothing.ManualCrossfade)
+            if (snapshot.Remaining > current.Smoothing.ManualCrossfade)
             {
                 return;
             }
             var replayWasPlaying = _status == TransportStatus.Playing;
             var replayOld = _current;
-            _current = new DeckInstance { Entry = replayOld!.Entry, Track = replayOld.Track, Settings = replayOld.Settings };
-            StartStreamFor(_current, auto: true, _smoothing.ManualCrossfade);
+            _current = new DeckInstance { Entry = replayOld!.Entry, Track = replayOld.Track, Settings = replayOld.Settings, Smoothing = EffectiveSmoothingFor(ProjectSettingsOf(replayOld.Entry)) };
+            StartStreamFor(_current, auto: true, current.Smoothing.ManualCrossfade, current.Smoothing);
             SetStatus(TransportStatus.Playing);
             _atEndBoundary = false;
             _panicked = false;
@@ -2055,13 +2064,13 @@ public sealed class ShowController : IShowHandler
         {
             return;
         }
-        if (snapshot.Remaining > _smoothing.ManualCrossfade || !HasNext())
+        if (snapshot.Remaining > current.Smoothing.ManualCrossfade || !HasNext())
         {
             return;
         }
         var wasPlaying = _status == TransportStatus.Playing;
         var old = _current;
-        if (!StartFromOrder(_smoothing.ManualCrossfade))
+        if (!StartFromOrder(current.Smoothing.ManualCrossfade))
         {
             return;
         }
@@ -2138,8 +2147,8 @@ public sealed class ShowController : IShowHandler
                 _current!.MarkerFloor = TimeSpan.Zero;
                 _current.ResumeAt = null;
                 if (_current!.Settings.EndAction == EndAction.Advance
-                    && _smoothing.Enabled
-                    && _smoothing.AutoCrossfade > TimeSpan.Zero)
+                    && _current.Smoothing.Enabled
+                    && _current.Smoothing.AutoCrossfade > TimeSpan.Zero)
                 {
                     AdvanceWithCrossfade();
                 }
@@ -2205,7 +2214,7 @@ public sealed class ShowController : IShowHandler
         AdvanceFromBoundary(lead);
         if (handle is { } faded)
         {
-            _engine.SetMix(faded, new MixParameters(old.Settings.GainDb, new FadeSpec(lead ?? _smoothing.AutoCrossfade, _smoothing.Enabled ? FadeCurve.Exponential : old.Settings.Out.Curve, SilenceDb, StopWhenDone: true)));
+            _engine.SetMix(faded, new MixParameters(old.Settings.GainDb, new FadeSpec(lead ?? old.Smoothing.AutoCrossfade, old.Smoothing.Enabled ? FadeCurve.Exponential : old.Settings.Out.Curve, SilenceDb, StopWhenDone: true)));
             _retired.Add(faded);
             _monitor?.Unbind(faded);
         }
@@ -2223,8 +2232,9 @@ public sealed class ShowController : IShowHandler
                 && location.Project.Entries[location.Index].Content is TrackContent entryContent
                 ? EffectiveSettings.Resolve(entryContent, track, location.Project.Settings, _defaultEndAction, _globalAudio.NormalizeEnabled)
                 : EffectiveSettings.ForTrack(track, _defaultEndAction);
-            _current = new DeckInstance { Entry = item.EntryId, Track = track, Settings = settings };
-            StartStreamFor(_current, auto: true, lead);
+            var outgoing = _current?.Smoothing;
+            _current = new DeckInstance { Entry = item.EntryId, Track = track, Settings = settings, Smoothing = EffectiveSmoothingFor(ProjectSettingsOf(item.EntryId)) };
+            StartStreamFor(_current, auto: true, lead, outgoing);
             SetStatus(TransportStatus.Playing);
             _atEndBoundary = false;
             _panicked = false;
@@ -2255,8 +2265,9 @@ public sealed class ShowController : IShowHandler
         var settings = EffectiveSettings.Resolve(content, track, project.Settings, _defaultEndAction, _globalAudio.NormalizeEnabled);
         _activeProjectId = project.Id;
         _cursor = index + 1;
-        _current = new DeckInstance { Entry = entry.Id, Track = track, Settings = settings };
-        StartStreamFor(_current, auto, lead);
+        var outgoing = _current?.Smoothing;
+        _current = new DeckInstance { Entry = entry.Id, Track = track, Settings = settings, Smoothing = EffectiveSmoothingFor(project.Settings) };
+        StartStreamFor(_current, auto, lead, outgoing);
         SetStatus(TransportStatus.Playing);
         _atEndBoundary = false;
         _panicked = false;
@@ -2278,9 +2289,30 @@ public sealed class ShowController : IShowHandler
         EmitTransport();
     }
 
-    private void StartStreamFor(DeckInstance deck, bool auto, TimeSpan? lead = null)
+    private Smoothing EffectiveSmoothingFor(ProjectSettings? project) =>
+        project is null
+            ? _smoothing
+            : _smoothing with
+            {
+                Enabled = project.SmoothingEnabled ?? _smoothing.Enabled,
+                ManualCrossfade = project.ManualCrossfade ?? _smoothing.ManualCrossfade,
+                AutoCrossfade = project.AutoCrossfade ?? _smoothing.AutoCrossfade,
+                StartFade = project.StartFade ?? _smoothing.StartFade,
+                StopFade = project.StopFade ?? _smoothing.StopFade,
+                SeekFade = project.SeekFade ?? _smoothing.SeekFade,
+                MarkerFade = project.MarkerFade ?? _smoothing.MarkerFade,
+            };
+
+    private ProjectSettings? ProjectSettingsOf(EntryId? entry) =>
+        entry is { } entryId && _entryMap.TryGetValue(entryId, out var location) ? location.Project.Settings : null;
+
+    private void SnapshotSmoothing(DeckInstance deck) => deck.Smoothing = EffectiveSmoothingFor(ProjectSettingsOf(deck.Entry));
+
+    private void StartStreamFor(DeckInstance deck, bool auto, TimeSpan? lead = null, Smoothing? fadeSmoothing = null)
     {
         _preRolled = false;
+        SnapshotSmoothing(deck);
+        _engine.SetSmoothing(deck.Smoothing);
         if (deck.Handle is { } previous)
         {
             _monitor?.Unbind(previous);
@@ -2294,25 +2326,25 @@ public sealed class ShowController : IShowHandler
         var engine = _engine;
         if (_marshal is not { } marshal)
         {
-            FinishOpen(deck, engine.StartStream(source, options), auto, lead);
+            FinishOpen(deck, engine.StartStream(source, options), auto, lead, fadeSmoothing);
             return;
         }
         var seq = ++_openSeq;
         _pendingOpen = (seq, deck);
         _ = Task.Run(() => engine.StartStream(source, options)).ContinueWith(
-            task => marshal(() => CompleteOpen(seq, deck, auto, task, lead)),
+            task => marshal(() => CompleteOpen(seq, deck, auto, task, lead, fadeSmoothing)),
             TaskScheduler.Default);
         _ = Task.Delay(_openTimeout).ContinueWith(
             _ => marshal(() => OpenExpired(seq, deck)),
             TaskScheduler.Default);
     }
 
-    private void FinishOpen(DeckInstance deck, StreamHandle handle, bool auto, TimeSpan? lead = null)
+    private void FinishOpen(DeckInstance deck, StreamHandle handle, bool auto, TimeSpan? lead = null, Smoothing? fadeSmoothing = null)
     {
         deck.Handle = handle;
         _monitor?.Bind(handle, Content(deck));
         var settings = deck.Settings;
-        var fadeIn = ResolveFadeIn(settings.In, auto, lead);
+        var fadeIn = ResolveFadeIn(settings.In, auto, fadeSmoothing ?? deck.Smoothing, lead);
         var mix = fadeIn.Duration > TimeSpan.Zero
             ? new MixParameters(settings.GainDb, new FadeSpec(fadeIn.Duration, fadeIn.Curve, settings.GainDb, StopWhenDone: false))
             : new MixParameters(settings.GainDb, null);
@@ -2320,7 +2352,7 @@ public sealed class ShowController : IShowHandler
         _engine.SetMix(handle, mix);
     }
 
-    private void CompleteOpen(long seq, DeckInstance deck, bool auto, Task<StreamHandle> task, TimeSpan? lead = null)
+    private void CompleteOpen(long seq, DeckInstance deck, bool auto, Task<StreamHandle> task, TimeSpan? lead = null, Smoothing? fadeSmoothing = null)
     {
         if (_pendingOpen is not { } pending || pending.Seq != seq || !ReferenceEquals(_current, deck))
         {
@@ -2342,7 +2374,7 @@ public sealed class ShowController : IShowHandler
             FaultCurrent(SourceOpenFault.Unknown.ToString());
             return;
         }
-        FinishOpen(deck, task.Result, auto, lead);
+        FinishOpen(deck, task.Result, auto, lead, fadeSmoothing);
         if (_earlyEvents.Remove(task.Result, out var early))
         {
             OnStreamEvent(early);
@@ -2420,6 +2452,8 @@ public sealed class ShowController : IShowHandler
 
     private void RestartDeck(DeckInstance deck, TimeSpan filePosition, TransportStatus status)
     {
+        SnapshotSmoothing(deck);
+        _engine.SetSmoothing(deck.Smoothing);
         StreamHandle? previous = deck.Handle;
         if (previous is { } old)
         {
@@ -2467,13 +2501,13 @@ public sealed class ShowController : IShowHandler
         EmitTransport();
     }
 
-    private Fade ResolveFadeIn(Fade trackFade, bool auto, TimeSpan? lead = null)
+    private Fade ResolveFadeIn(Fade trackFade, bool auto, Smoothing smoothing, TimeSpan? lead = null)
     {
-        if (!_smoothing.Enabled)
+        if (!smoothing.Enabled)
         {
             return trackFade;
         }
-        var duration = auto ? (lead ?? _smoothing.AutoCrossfade) : _smoothing.StartFade;
+        var duration = auto ? (lead ?? smoothing.AutoCrossfade) : smoothing.StartFade;
         var curve = auto ? FadeCurve.Logarithmic : trackFade.Curve;
         return duration > TimeSpan.Zero ? new Fade(duration, curve) : Fade.None;
     }
@@ -2485,9 +2519,9 @@ public sealed class ShowController : IShowHandler
             return;
         }
         var fadeOut = wasPlaying ? old.Settings.Out : null;
-        if (_smoothing.Enabled && manual && wasPlaying && _smoothing.ManualCrossfade > TimeSpan.Zero)
+        if (old.Smoothing.Enabled && manual && wasPlaying && old.Smoothing.ManualCrossfade > TimeSpan.Zero)
         {
-            fadeOut = new Fade(_smoothing.ManualCrossfade, FadeCurve.Exponential);
+            fadeOut = new Fade(old.Smoothing.ManualCrossfade, FadeCurve.Exponential);
         }
         if (fadeOut is { } fade && fade.Duration > TimeSpan.Zero)
         {
@@ -2678,6 +2712,7 @@ public sealed class ShowController : IShowHandler
         public required EntryId? Entry { get; init; }
         public required Track Track { get; init; }
         public required PlaybackSettings Settings { get; set; }
+        public required Smoothing Smoothing { get; set; }
         public StreamHandle? Handle { get; set; }
         public TimeSpan StartAt { get; set; }
         public TimeSpan MarkerFloor { get; set; }

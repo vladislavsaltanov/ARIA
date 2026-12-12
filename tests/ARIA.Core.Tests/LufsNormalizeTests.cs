@@ -253,6 +253,61 @@ public sealed class LufsNormalizeTests
     }
 
     [Fact]
+    public void NormalizeProject_WritesMeasuredOnly_KeepsTrackFlag()
+    {
+        using var h = new Harness();
+        h.Engine.ScanLufs = _ => -10.0;
+        var track = TestShow.Track("a");
+        track = track with { Defaults = track.Defaults with { Audio = new TrackAudioSettings(0, 0, AudioEq.Flat, NormalizeEnabled: false, NormalizeTargetLufs: -20.0) } };
+        var project = TestShow.Project("Main", TestShow.Entry(track));
+        h.Submit(new LoadShow([track], [project], project.Id));
+        EnableGlobal(h);
+
+        var seq = h.Submit(new NormalizeProject(project.Id));
+
+        Assert.Null(h.RejectionOf(seq));
+        h.Submit(new PlayTrack(track.Id));
+        var audio = h.Engine.Last!.Source.Audio;
+        Assert.NotNull(audio);
+        Assert.Equal(-10.0, audio!.MeasuredLufs);
+        Assert.Equal(false, audio.NormalizeEnabled);
+        Assert.Equal(-20.0, audio.NormalizeTargetLufs);
+    }
+
+    [Fact]
+    public void NormalizeProject_ProjectDisabledRejects_EvenWhenGlobalEnabled()
+    {
+        using var h = new Harness();
+        h.Engine.ScanLufs = _ => -10.0;
+        var track = TestShow.Track("a");
+        var project = TestShow.Project("Main", TestShow.Entry(track)) with { Settings = new ProjectSettings(NormalizeEnabled: false) };
+        h.Submit(new LoadShow([track], [project], project.Id));
+        EnableGlobal(h);
+
+        var seq = h.Submit(new NormalizeProject(project.Id));
+
+        Assert.Equal("normalize-disabled", h.RejectionOf(seq)!.Reason);
+        Assert.Empty(h.Engine.ScannedPaths);
+    }
+
+    [Fact]
+    public void NormalizeProject_ProjectEnabledScans_EvenWhenGlobalDisabled()
+    {
+        using var h = new Harness();
+        h.Engine.ScanLufs = _ => -10.0;
+        var track = TestShow.Track("a");
+        var project = TestShow.Project("Main", TestShow.Entry(track)) with { Settings = new ProjectSettings(NormalizeEnabled: true) };
+        h.Submit(new LoadShow([track], [project], project.Id));
+
+        var seq = h.Submit(new NormalizeProject(project.Id));
+
+        Assert.Null(h.RejectionOf(seq));
+        Assert.Equal([track.FilePath], h.Engine.ScannedPaths);
+        h.Submit(new PlayTrack(track.Id));
+        Assert.Equal(-10.0, h.Engine.Last!.Source.Audio!.MeasuredLufs);
+    }
+
+    [Fact]
     public void TrackTargetOverride_Validation()
     {
         Assert.Equal("lufs-out-of-range", AudioValidation.ValidateTrack(new TrackAudioSettings(0, 0, AudioEq.Flat, NormalizeTargetLufs: -5.0)));
