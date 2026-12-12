@@ -9,7 +9,7 @@ public sealed record MeterSmoothing(bool Enabled, int ReleaseMs)
     public static MeterSmoothing Default { get; } = new(true, 250);
 }
 
-public sealed record AppSettings(bool UseFileName, string RowFormat, Smoothing Smoothing, EndAction DefaultEndAction = EndAction.Advance, string OutputDeviceId = "", string OutputDeviceName = "", string PreviewOutputDeviceId = "", string PreviewOutputDeviceName = "", MeterSmoothing? MeterSmoothing = null, LogLevel LogLevel = LogLevel.Info, bool LogEnabled = false, double HallLatencyTrimMs = 0)
+public sealed record AppSettings(bool UseFileName, string RowFormat, Smoothing Smoothing, EndAction DefaultEndAction = EndAction.Advance, string OutputDeviceId = "", string OutputDeviceName = "", string PreviewOutputDeviceId = "", string PreviewOutputDeviceName = "", MeterSmoothing? MeterSmoothing = null, LogLevel LogLevel = LogLevel.Info, bool LogEnabled = false, double HallLatencyTrimMs = 0, bool TooltipsEnabled = true)
 {
     public MeterSmoothing EffectiveMeterSmoothing => MeterSmoothing ?? MeterSmoothing.Default;
 
@@ -50,7 +50,8 @@ public sealed class AppSettingsStore(string path)
                 dto.MeterSmoothing?.ToModel(),
                 dto.LogLevel ?? LogLevel.Info,
                 dto.LogEnabled ?? false,
-                Math.Clamp(dto.HallLatencyTrimMs ?? 0, -50.0, 200.0));
+                Math.Clamp(dto.HallLatencyTrimMs ?? 0, -50.0, 200.0),
+                dto.TooltipsEnabled ?? true);
         }
         catch (Exception e) when (e is JsonException or IOException)
         {
@@ -80,7 +81,8 @@ public sealed class AppSettingsStore(string path)
         MeterSmoothingDto? MeterSmoothing = null,
         LogLevel? LogLevel = null,
         bool? LogEnabled = null,
-        double? HallLatencyTrimMs = null)
+        double? HallLatencyTrimMs = null,
+        bool? TooltipsEnabled = null)
     {
         public static AppSettingsDto FromModel(AppSettings settings) => new(
             settings.UseFileName,
@@ -94,7 +96,8 @@ public sealed class AppSettingsStore(string path)
             settings.MeterSmoothing is null ? null : MeterSmoothingDto.FromModel(settings.MeterSmoothing),
             settings.LogLevel,
             settings.LogEnabled,
-            settings.HallLatencyTrimMs);
+            settings.HallLatencyTrimMs,
+            settings.TooltipsEnabled);
 
         public Smoothing ToModel()
         {

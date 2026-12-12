@@ -59,6 +59,64 @@ public sealed class ToolTipDismissHeadlessTests
     }
 
     [Fact]
+    public async Task PointerMoveFarFromOpenTip_HidesIt()
+    {
+        await _session.Dispatch(() =>
+        {
+            var button = new Button { Content = "x" };
+            ToolTip.SetTip(button, "подсказка");
+            var window = new Window { Content = button, Width = 400, Height = 200 };
+            window.Show();
+            window.Activate();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            global::Aria.App.App.AttachToolTipDismiss(window);
+
+            ToolTip.SetIsOpen(button, true);
+            Assert.True(ToolTip.GetIsOpen(button));
+
+            window.MouseMove(new Avalonia.Point(40, 40));
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.True(ToolTip.GetIsOpen(button));
+
+            window.MouseMove(new Avalonia.Point(200, 40));
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.False(ToolTip.GetIsOpen(button));
+
+            window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task TooltipsDisabledGlobally_OpenIsCancelled()
+    {
+        await _session.Dispatch(() =>
+        {
+            var button = new Button { Content = "x" };
+            ToolTip.SetTip(button, "подсказка");
+            var window = new Window { Content = button, Width = 400, Height = 200 };
+            window.Show();
+            window.Activate();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+
+            try
+            {
+                global::Aria.App.App.SetTooltipsEnabled(false);
+                ToolTip.SetIsOpen(button, true);
+
+                Assert.False(ToolTip.GetIsOpen(button));
+            }
+            finally
+            {
+                global::Aria.App.App.SetTooltipsEnabled(true);
+            }
+
+            window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
     public async Task ToolTip_IsClickThrough()
     {
         await _session.Dispatch(() =>

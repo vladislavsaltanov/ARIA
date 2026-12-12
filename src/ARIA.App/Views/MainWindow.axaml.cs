@@ -62,8 +62,7 @@ public partial class MainWindow : Window
         }
         ProjectCenter.ScenarioToggleRequested += (_, _) => ToggleScriptPane();
         QueueColumn.CloseRequested += (_, _) => SetQueueOpen(false);
-        Deactivated += (_, _) => global::Aria.App.App.HideOpenTooltips(this);
-        AddHandler(InputElement.PointerPressedEvent, (_, _) => global::Aria.App.App.HideOpenTooltips(this), RoutingStrategies.Tunnel);
+        global::Aria.App.App.AttachToolTipDismiss(this);
         TransportBar.SettingsRequested += OnSettingsRequested;
         Opened += OnOpened;
     }

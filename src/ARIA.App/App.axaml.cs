@@ -23,18 +23,54 @@ public partial class App : Application
 
     private static RemoteAnnouncer? _announcer;
     private static RemoteCredentialsStore? _credentials;
+    private static readonly Dictionary<Control, Point?> TipAnchors = [];
+    private static readonly HashSet<Control> SuppressedTips = [];
+
+    internal static bool TooltipsEnabled { get; private set; } = true;
 
     static App()
     {
         ToolTip.ToolTipOpeningEvent.AddClassHandler<Control>((control, e) =>
         {
             if (e is CancelRoutedEventArgs cancelled
-                && TopLevel.GetTopLevel(control) is WindowBase window
-                && !window.IsActive)
+                && (!TooltipsEnabled
+                    || SuppressedTips.Contains(control)
+                    || TopLevel.GetTopLevel(control) is WindowBase window && !window.IsActive))
             {
                 cancelled.Cancel = true;
             }
+            else if (!TipAnchors.ContainsKey(control))
+            {
+                TipAnchors[control] = null;
+            }
         });
+        InputElement.PointerExitedEvent.AddClassHandler<Control>((control, _) =>
+        {
+            SuppressedTips.Remove(control);
+            TipAnchors.Remove(control);
+        });
+    }
+
+    internal static void SetTooltipsEnabled(bool enabled)
+    {
+        TooltipsEnabled = enabled;
+        if (enabled)
+        {
+            return;
+        }
+
+        foreach (var control in TipAnchors.Keys.ToList())
+        {
+            ToolTip.SetIsOpen(control, false);
+        }
+
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            foreach (var window in desktop.Windows)
+            {
+                HideOpenTooltips(window);
+            }
+        }
     }
 
     public override void OnFrameworkInitializationCompleted()
@@ -95,6 +131,35 @@ public partial class App : Application
             InputElement.PointerPressedEvent,
             (_, _) => HideOpenTooltips(window),
             RoutingStrategies.Tunnel);
+        window.AddHandler(
+            InputElement.PointerMovedEvent,
+            (_, e) => OnTipPointerMoved(window, e.GetPosition(window)),
+            RoutingStrategies.Tunnel);
+    }
+
+    private static void OnTipPointerMoved(Window window, Point position)
+    {
+        foreach (var (control, anchor) in TipAnchors.ToList())
+        {
+            if (TopLevel.GetTopLevel(control) != window)
+            {
+                continue;
+            }
+
+            if (anchor is null)
+            {
+                TipAnchors[control] = position;
+                continue;
+            }
+
+            var dx = position.X - anchor.Value.X;
+            var dy = position.Y - anchor.Value.Y;
+            if (dx * dx + dy * dy > 36.0)
+            {
+                SuppressedTips.Add(control);
+                ToolTip.SetIsOpen(control, false);
+            }
+        }
     }
 
     internal static void HideOpenTooltips(Window window)
@@ -103,8 +168,14 @@ public partial class App : Application
         {
             if (ToolTip.GetIsOpen(control))
             {
+                SuppressedTips.Add(control);
                 ToolTip.SetIsOpen(control, false);
             }
+        }
+
+        foreach (var control in TipAnchors.Keys.Where(c => TopLevel.GetTopLevel(c) == window).ToList())
+        {
+            TipAnchors.Remove(control);
         }
     }
 
@@ -154,6 +225,7 @@ public partial class App : Application
         var thumbs = new WaveformThumbs(host.Waveforms!);
         var settingsStore = host.SettingsStore;
         var rowSettings = settingsStore.Load();
+        SetTooltipsEnabled(rowSettings.TooltipsEnabled);
         var transport = new TransportViewModel(host.Bus, host.Monitor, sync, host.Meters, () => host.Tracks, rowSettings);
         ScriptPanelViewModel? scripts = null;
         var projects = new ProjectsViewModel(host.Bus, () => host.Tracks, thumbs, rowSettings, sync, topLevel: () => desktop.MainWindow, audioImport: host.ImportTracksAsync, trackAudio: host.GetTrackAudio, scriptExporter: pid => scripts!.ExportProjectScripts(pid), playingPosition: id => host.Monitor.Latest is { } position && position.Deck.TrackId == id ? position.FilePosition : null);
@@ -180,6 +252,7 @@ public partial class App : Application
             {
                 projects.UpdateRowSettings(updated);
                 transport.UpdateRowSettings(updated);
+                SetTooltipsEnabled(updated.TooltipsEnabled);
             },
             sync,
             host.Outputs,

@@ -25,6 +25,8 @@
                 VerticalAlignment="Center" Margin="14,0"/>
         <TextBlock Grid.Column="2" Text="{Binding MeterSmoothingReleaseMs, StringFormat={}{0:0} мс}" Classes="value" Width="64"/>
       </Grid>
+      <CheckBox x:Name="TooltipsCheck" Content="подсказки при наведении" IsChecked="{Binding TooltipsEnabled}"
+                Margin="0,12,0,0"/>
     </StackPanel>
   </Border>
 </UserControl>
