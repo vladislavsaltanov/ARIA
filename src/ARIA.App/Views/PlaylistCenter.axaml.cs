@@ -292,6 +292,12 @@ public partial class ProjectCenter : UserControl
         }
         if (entry.IsNote)
         {
+            if (e.Source is Visual source
+                && source.GetVisualAncestors().OfType<TextBox>().Any(box => box.Name == "NoteEditor"))
+            {
+                return;
+            }
+
             viewModel.ToggleNoteExpanded(entry);
         }
     }

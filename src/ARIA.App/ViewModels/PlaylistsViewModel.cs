@@ -1718,6 +1718,8 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     {
         public bool NoteCollapsed => IsNote && !IsExpanded && !IsEditing;
 
+        public bool NoteTextVisible => IsNote && !IsEditing;
+
         public bool NoteExpandedVisible => IsNote && IsExpanded && !IsEditing;
 
         public bool HasOverrides => Overrides is not null;

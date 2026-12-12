@@ -248,7 +248,7 @@
                 </ContextMenu>
               </Border.ContextMenu>
               <StackPanel>
-                <Grid ColumnDefinitions="28,*,72,58,110,32" Height="44" Tapped="OnRowTapped">
+                <Grid ColumnDefinitions="28,*,72,58,110,32" MinHeight="44" Tapped="OnRowTapped">
                   <Panel>
                     <TextBlock Text="{Binding Position}" FontFamily="{StaticResource MonoFont}" FontSize="11"
                                Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"
@@ -259,7 +259,17 @@
                   <TextBlock Grid.Column="1" Text="{Binding RowText}" FontSize="13" VerticalAlignment="Center" Margin="8,0,0,0"
                              TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsNote}"/>
                   <TextBlock Grid.Column="1" Text="{Binding Note}" FontSize="13" FontStyle="Italic" VerticalAlignment="Center" Margin="8,0,0,0"
-                             Foreground="{StaticResource BrushDim}" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsNote}"/>
+                             Foreground="{StaticResource BrushDim}" TextTrimming="CharacterEllipsis" IsVisible="{Binding NoteTextVisible}"/>
+                  <TextBox Grid.Column="1" x:Name="NoteEditor"
+                           Text="{Binding $parent[ListBox].DataContext.NoteDraft, Mode=TwoWay}"
+                           AcceptsReturn="True" TextWrapping="Wrap"
+                           IsVisible="{Binding IsEditing}"
+                           FontSize="13" FontStyle="Italic" Foreground="{StaticResource BrushFg}"
+                           Background="Transparent" BorderBrush="{StaticResource BrushSignal}" BorderThickness="0,0,0,1"
+                           Margin="8,0,12,0" Padding="0,6,0,6" MinHeight="44"
+                           VerticalContentAlignment="Center"
+                           KeyDown="OnNoteEditorKeyDown" LostFocus="OnNoteEditorLostFocus"
+                           AttachedToVisualTree="OnNoteEditorAttached"/>
                   <Border Grid.Column="2" Classes="badge" HorizontalAlignment="Right"
                           IsVisible="{Binding HasEndActionOverride}" ToolTip.Tip="{Binding EndActionTip}">
                     <TextBlock Text="{Binding EndActionBadge}"/>
@@ -282,12 +292,6 @@
                         Background="{StaticResource BrushSurfaceAlt}" CornerRadius="4">
                   <TextBlock Text="{Binding Note}" FontSize="13" Foreground="{StaticResource BrushFg}" TextWrapping="Wrap"/>
                 </Border>
-                <TextBox x:Name="NoteEditor" IsVisible="{Binding IsEditing}"
-                         Text="{Binding $parent[ListBox].DataContext.NoteDraft, Mode=TwoWay}"
-                         AcceptsReturn="True" TextWrapping="Wrap" MinHeight="44" Margin="8,0,4,6" Padding="8,6"
-                         FontSize="13" Background="{StaticResource BrushSurfaceAlt}" BorderBrush="{StaticResource BrushLine}"
-                         KeyDown="OnNoteEditorKeyDown" LostFocus="OnNoteEditorLostFocus"
-                         AttachedToVisualTree="OnNoteEditorAttached"/>
               </StackPanel>
             </Border>
           </DataTemplate>
