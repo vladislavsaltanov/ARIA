@@ -24,6 +24,19 @@ public partial class App : Application
     private static RemoteAnnouncer? _announcer;
     private static RemoteCredentialsStore? _credentials;
 
+    static App()
+    {
+        ToolTip.ToolTipOpeningEvent.AddClassHandler<Control>((control, e) =>
+        {
+            if (e is CancelRoutedEventArgs cancelled
+                && TopLevel.GetTopLevel(control) is WindowBase window
+                && !window.IsActive)
+            {
+                cancelled.Cancel = true;
+            }
+        });
+    }
+
     public override void OnFrameworkInitializationCompleted()
     {
         Dispatcher.UIThread.UnhandledException += OnUiUnhandledException;

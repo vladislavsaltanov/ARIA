@@ -23,6 +23,8 @@ public sealed class ToolTipDismissHeadlessTests
             ToolTip.SetTip(button, "подсказка");
             var window = new Window { Content = button, Width = 400, Height = 200 };
             window.Show();
+            window.Activate();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
 
             ToolTip.SetIsOpen(button, true);
             Assert.True(ToolTip.GetIsOpen(button));
@@ -31,6 +33,27 @@ public sealed class ToolTipDismissHeadlessTests
 
             Assert.False(ToolTip.GetIsOpen(button));
             window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task OpeningWhileWindowInactive_IsCancelled()
+    {
+        await _session.Dispatch(() =>
+        {
+            var button = new Button { Content = "x" };
+            ToolTip.SetTip(button, "подсказка");
+            var first = new Window { Content = button, Width = 400, Height = 200 };
+            first.Show();
+            var second = new Window { Width = 200, Height = 100 };
+            second.Show();
+
+            ToolTip.SetIsOpen(button, true);
+
+            Assert.False(ToolTip.GetIsOpen(button));
+            second.Close();
+            first.Close();
             return 0;
         }, CancellationToken.None);
     }
