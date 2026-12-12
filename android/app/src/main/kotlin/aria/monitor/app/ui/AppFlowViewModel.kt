@@ -106,6 +106,17 @@ class AppFlowViewModel(
         if (current.value == Destination.Monitor) current.value = Destination.Pairing(canCancel = true)
     }
 
+    fun forgetHost() {
+        if (current.value != Destination.Monitor) return
+        deliberate = true
+        current.value = Destination.Pairing(canCancel = false)
+        stopped.value = false
+        appScope.launch {
+            settings.savePairing(null)
+            sessions.stop()
+        }
+    }
+
     fun cancelPairing() {
         if ((current.value as? Destination.Pairing)?.canCancel == true) current.value = Destination.Monitor
     }

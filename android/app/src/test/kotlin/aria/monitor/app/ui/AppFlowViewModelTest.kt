@@ -21,6 +21,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val NEW_PAIRING = Pairing("192.168.1.30", 5001, "tablet", "k3y")
@@ -529,6 +530,29 @@ class AppFlowViewModelTest {
         flow.resume()
 
         assertEquals(listOf<Pairing?>(null, null), source.starts.toList())
+    }
+
+    @Test
+    fun forgetHostStopsServiceClearsPairingAndOpensPairing() = runTest {
+        val journal = mutableListOf<String>()
+        val store = OrderedStore(journal).apply { pairing = SHOW_PAIRING }
+        val source = HeldSessionSource(ShowRig(this).session, journal = journal)
+        val flow = flowOver(store, FakeOnboarding(done = true), source)
+
+        flow.forgetHost()
+        runCurrent()
+
+        assertEquals(Destination.Pairing(canCancel = false), flow.destination.value)
+        assertEquals(1, source.stopCalls)
+        assertNull(store.pairing)
+        assertEquals(listOf("start:null", "save:null", "stop"), journal)
+        assertFalse(flow.monitorStopped.value)
+
+        flow.resume()
+        runCurrent()
+
+        assertEquals(listOf<Pairing?>(null), source.starts.toList())
+        assertEquals(1, source.stopCalls)
     }
 
     @Test

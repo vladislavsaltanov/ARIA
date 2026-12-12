@@ -47,6 +47,11 @@
 
     <string name="pairing_action">СКАНИРОВАТЬ QR</string>
     <string name="dialog_dismiss">ЗАКРЫТЬ</string>
+    <string name="host_change">СМЕНИТЬ ХОСТ</string>
+    <string name="host_forget">ОТКЛЮЧИТЬ ХОСТ</string>
+    <string name="host_forget_title">Отключить хост?</string>
+    <string name="host_forget_body">Телефон забудет этот компьютер, и монитор остановится. Для нового подключения понадобится QR-код.</string>
+    <string name="host_forget_confirm">ОТКЛЮЧИТЬ</string>
 
     <string name="pairing_screen_title">Подключение к монитору</string>
     <string name="scan_hint">Наведите камеру на QR-код монитора на компьютере.</string>

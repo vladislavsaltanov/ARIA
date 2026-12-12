@@ -196,13 +196,13 @@ class OkHttpTransportTest {
     }
 
     @Test
-    fun socketClientNeverTimesOutOrPings() {
+    fun socketClientNeverTimesOutAndPingsEveryTwentySeconds() {
         val base = OkHttpClient.Builder().readTimeout(5, TimeUnit.SECONDS).pingInterval(1, TimeUnit.SECONDS).build()
 
         val derived = base.forMonitorSocket()
 
         assertEquals(0, derived.readTimeoutMillis)
-        assertEquals(0, derived.pingIntervalMillis)
+        assertEquals(20_000, derived.pingIntervalMillis)
         assertEquals(8000, derived.callTimeoutMillis)
     }
 }

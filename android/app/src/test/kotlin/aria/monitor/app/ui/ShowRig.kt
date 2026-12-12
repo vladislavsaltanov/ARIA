@@ -185,6 +185,15 @@ internal class HeldSessionSource(initial: Session? = null, private val journal: 
     @Volatile
     var accepts = true
 
+    @Volatile
+    var stopCalls = 0
+
+    override fun stop(): Boolean {
+        stopCalls++
+        journal?.add("stop")
+        return true
+    }
+
     override fun start(pairing: Pairing?): Boolean {
         journal?.add("start:${pairing?.identifier}")
         starts += pairing

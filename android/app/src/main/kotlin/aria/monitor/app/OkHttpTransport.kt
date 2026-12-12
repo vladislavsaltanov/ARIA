@@ -19,7 +19,7 @@ internal fun OkHttpClient.forMonitorSocket(handshakeTimeoutMs: Long = HANDSHAKE_
     newBuilder()
         .callTimeout(handshakeTimeoutMs, TimeUnit.MILLISECONDS)
         .readTimeout(0, TimeUnit.MILLISECONDS)
-        .pingInterval(0, TimeUnit.MILLISECONDS)
+        .pingInterval(20, TimeUnit.SECONDS)
         .build()
 
 internal class OkHttpTransport(client: OkHttpClient, handshakeTimeoutMs: Long = HANDSHAKE_TIMEOUT_MS) : MonitorTransport {

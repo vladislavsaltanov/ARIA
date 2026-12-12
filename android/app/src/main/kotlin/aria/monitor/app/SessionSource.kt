@@ -30,6 +30,8 @@ interface SessionSource {
     val stops: StateFlow<ServiceStop?>
 
     fun start(pairing: Pairing?): Boolean
+
+    fun stop(): Boolean
 }
 
 internal class ServiceSessionSource(context: Context) : SessionSource {
@@ -61,6 +63,8 @@ internal class ServiceSessionSource(context: Context) : SessionSource {
     }
 
     override fun start(pairing: Pairing?): Boolean = MonitorService.start(app, pairing)
+
+    override fun stop(): Boolean = app.stopService(Intent(app, MonitorService::class.java))
 
     fun bind() {
         if (!bound) bound = app.bindService(Intent(app, MonitorService::class.java), connection, 0)
