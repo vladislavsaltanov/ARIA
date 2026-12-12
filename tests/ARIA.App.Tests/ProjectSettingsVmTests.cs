@@ -54,6 +54,23 @@ public sealed class ProjectSettingsVmTests
     }
 
     [Fact]
+    public void InitFromCustomEq_PreservesFreqAndQ()
+    {
+        var eq = new AudioEq([.. AudioEq.DefaultFrequencies.Select((f, i) => new EqBand(f + 7, i - 3, 0.7f + (i * 0.3f)))]);
+        var vm = new ProjectSettingsVm(_ => { }, ProjectId.New(), new ProjectSettings(Eq: eq));
+
+        var built = vm.Build();
+
+        Assert.NotNull(built.Eq);
+        for (var i = 0; i < eq.Bands.Length; i++)
+        {
+            Assert.Equal(eq.Bands[i].FrequencyHz, built.Eq.Bands[i].FrequencyHz);
+            Assert.Equal(eq.Bands[i].GainDb, built.Eq.Bands[i].GainDb);
+            Assert.Equal(eq.Bands[i].Q, built.Eq.Bands[i].Q);
+        }
+    }
+
+    [Fact]
     public void Build_UncheckedFieldsAreNull_SetFieldsCarried()
     {
         var vm = new ProjectSettingsVm(_ => { }, ProjectId.New(), null);

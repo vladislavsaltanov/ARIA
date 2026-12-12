@@ -279,6 +279,7 @@ public static class ProjectFormat
         {
             return null;
         }
+        ValidateSmoothingSeconds(settings.Smoothing);
         return new ProjectSettings(
             DefaultEndAction: settings.DefaultEndAction is null ? null : ParseSettingsEnd(settings.DefaultEndAction),
             SmoothingEnabled: settings.Smoothing?.Enabled,
@@ -342,9 +343,36 @@ public static class ProjectFormat
     private static TimeSpan? ToDuration(double? seconds) =>
         seconds is { } value ? TimeSpan.FromSeconds(value) : null;
 
+    private static void ValidateSmoothingSeconds(ProjectFileSmoothing? smoothing)
+    {
+        if (smoothing is null)
+        {
+            return;
+        }
+        double?[] values =
+        [
+            smoothing.ManualCrossfade,
+            smoothing.AutoCrossfade,
+            smoothing.StartFade,
+            smoothing.StopFade,
+            smoothing.SeekFade,
+            smoothing.MarkerFade,
+        ];
+        foreach (var seconds in values)
+        {
+            if (seconds is { } value && (!double.IsFinite(value) || value < 0 || value > 5))
+            {
+                throw new ProjectFormatException("bad-settings: smoothing-out-of-range");
+            }
+        }
+    }
+
+    private static bool SecondsOutOfRange(double value) =>
+        !double.IsFinite(value) || Math.Abs(value) > TimeSpan.MaxValue.TotalSeconds - 1;
+
     private static EndAction ParseSettingsEnd(string value)
     {
-        if (Enum.TryParse<EndAction>(value, ignoreCase: true, out var end))
+        if (Enum.TryParse<EndAction>(value, ignoreCase: true, out var end) && Enum.IsDefined(end))
         {
             return end;
         }
@@ -352,7 +380,16 @@ public static class ProjectFormat
     }
 
     private static ImmutableArray<Marker> ToMarkers(List<ProjectFileMarker> markers) =>
-        [.. markers.Select(m => new Marker(m.Name, TimeSpan.FromSeconds(m.Position), ParseMarkerAction(m.Action)))];
+        [.. markers.Select(ToMarker)];
+
+    private static Marker ToMarker(ProjectFileMarker marker)
+    {
+        if (SecondsOutOfRange(marker.Position))
+        {
+            throw new ProjectFormatException($"bad-marker: позиция вне диапазона: {marker.Name}");
+        }
+        return new Marker(marker.Name, TimeSpan.FromSeconds(marker.Position), ParseMarkerAction(marker.Action));
+    }
 
     private static ProjectFileFade ToFileFade(Fade fade) =>
         new(fade.Duration.TotalSeconds, fade.Curve.ToString().ToLowerInvariant());
@@ -402,6 +439,14 @@ public static class ProjectFormat
         {
             throw new ProjectFormatException($"bad-entry: cue отрицательный: {entry.File}");
         }
+        if (entry.CueIn is { } cueIn && SecondsOutOfRange(cueIn))
+        {
+            throw new ProjectFormatException($"bad-entry: cue вне диапазона: {entry.File}");
+        }
+        if (entry.CueOut is { } cueOut && SecondsOutOfRange(cueOut))
+        {
+            throw new ProjectFormatException($"bad-entry: cue вне диапазона: {entry.File}");
+        }
         if (entry.Transition is not null && !TransitionKinds.Contains(entry.Transition.Kind))
         {
             throw new ProjectFormatException($"bad-entry: неизвестный переход: {entry.Transition.Kind}");
@@ -450,7 +495,7 @@ public static class ProjectFormat
 
     private static EndAction ParseEnd(string value)
     {
-        if (Enum.TryParse<EndAction>(value, ignoreCase: true, out var end))
+        if (Enum.TryParse<EndAction>(value, ignoreCase: true, out var end) && Enum.IsDefined(end))
         {
             return end;
         }
@@ -462,6 +507,10 @@ public static class ProjectFormat
         if (value.Seconds < 0)
         {
             throw new ProjectFormatException("bad-entry: fade отрицательный");
+        }
+        if (SecondsOutOfRange(value.Seconds))
+        {
+            throw new ProjectFormatException("bad-entry: fade вне диапазона");
         }
         if (!Enum.TryParse<FadeCurve>(value.Curve, ignoreCase: true, out var curve))
         {

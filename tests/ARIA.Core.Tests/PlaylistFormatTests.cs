@@ -327,4 +327,90 @@ public sealed class ProjectFormatTests
     {
         Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import("не json"));
     }
+
+    [Fact]
+    public void V4_NumericSettingsEnd_Rejected()
+    {
+        var json = """
+            {
+                "format": "aria-project", "version": 4, "name": "Шоу",
+                "entries": [{ "file": "a.flac" }],
+                "settings": { "defaultEndAction": "99" }
+            }
+            """;
+
+        var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
+        Assert.Equal("bad-settings: unknown-end-action: 99", exception.Message);
+    }
+
+    [Fact]
+    public void V4_NumericEntryEnd_Rejected()
+    {
+        var json = """
+            {
+                "format": "aria-project", "version": 4, "name": "Шоу",
+                "entries": [{ "file": "a.flac", "end": "99" }]
+            }
+            """;
+
+        var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
+        Assert.Equal("bad-entry: неизвестное end: 99", exception.Message);
+    }
+
+    [Fact]
+    public void V4_HugeSettingsSmoothing_Rejected()
+    {
+        var json = """
+            {
+                "format": "aria-project", "version": 4, "name": "Шоу",
+                "entries": [{ "file": "a.flac" }],
+                "settings": { "smoothing": { "manualCrossfade": 1e300 } }
+            }
+            """;
+
+        var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
+        Assert.Equal("bad-settings: smoothing-out-of-range", exception.Message);
+    }
+
+    [Fact]
+    public void V4_HugeEntryFade_Rejected()
+    {
+        var json = """
+            {
+                "format": "aria-project", "version": 4, "name": "Шоу",
+                "entries": [{ "file": "a.flac", "in": { "seconds": 1e300, "curve": "linear" } }]
+            }
+            """;
+
+        var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
+        Assert.Equal("bad-entry: fade вне диапазона", exception.Message);
+    }
+
+    [Fact]
+    public void V4_HugeEntryCue_Rejected()
+    {
+        var json = """
+            {
+                "format": "aria-project", "version": 4, "name": "Шоу",
+                "entries": [{ "file": "a.flac", "cueIn": 1e300 }]
+            }
+            """;
+
+        var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
+        Assert.Equal("bad-entry: cue вне диапазона: a.flac", exception.Message);
+    }
+
+    [Fact]
+    public void V4_HugeMarkerPosition_Rejected()
+    {
+        var json = """
+            {
+                "format": "aria-project", "version": 4, "name": "Шоу",
+                "entries": [{ "file": "a.flac", "markers": [{ "name": "m", "position": 1e300, "action": "stop" }] }]
+            }
+            """;
+
+        var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
+        Assert.Equal("bad-marker: позиция вне диапазона: m", exception.Message);
+    }
 }

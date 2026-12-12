@@ -76,7 +76,7 @@ public sealed partial class ProjectSettingsVm : ObservableObject
         _normalizeTargetLufs = settings.NormalizeTargetLufs ?? -16.0;
         _ownEq = settings.Eq is not null;
         var eq = settings.Eq ?? AudioEq.Flat;
-        EqBands = [.. eq.Bands.Select((b, i) => new AudioSectionVm.EqBandVm(AudioSectionVm.BandLabel(i, b.FrequencyHz), b.FrequencyHz, b.GainDb, () => { }))];
+        EqBands = [.. eq.Bands.Select((b, i) => new AudioSectionVm.EqBandVm(AudioSectionVm.BandLabel(i, b.FrequencyHz), b.FrequencyHz, b.GainDb, () => { }, b.Q))];
         _ownGainOffsetDb = settings.GainOffsetDb is not null;
         _gainOffsetDb = settings.GainOffsetDb ?? 0;
         _countNotesInNumbering = settings.CountNotesInNumbering;
@@ -263,7 +263,7 @@ public sealed partial class ProjectSettingsVm : ObservableObject
             _ => null,
         },
         NormalizeTargetLufs: _ownNormalizeTargetLufs ? _normalizeTargetLufs : null,
-        Eq: _ownEq ? new AudioEq([.. EqBands.Select(b => new EqBand(b.FrequencyHz, (float)b.GainDb, 1))]) : null,
+        Eq: _ownEq ? new AudioEq([.. EqBands.Select(b => new EqBand(b.FrequencyHz, (float)b.GainDb, b.Q))]) : null,
         GainOffsetDb: _ownGainOffsetDb ? _gainOffsetDb : null,
         CountNotesInNumbering: _countNotesInNumbering);
 

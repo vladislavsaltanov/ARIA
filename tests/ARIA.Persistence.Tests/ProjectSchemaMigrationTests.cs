@@ -1,5 +1,6 @@
 namespace Aria.Persistence.Tests;
 
+using System.Text.RegularExpressions;
 using Aria.Core.Model;
 using Microsoft.Data.Sqlite;
 
@@ -145,6 +146,58 @@ public sealed class ProjectSchemaMigrationTests : IDisposable
 
             AssertSettingsEqual(settings, loaded.Settings);
         }
+    }
+
+    [Fact]
+    public void ProjectSettings_NullEqBands_LoadsAsFlat()
+    {
+        var eq = LoadedEqAfterCorruptingBands("\"Bands\":null");
+
+        Assert.NotNull(eq);
+        for (var i = 0; i < AudioEq.Flat.Bands.Length; i++)
+        {
+            Assert.Equal(AudioEq.Flat.Bands[i], eq.Bands[i]);
+        }
+    }
+
+    [Fact]
+    public void ProjectSettings_NullEqBandElements_LoadAsFlat()
+    {
+        var eq = LoadedEqAfterCorruptingBands("\"Bands\":[null,null,null,null,null,null,null]");
+
+        Assert.NotNull(eq);
+        for (var i = 0; i < AudioEq.Flat.Bands.Length; i++)
+        {
+            Assert.Equal(AudioEq.Flat.Bands[i], eq.Bands[i]);
+        }
+    }
+
+    private AudioEq? LoadedEqAfterCorruptingBands(string bandsJson)
+    {
+        var track = TestFactory.Track("base");
+        var project = TestFactory.Project("Main", TestFactory.Entry(track)) with { Settings = FullSettings() };
+        using (var store = new SqliteLibraryStore(_dbPath))
+        {
+            store.Upsert([track], [project]);
+        }
+        using (var connection = new SqliteConnection($"Data Source={_dbPath};Pooling=false"))
+        {
+            connection.Open();
+            string settings;
+            using (var read = connection.CreateCommand())
+            {
+                read.CommandText = "SELECT settings FROM projects";
+                settings = (string)read.ExecuteScalar()!;
+            }
+            var corrupted = Regex.Replace(settings, "\"Bands\":\\[[^\\]]*\\]", bandsJson);
+            Assert.NotEqual(settings, corrupted);
+            using var update = connection.CreateCommand();
+            update.CommandText = "UPDATE projects SET settings = $settings";
+            update.Parameters.AddWithValue("$settings", corrupted);
+            update.ExecuteNonQuery();
+        }
+        using var reloaded = new SqliteLibraryStore(_dbPath);
+        return Assert.Single(reloaded.Load().Projects).Settings?.Eq;
     }
 
     [Fact]

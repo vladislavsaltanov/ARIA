@@ -278,6 +278,20 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         await FinishExportAsync(() => file.OpenWriteAsync(), file.Name, Path.GetDirectoryName(file.Path.LocalPath), SelectedProject.Id);
     }
 
+    internal async Task<bool> TryExportAsync(Func<Task> export)
+    {
+        try
+        {
+            await export();
+            return true;
+        }
+        catch (Exception e)
+        {
+            SetTransientStatus($"экспорт не удался: {e.Message}");
+            return false;
+        }
+    }
+
     public async Task FinishExportAsync(Func<Task<Stream>> openWrite, string fileName, string? fileDir = null, ProjectId? project = null)
     {
         await using var stream = await openWrite();
@@ -320,7 +334,10 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             return;
         }
         var target = SelectedProject;
-        await Task.Run(() => ExportZipToFile(file.Path.LocalPath, target));
+        if (!await TryExportAsync(() => Task.Run(() => ExportZipToFile(file.Path.LocalPath, target))))
+        {
+            return;
+        }
         ExportSucceeded?.Invoke(file.Name, $"Сохранено: {file.Name}\nТреков: {target.Entries.Count}");
     }
 
@@ -349,7 +366,10 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             return;
         }
         var dir = folders[0].Path.LocalPath;
-        await Task.Run(() => SaveProjectToFolder(dir, target));
+        if (!await TryExportAsync(() => Task.Run(() => SaveProjectToFolder(dir, target))))
+        {
+            return;
+        }
         ExportSucceeded?.Invoke(target.Name, $"Сохранено: {target.Name}\nТреков: {target.Entries.Count}");
     }
 
@@ -527,7 +547,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                 outside.Add(file);
             }
         }
-        foreach (var (source, packaged) in ProjectFolder.BuildPackagingMap(outside))
+        foreach (var (source, packaged) in ProjectFolder.BuildPackagingMap(outside, rel.Values))
         {
             rel[source] = packaged;
             copies.Add((source, packaged));

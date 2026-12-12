@@ -140,6 +140,39 @@ public sealed class ProjectFolderTests : IDisposable
     }
 
     [Fact]
+    public void SaveProjectToFolder_InsideAudioFile_NotOverwrittenByOutsideCollision()
+    {
+        var packageDir = Path.Combine(_root, "package");
+        var insideDir = Path.Combine(packageDir, "audio");
+        Directory.CreateDirectory(insideDir);
+        var inside = Path.Combine(insideDir, "mix.wav");
+        File.WriteAllText(inside, "ORIGINAL");
+        var outsideDir = Path.Combine(_root, "outside");
+        Directory.CreateDirectory(outsideDir);
+        var outside = Path.Combine(outsideDir, "mix.wav");
+        File.WriteAllText(outside, "OUTSIDE");
+        var insideTrack = new Track(TrackId.New(), inside, "inside", TimeSpan.FromMinutes(1), new TrackDefaults());
+        var outsideTrack = new Track(TrackId.New(), outside, "outside", TimeSpan.FromMinutes(1), new TrackDefaults());
+        var project = new Project(
+            ProjectId.New(),
+            "Collide",
+            [
+                new ProjectEntry(EntryId.New(), new TrackContent(insideTrack.Id)),
+                new ProjectEntry(EntryId.New(), new TrackContent(outsideTrack.Id)),
+            ]);
+        _bus.Submit(new ClientId("setup"), 1, new LoadShow([insideTrack, outsideTrack], [project], project.Id));
+        using var projects = new ProjectsViewModel(_bus, () => [insideTrack, outsideTrack]);
+
+        projects.SaveProjectToFolder(packageDir, projects.SelectedProject!);
+
+        Assert.Equal("ORIGINAL", File.ReadAllText(inside));
+        Assert.Equal("OUTSIDE", File.ReadAllText(Path.Combine(packageDir, "audio", "mix_2.wav")));
+        var document = ProjectFormat.Import(File.ReadAllText(ProjectFolder.ProjectPath(packageDir)));
+        Assert.Equal("audio/mix.wav", document.Entries[0].File);
+        Assert.Equal("audio/mix_2.wav", document.Entries[1].File);
+    }
+
+    [Fact]
     public async Task FolderPackage_MissingAudio_ReportsMissing_KnownEntriesImport()
     {
         var firstWav = TestWav.Write(Path.Combine(_root, "src"), "song1.wav");

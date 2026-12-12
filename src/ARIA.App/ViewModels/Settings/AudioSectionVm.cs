@@ -362,10 +362,11 @@ public sealed partial class AudioSectionVm : ObservableObject
         private readonly Action _changed;
         private double _gainDb;
 
-        public EqBandVm(string label, float frequencyHz, double gainDb, Action changed)
+        public EqBandVm(string label, float frequencyHz, double gainDb, Action changed, float q = 1)
         {
             Label = label;
             FrequencyHz = frequencyHz;
+            Q = q;
             _gainDb = gainDb;
             _changed = changed;
         }
@@ -373,6 +374,8 @@ public sealed partial class AudioSectionVm : ObservableObject
         public string Label { get; }
 
         public float FrequencyHz { get; }
+
+        public float Q { get; }
 
         public double GainDb
         {

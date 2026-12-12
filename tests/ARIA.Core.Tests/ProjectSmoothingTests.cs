@@ -147,6 +147,85 @@ public sealed class ProjectSmoothingTests
     }
 
     [Fact]
+    public void SetProjectSettings_GainOffsetClamp_PositiveSaturation_MatchesFreshStart()
+    {
+        using var h = new Harness();
+        var track = TestShow.Track("one", gainDb: 8);
+        track = track with { Defaults = track.Defaults with { Audio = new TrackAudioSettings(8, 0, AudioEq.Flat) } };
+        var entry = TestShow.Entry(track);
+        var project = TestShow.Project("Main", entry);
+        h.Submit(new LoadShow([track], [project], project.Id));
+        h.Submit(new Play());
+
+        var seq = h.Submit(new SetProjectSettings(project.Id, new ProjectSettings(GainOffsetDb: 12)));
+
+        Assert.Null(h.RejectionOf(seq));
+        Assert.Equal(12, Assert.Single(h.Engine.VoiceAudios).Audio.GainDb);
+    }
+
+    [Fact]
+    public void SetProjectSettings_GainOffsetClamp_NegativeSaturation_MatchesFreshStart()
+    {
+        using var h = new Harness();
+        var track = TestShow.Track("one", gainDb: -20);
+        track = track with { Defaults = track.Defaults with { Audio = new TrackAudioSettings(-20, 0, AudioEq.Flat) } };
+        var entry = TestShow.Entry(track);
+        var project = TestShow.Project("Main", entry);
+        h.Submit(new LoadShow([track], [project], project.Id));
+        h.Submit(new Play());
+
+        var seq = h.Submit(new SetProjectSettings(project.Id, new ProjectSettings(GainOffsetDb: -60)));
+
+        Assert.Null(h.RejectionOf(seq));
+        Assert.Equal(-60, Assert.Single(h.Engine.VoiceAudios).Audio.GainDb);
+    }
+
+    [Fact]
+    public void SeekWithCrossfade_ReResolves_LiveProjectEditsSurvive()
+    {
+        using var h = new Harness();
+        var track = TestShow.Track("one");
+        track = track with { Defaults = track.Defaults with { Audio = new TrackAudioSettings(0, 0, AudioEq.Flat) } };
+        var entry = TestShow.Entry(track);
+        var project = TestShow.Project("Main", entry);
+        h.Submit(new LoadShow([track], [project], project.Id));
+        h.Submit(new Play());
+        h.Submit(new SetSmoothing(Enabled(seekMs: 350)));
+        var projectEq = new AudioEq(AudioEq.Flat.Bands.SetItem(1, new EqBand(160, 6, 1)));
+        h.Submit(new SetProjectSettings(project.Id, new ProjectSettings(Eq: projectEq, GainOffsetDb: -6)));
+        var before = h.Engine.Created.Count;
+
+        h.Submit(new SeekTo(TimeSpan.FromSeconds(30)));
+
+        Assert.Equal(before + 1, h.Engine.Created.Count);
+        var fresh = h.Engine.Last!;
+        Assert.Equal(6f, fresh.Source.Audio!.Eq.Bands[1].GainDb);
+        Assert.Equal(-6, fresh.Mixes[0].GainDb);
+    }
+
+    [Fact]
+    public void Replay_ReResolves_LiveProjectEditsSurvive()
+    {
+        using var h = new Harness();
+        var track = TestShow.Track("one");
+        track = track with { Defaults = track.Defaults with { Audio = new TrackAudioSettings(0, 0, AudioEq.Flat) } };
+        var entry = TestShow.Entry(track);
+        var project = TestShow.Project("Main", entry);
+        h.Submit(new LoadShow([track], [project], project.Id));
+        h.Submit(new Play());
+        var projectEq = new AudioEq(AudioEq.Flat.Bands.SetItem(1, new EqBand(160, 6, 1)));
+        h.Submit(new SetProjectSettings(project.Id, new ProjectSettings(Eq: projectEq, GainOffsetDb: -6)));
+        var before = h.Engine.Created.Count;
+
+        h.Submit(new Replay());
+
+        Assert.Equal(before + 1, h.Engine.Created.Count);
+        var fresh = h.Engine.Last!;
+        Assert.Equal(6f, fresh.Source.Audio!.Eq.Bands[1].GainDb);
+        Assert.Equal(-6, fresh.Mixes[0].GainDb);
+    }
+
+    [Fact]
     public void SetSmoothing_WhileProjectDeckPlaying_PushesDeckEffectiveSmoothing()
     {
         using var h = new Harness();

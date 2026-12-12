@@ -156,11 +156,11 @@ internal static class AudioMapper
 
     private static AudioEq ToDomain(EqDto? dto)
     {
-        if (dto?.Bands.Count != 7)
+        if (dto?.Bands is not { Count: 7 } bands || bands.Any(b => b is null))
         {
             return AudioEq.Flat;
         }
-        return new AudioEq([.. dto.Bands.Select(b => new EqBand(b.FrequencyHz, b.GainDb, b.Q))]);
+        return new AudioEq([.. bands.Select(b => new EqBand(b.FrequencyHz, b.GainDb, b.Q))]);
     }
 }
 

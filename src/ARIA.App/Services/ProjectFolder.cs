@@ -18,10 +18,17 @@ public static class ProjectFolder
 
     public const string ZipAudioDir = "audio";
 
-    public static IReadOnlyDictionary<string, string> BuildPackagingMap(IEnumerable<string> absoluteFiles)
+    public static IReadOnlyDictionary<string, string> BuildPackagingMap(IEnumerable<string> absoluteFiles, IEnumerable<string>? reservedNames = null)
     {
         var map = new Dictionary<string, string>(StringComparer.Ordinal);
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (reservedNames is not null)
+        {
+            foreach (var reserved in reservedNames)
+            {
+                used.Add(reserved);
+            }
+        }
         foreach (var file in absoluteFiles)
         {
             if (map.ContainsKey(file))

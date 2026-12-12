@@ -769,6 +769,7 @@ public sealed class ShowController : IShowHandler
 
     private void SeekWithCrossfade(DeckInstance deck, TimeSpan filePosition)
     {
+        RefreshDeckSettings(deck);
         SnapshotSmoothing(deck);
         SnapshotGainOffset(deck);
         _engine.SetSmoothing(deck.Smoothing);
@@ -1400,6 +1401,7 @@ public sealed class ShowController : IShowHandler
                 Settings = _current.Settings,
                 Smoothing = _current.Smoothing,
                 GainOffsetDb = _current.GainOffsetDb,
+                PendingAudioPush = _current.PendingAudioPush,
                 Handle = _current.Handle,
                 StartAt = _current.StartAt,
                 MarkerFloor = _current.MarkerFloor,
@@ -1529,6 +1531,7 @@ public sealed class ShowController : IShowHandler
             Settings = settings,
             Smoothing = deck.Smoothing,
             GainOffsetDb = deck.GainOffsetDb,
+            PendingAudioPush = deck.PendingAudioPush,
             Handle = deck.Handle,
             StartAt = deck.StartAt,
             MarkerFloor = deck.MarkerFloor,
@@ -1730,14 +1733,20 @@ public sealed class ShowController : IShowHandler
 
     private void PushCurrentAudio()
     {
-        if (_current?.Handle is not { } handle)
+        if (_current is null)
         {
+            return;
+        }
+        if (_current.Handle is not { } handle)
+        {
+            _current.PendingAudioPush = true;
             return;
         }
         if (CurrentEffectiveAudio() is not { } audio)
         {
             return;
         }
+        _current.PendingAudioPush = false;
         _engine.SetVoiceAudio(handle, audio);
     }
 
@@ -1756,11 +1765,10 @@ public sealed class ShowController : IShowHandler
             && location.Project.Entries[location.Index].Content is TrackContent content)
         {
             var resolved = EffectiveSettings.Resolve(content, track, location.Project.Settings, _defaultEndAction, _globalAudio.NormalizeEnabled);
-            var offsetNow = location.Project.Settings?.GainOffsetDb ?? 0;
-            return resolved.Audio with { GainDb = resolved.Audio.GainDb + (offsetNow - _current.GainOffsetDb) };
+            return resolved.Audio with { GainDb = resolved.Audio.GainDb + (resolved.GainDb - _current.Settings.GainDb) };
         }
         var trackResolved = EffectiveSettings.Resolve(new TrackContent(track.Id), track, null, _defaultEndAction, _globalAudio.NormalizeEnabled);
-        return trackResolved.Audio with { GainDb = trackResolved.Audio.GainDb + (0 - _current.GainOffsetDb) };
+        return trackResolved.Audio with { GainDb = trackResolved.Audio.GainDb + (trackResolved.GainDb - _current.Settings.GainDb) };
     }
 
     private void OnSetEntryAudio(ClientId client, long seq, SetEntryAudio command)
@@ -2317,6 +2325,20 @@ public sealed class ShowController : IShowHandler
     private ProjectSettings? ProjectSettingsOf(EntryId? entry) =>
         entry is { } entryId && _entryMap.TryGetValue(entryId, out var location) ? location.Project.Settings : null;
 
+    private void RefreshDeckSettings(DeckInstance deck) => deck.Settings = ResolveForDeck(deck);
+
+    private PlaybackSettings ResolveForDeck(DeckInstance deck)
+    {
+        var track = _trackMap.TryGetValue(deck.Track.Id, out var current) ? current : deck.Track;
+        if (deck.Entry is { } entryId
+            && _entryMap.TryGetValue(entryId, out var location)
+            && location.Project.Entries[location.Index].Content is TrackContent content)
+        {
+            return EffectiveSettings.Resolve(content, track, location.Project.Settings, _defaultEndAction, _globalAudio.NormalizeEnabled);
+        }
+        return EffectiveSettings.ForTrack(track, _defaultEndAction);
+    }
+
     private void SnapshotSmoothing(DeckInstance deck) => deck.Smoothing = EffectiveSmoothingFor(ProjectSettingsOf(deck.Entry));
 
     private void SnapshotGainOffset(DeckInstance deck) => deck.GainOffsetDb = ProjectSettingsOf(deck.Entry)?.GainOffsetDb ?? 0;
@@ -2324,6 +2346,7 @@ public sealed class ShowController : IShowHandler
     private void StartStreamFor(DeckInstance deck, bool auto, TimeSpan? lead = null, Smoothing? fadeSmoothing = null)
     {
         _preRolled = false;
+        RefreshDeckSettings(deck);
         SnapshotSmoothing(deck);
         SnapshotGainOffset(deck);
         _engine.SetSmoothing(deck.Smoothing);
@@ -2364,6 +2387,10 @@ public sealed class ShowController : IShowHandler
             : new MixParameters(settings.GainDb, null);
         _engine.Transport(handle, TransportCommand.Play);
         _engine.SetMix(handle, mix);
+        if (deck.PendingAudioPush && ReferenceEquals(_current, deck))
+        {
+            PushCurrentAudio();
+        }
     }
 
     private void CompleteOpen(long seq, DeckInstance deck, bool auto, Task<StreamHandle> task, TimeSpan? lead = null, Smoothing? fadeSmoothing = null)
@@ -2466,6 +2493,7 @@ public sealed class ShowController : IShowHandler
 
     private void RestartDeck(DeckInstance deck, TimeSpan filePosition, TransportStatus status)
     {
+        RefreshDeckSettings(deck);
         SnapshotSmoothing(deck);
         SnapshotGainOffset(deck);
         _engine.SetSmoothing(deck.Smoothing);
@@ -2729,6 +2757,7 @@ public sealed class ShowController : IShowHandler
         public required PlaybackSettings Settings { get; set; }
         public required Smoothing Smoothing { get; set; }
         public required double GainOffsetDb { get; set; }
+        public bool PendingAudioPush { get; set; }
         public StreamHandle? Handle { get; set; }
         public TimeSpan StartAt { get; set; }
         public TimeSpan MarkerFloor { get; set; }

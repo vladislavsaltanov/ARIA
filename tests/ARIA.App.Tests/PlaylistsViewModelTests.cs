@@ -500,6 +500,38 @@ public sealed class ProjectsViewModelTests
     }
 
     [Fact]
+    public async Task TryExportAsync_Failure_SetsStatusAndSkipsSuccess()
+    {
+        var (bus, _, _) = Setup();
+        using var vm = new ProjectsViewModel(bus, () => [TestTrack]);
+        var events = new List<string>();
+        vm.ExportSucceeded += (file, _) => events.Add(file);
+
+        var ok = await vm.TryExportAsync(() => throw new IOException("disk full"));
+
+        Assert.False(ok);
+        Assert.Contains("disk full", vm.ProjectIoStatus);
+        Assert.Empty(events);
+    }
+
+    [Fact]
+    public async Task TryExportAsync_Success_RunsWork()
+    {
+        var (bus, _, _) = Setup();
+        using var vm = new ProjectsViewModel(bus, () => [TestTrack]);
+        var ran = false;
+
+        var ok = await vm.TryExportAsync(() =>
+        {
+            ran = true;
+            return Task.CompletedTask;
+        });
+
+        Assert.True(ok);
+        Assert.True(ran);
+    }
+
+    [Fact]
     public async Task ImportDocumentAsync_BadJson_ReportsError()
     {
         var (bus, _, _) = Setup();

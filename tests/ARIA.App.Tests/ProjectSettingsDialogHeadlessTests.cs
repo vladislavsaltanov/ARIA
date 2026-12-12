@@ -5,6 +5,7 @@ using Aria.App.Views;
 using Aria.Core.Model;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Interactivity;
 
 [Collection("headless")]
 public sealed class ProjectSettingsDialogHeadlessTests
@@ -26,11 +27,12 @@ public sealed class ProjectSettingsDialogHeadlessTests
             var dialog = new ProjectSettingsDialog(vm);
             dialog.Show();
 
-            Assert.NotNull(dialog.FindControl<Button>("SaveProjectSettingsButton"));
+            var saveButton = dialog.FindControl<Button>("SaveProjectSettingsButton");
+            Assert.NotNull(saveButton);
             Assert.NotNull(dialog.FindControl<CheckBox>("CountNotesCheck"));
             Assert.NotNull(dialog.FindControl<ComboBox>("DefaultEndActionBox"));
 
-            vm.SaveCommand.Execute(null);
+            saveButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var command = Assert.IsType<Aria.Core.Commands.SetProjectSettings>(Assert.Single(submitted));
             Assert.NotNull(command.Value);
             Assert.True(command.Value.CountNotesInNumbering);
