@@ -57,6 +57,23 @@ public sealed class QueueViewModelTests
     }
 
     [Fact]
+    public void IsEmpty_TracksQueueContents()
+    {
+        var bus = LoadedBus();
+        using var vm = new QueueViewModel(bus);
+
+        Assert.True(vm.IsEmpty);
+
+        bus.Submit(new ClientId("setup"), 2, new EnqueueTrack(TestTrack.Id));
+
+        Assert.False(vm.IsEmpty);
+
+        vm.ClearQueueCommand.Execute(null);
+
+        Assert.True(vm.IsEmpty);
+    }
+
+    [Fact]
     public void IsCurrent_MarkedForRemainingDuplicate()
     {
         var track = TestTrack;

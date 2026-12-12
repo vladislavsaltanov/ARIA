@@ -45,7 +45,7 @@
       <Setter Property="Opacity" Value="0.28"/>
     </Style>
     <Style Selector="StackPanel.clockControls">
-      <Setter Property="Opacity" Value="0.72"/>
+      <Setter Property="Opacity" Value="1"/>
       <Setter Property="Transitions">
         <Transitions>
           <DoubleTransition Property="Opacity" Duration="0:0:0.15"/>
@@ -57,18 +57,20 @@
     </Style>
   </UserControl.Styles>
   <Border x:Name="WaveformBorder" Classes="headerWave" BorderBrush="{StaticResource BrushLine}" BorderThickness="0,0,0,1">
-    <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="0,12,0,6">
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="0,8,0,4">
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10" VerticalAlignment="Center">
         <Ellipse x:Name="ClockDot" Width="8" Height="8" Fill="{StaticResource BrushSignal}" VerticalAlignment="Center"
                  IsVisible="{Binding ClockRunning}"/>
+        <Ellipse Width="8" Height="8" Fill="Transparent" VerticalAlignment="Center"
+                 IsVisible="{Binding !ClockRunning}"/>
         <TextBlock x:Name="ShowClockBig" Text="{Binding ShowClockText}"
                    FontFamily="{StaticResource MonoFont}" FontSize="40" FontWeight="SemiBold"
                    Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"/>
       </StackPanel>
       <TextBlock Grid.Row="1" x:Name="TimerSubBig" Text="{Binding TimerSubText}"
                  FontFamily="{StaticResource MonoFont}" FontSize="13"
-                 Foreground="{StaticResource BrushDim}" HorizontalAlignment="Center" Margin="0,4,0,10"/>
-      <StackPanel Grid.Row="2" Classes="clockControls" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" Margin="0,0,0,10">
+                 Foreground="{StaticResource BrushDim}" HorizontalAlignment="Center" Margin="0,2,0,6"/>
+      <StackPanel Grid.Row="2" Classes="clockControls" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" Margin="0,0,0,6">
         <Button x:Name="StartClockButton" Classes="clockBtn" Command="{Binding StartClockCommand}"
                 IsEnabled="{Binding !ClockRunning}" ToolTip.Tip="Запустить часы шоу">
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -103,7 +105,7 @@
                        IsVisible="False"/>
           </Canvas>
           <TextBlock x:Name="IdleHint" Grid.Row="1" Text="{Binding IdleHint}" IsVisible="{Binding !HasCurrent}"
-                     HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12"
+                     HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
                      Foreground="{StaticResource BrushDim}" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
           <Canvas x:Name="MarkerCanvas" Grid.Row="0" Grid.RowSpan="3" IsHitTestVisible="False"/>
           <Canvas x:Name="MarkerEditorCanvas" Grid.Row="0" Grid.RowSpan="3"/>

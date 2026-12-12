@@ -123,8 +123,8 @@
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
     </Style>
   </UserControl.Styles>
-  <Grid RowDefinitions="Auto,Auto,*" Margin="16,0,0,0">
-    <Grid Grid.Row="0" RowDefinitions="Auto,Auto" Margin="0,10,0,8">
+  <Grid RowDefinitions="Auto,Auto,*" Margin="16,0,16,0">
+    <Grid Grid.Row="0" RowDefinitions="Auto,Auto" Margin="0,12,0,8">
       <Grid ColumnDefinitions="*,Auto,Auto">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
           <TextBlock x:Name="TitleText" Text="{Binding SelectedProject.Name}" FontSize="18" FontWeight="SemiBold"
@@ -133,6 +133,14 @@
                    IsVisible="False" MinWidth="200" KeyDown="OnTitleKeyDown" LostFocus="OnTitleCommit"/>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="0,0,0,0">
+          <Button x:Name="ImportAudioButton" Classes="chip" MinHeight="32" Padding="10,0"
+                  Command="{Binding ImportAudioCommand}" ToolTip.Tip="Импорт аудио в проект · папка и проект — ПКМ по списку" VerticalAlignment="Center"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center" HorizontalAlignment="Center">
+              <PathIcon Data="{StaticResource icon_plus}" Width="13" Height="13" VerticalAlignment="Center"/>
+              <TextBlock Text="Аудио" FontSize="12" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
           <Button x:Name="ScenarioButton" Classes="chip" MinHeight="32" Padding="10,0"
                   Click="OnScenarioClick" ToolTip.Tip="Сценарий — Ctrl+T" VerticalAlignment="Center"
                   HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
@@ -151,11 +159,11 @@
           </Button>
         </StackPanel>
         <Button Grid.Column="2" Classes="chipIcon" Width="32" Height="32"
-                x:Name="CloseProjectButton" Click="OnDeleteProjectClick" ToolTip.Tip="Закрыть проект" VerticalAlignment="Center" Margin="6,0,10,0">
+                x:Name="CloseProjectButton" Click="OnDeleteProjectClick" ToolTip.Tip="Закрыть проект" VerticalAlignment="Center" Margin="6,0,0,0">
           <PathIcon Data="{StaticResource icon_x}" Width="13" Height="13"/>
         </Button>
       </Grid>
-      <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,8,10,0">
+      <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
           <TextBlock Text="{Binding EntryCountText}" Classes="col" FontSize="11" Foreground="{StaticResource BrushDim}"
                      VerticalAlignment="Center"/>
@@ -178,8 +186,8 @@
         </Grid>
       </Grid>
     </Grid>
-    <Grid Grid.Row="1" ColumnDefinitions="28,*,72,58,110,32" Margin="10,0,10,6" IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}">
-      <TextBlock Grid.Column="0" Text="№" Classes="col" Padding="10,0,0,0"/>
+    <Grid Grid.Row="1" ColumnDefinitions="28,*,72,58,110,32" Margin="10,0,0,6" IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TextBlock Grid.Column="0" Text="№" Classes="col"/>
       <TextBlock Grid.Column="1" Text="ТРЕК" Classes="col" Margin="8,0,0,0"/>
       <TextBlock Grid.Column="2" Text="КОНЕЦ" Classes="col" HorizontalAlignment="Right"/>
       <TextBlock Grid.Column="3" Text="ВРЕМЯ" Classes="col" HorizontalAlignment="Right"/>
@@ -204,7 +212,7 @@
       </Panel.ContextMenu>
       <ListBox x:Name="EntryList" ItemsSource="{Binding VisibleEntries}" SelectedItem="{Binding SelectedEntry}"
                DoubleTapped="OnEntryDoubleTapped" KeyDown="OnEntryListKeyDown" DragDrop.AllowDrop="True" DragDrop.Drop="OnFilesDropped" DragDrop.DragOver="OnFilesDragOver"
-               Background="Transparent" BorderThickness="0" Margin="0,0,0,10"
+               Background="Transparent" BorderThickness="0" Margin="0,0,0,12"
                ItemContainerTheme="{StaticResource PlaylistRowItem}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:ProjectsViewModel+EntryVm">
@@ -238,8 +246,8 @@
                   </Panel>
                   <TextBlock Grid.Column="1" Text="{Binding RowText}" FontSize="13" VerticalAlignment="Center" Margin="8,0,0,0"
                              TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsNote}"/>
-                  <TextBlock Grid.Column="1" Text="{Binding Note}" FontSize="13" VerticalAlignment="Center" Margin="8,0,0,0"
-                             Foreground="{StaticResource BrushFg}" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsNote}"/>
+                  <TextBlock Grid.Column="1" Text="{Binding Note}" FontSize="13" FontStyle="Italic" VerticalAlignment="Center" Margin="8,0,0,0"
+                             Foreground="{StaticResource BrushDim}" TextTrimming="CharacterEllipsis" IsVisible="{Binding IsNote}"/>
                   <Border Grid.Column="2" Classes="badge" HorizontalAlignment="Right"
                           IsVisible="{Binding HasEndActionOverride}" ToolTip.Tip="{Binding EndActionTip}">
                     <TextBlock Text="{Binding EndActionBadge}"/>
@@ -248,11 +256,11 @@
                              Foreground="{StaticResource BrushDim}" VerticalAlignment="Center" HorizontalAlignment="Right" IsVisible="{Binding !IsNote}"/>
                   <TextBlock Grid.Column="3" Text="—" FontFamily="{StaticResource MonoFont}" FontSize="12"
                              Foreground="{StaticResource BrushFaint}" VerticalAlignment="Center" HorizontalAlignment="Right" IsVisible="{Binding IsNote}"/>
-                  <Path Grid.Column="4" Classes="wave" Data="{Binding Waveform}" Stretch="Fill" Width="100" Height="18"
-                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0" IsVisible="{Binding !IsNote}"/>
+                  <Path Grid.Column="4" Classes="wave" Data="{Binding Waveform}" Stretch="Fill" Width="98" Height="18"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0" IsVisible="{Binding !IsNote}"/>
                   <PathIcon Grid.Column="4" Data="{StaticResource icon_script}" Width="14" Height="14"
                             Foreground="{StaticResource BrushFaint}" VerticalAlignment="Center" HorizontalAlignment="Left"
-                            Margin="12,0,0,0" IsVisible="{Binding IsNote}"/>
+                            Margin="10,0,0,0" IsVisible="{Binding IsNote}"/>
                   <PathIcon Grid.Column="5" Data="{StaticResource icon_alert}" Width="16" Height="16"
                             Foreground="{StaticResource BrushFaulted}" VerticalAlignment="Center" HorizontalAlignment="Right"
                             Margin="8,0,2,0" IsVisible="{Binding IsFaulted}"

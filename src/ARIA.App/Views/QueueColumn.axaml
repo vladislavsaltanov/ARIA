@@ -52,10 +52,10 @@
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
   </UserControl.Styles>
-  <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLine}"
-          BorderThickness="1" CornerRadius="8" Margin="14,10,14,10">
+  <Border Background="Transparent" BorderBrush="{StaticResource BrushLine}"
+          BorderThickness="1,0,0,0">
     <Grid RowDefinitions="Auto,*">
-      <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" Margin="12,10,6,8">
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" Margin="16,12,16,10">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <TextBlock Text="Очередь" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
           <Border Background="{StaticResource BrushSurfaceHi}" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
@@ -64,7 +64,7 @@
           </Border>
         </StackPanel>
         <Button Grid.Column="1" Classes="headerChip" ToolTip.Tip="Очистить очередь"
-                Command="{Binding ClearQueueCommand}" Margin="0,0,4,0">
+                Command="{Binding ClearQueueCommand}" IsEnabled="{Binding !IsEmpty}" Margin="0,0,4,0">
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <PathIcon Data="{StaticResource icon_x}" Width="11" Height="11" VerticalAlignment="Center"/>
             <TextBlock Text="Очистить" FontSize="11" VerticalAlignment="Center"/>
@@ -77,7 +77,7 @@
       </Grid>
       <ListBox Grid.Row="1" x:Name="QueueList" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
                DoubleTapped="OnItemDoubleTapped"
-               Background="Transparent" BorderThickness="0" Margin="6,0,6,10"
+               Background="Transparent" BorderThickness="0" Margin="16,0,16,12"
                ItemContainerTheme="{StaticResource PlainRowItem}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:QueueViewModel+QueueItemVm">
@@ -98,6 +98,15 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
+      <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top" Spacing="8"
+                  Margin="28,40,28,0" IsVisible="{Binding IsEmpty}" IsHitTestVisible="False">
+        <PathIcon Data="{StaticResource icon_list}" Width="26" Height="26" Foreground="{StaticResource BrushFaint}"
+                  HorizontalAlignment="Center"/>
+        <TextBlock Text="Очередь пуста" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+        <TextBlock Text="Добавьте трек из плейлиста: меню «В очередь» или перетащите сюда"
+                   FontSize="12" Foreground="{StaticResource BrushDim}" HorizontalAlignment="Center"
+                   TextWrapping="Wrap" TextAlignment="Center"/>
+      </StackPanel>
     </Grid>
   </Border>
 </UserControl>

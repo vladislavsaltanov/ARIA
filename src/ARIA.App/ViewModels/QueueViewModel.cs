@@ -21,6 +21,9 @@ public sealed partial class QueueViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private QueueItemVm? selected;
 
+    [ObservableProperty]
+    private bool isEmpty = true;
+
     public ObservableCollection<QueueItemVm> Items { get; } = [];
 
     public QueueViewModel(ICommandBus bus, SynchronizationContext? sync = null)
@@ -139,6 +142,7 @@ public sealed partial class QueueViewModel : ObservableObject, IDisposable
                 item.EntryId));
         }
         Selected = Items.FirstOrDefault(i => i.Id == selectedId);
+        IsEmpty = Items.Count == 0;
     }
 
     private void MarkCurrent(DeckContent? current)
