@@ -86,15 +86,35 @@ class SessionTest {
     }
 
     @Test
-    fun pingEvery250msFor5sThenEverySecond() = runTest {
-        val rig = connected()
+    fun notLockedKeepsFastPingPastFiveSeconds() = runTest {
+        val rig = SessionRig(this)
+        rig.transport.pongRttMs = 45.0
+        connected(rig)
         val openedAt = rig.socket.openedAtMs
 
         step(8000)
 
-        val pings = rig.socket.sent("ping")
-        assertEquals((0..20).map { it * 250.0 } + listOf(6000.0, 7000.0, 8000.0), pings.map { it.atMs - openedAt })
-        pings.forEach { assertEquals(it.atMs, it.number("t0")) }
+        val pings = rig.socket.sent("ping").map { it.atMs - openedAt }
+        assertEquals((0..32).map { it * 250.0 }, pings)
+        assertEquals(LinkState.Syncing, rig.session.state.value.link)
+    }
+
+    @Test
+    fun reopenResetsClockUntilFirstPong() = runTest {
+        val rig = connected()
+        step(2000)
+        assertEquals(LinkState.Locked, rig.session.state.value.link)
+        rig.transport.pongRttMs = null
+        rig.socket.pongRttMs = null
+
+        step(3500)
+
+        assertEquals(2, rig.transport.sockets.size)
+        assertNull(rig.session.hostNowUs())
+        val ping = rig.socket.sent("ping").last()
+        rig.socket.text(pongJson(ping.json.getValue("t0").jsonPrimitive.double, hostUsAtLocal(ping.atMs)))
+        runCurrent()
+        assertNotNull(rig.session.hostNowUs())
     }
 
     @Test
@@ -763,17 +783,19 @@ class SessionTest {
     }
 
     @Test
-    fun hostThatAcceptsThenClosesWithoutAFrameStillSilencesAfter10s() = runTest {
+    fun hostThatAcceptsThenClosesWithoutAFrameStopsPublishingAfterReopen() = runTest {
         val rig = playing()
         rig.transport.pongRttMs = null
 
         rig.socket.closeFromServer()
         runCurrent()
+        step(2000)
+        val published = rig.engine.plans.size
+
         step(30_000)
 
         assertTrue(rig.transport.sockets.size > 3)
-        assertEquals(0f, rig.engine.plans.last().masterGain)
-        assertEquals(1.0f, rig.engine.plans.last().masterRampSeconds)
+        assertEquals(published, rig.engine.plans.size)
     }
 
     @Test

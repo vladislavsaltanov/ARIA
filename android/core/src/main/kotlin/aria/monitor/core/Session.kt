@@ -18,7 +18,6 @@ import kotlin.coroutines.ContinuationInterceptor
 import kotlin.math.roundToLong
 
 private const val DISCONNECT_GRACE_MS = 10_000.0
-private const val FAST_PING_WINDOW_MS = 5000.0
 private const val FAST_PING_MS = 250L
 private const val SLOW_PING_MS = 1000L
 private const val STATS_MS = 2000L
@@ -223,6 +222,7 @@ class Session(
         lastMessageAtMs = connectedAtMs
         lastSeq = null
         mutableState.update { it.copy(link = LinkState.Syncing) }
+        clockSync = ClockSync()
         send(ClientMessage.Hello(state.value.name, state.value.levels))
         connectionJob = run?.launch {
             launch { ping() }
@@ -234,7 +234,7 @@ class Session(
     private suspend fun ping() {
         while (true) {
             send(ClientMessage.Ping(clock.nowMs()))
-            delay(if (clock.nowMs() - connectedAtMs < FAST_PING_WINDOW_MS) FAST_PING_MS else SLOW_PING_MS)
+            delay(if (clockSync.locked) SLOW_PING_MS else FAST_PING_MS)
         }
     }
 
