@@ -168,7 +168,7 @@
               ]
             },
             "gainOffsetDb": 1,
-            "countNotesInNumbering": false
+            "numbering": "All"
           }
         },
         {
@@ -188,7 +188,7 @@
             "normalizeTargetLufs": null,
             "eq": null,
             "gainOffsetDb": null,
-            "countNotesInNumbering": false
+            "numbering": null
           }
         }
       ],
@@ -443,6 +443,7 @@
           "redDb": -4
         },
         "normalizeEnabled": true,
+        "numbering": "Off",
         "effectiveZones": {
           "greenDb": -18,
           "yellowDb": -9,
@@ -504,6 +505,7 @@
           "redDb": -4
         },
         "normalizeEnabled": true,
+        "numbering": "Off",
         "effectiveZones": {
           "greenDb": -18,
           "yellowDb": -9,

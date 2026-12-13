@@ -168,7 +168,7 @@
             ]
           },
           "gainOffsetDb": 1,
-          "countNotesInNumbering": false
+          "numbering": "All"
         }
       },
       {
@@ -188,7 +188,7 @@
           "normalizeTargetLufs": null,
           "eq": null,
           "gainOffsetDb": null,
-          "countNotesInNumbering": false
+          "numbering": null
         }
       }
     ],

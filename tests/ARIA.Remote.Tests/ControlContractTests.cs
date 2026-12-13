@@ -249,7 +249,8 @@ public sealed class ControlContractTests : IAsyncLifetime
                         NormalizeEnabled: false,
                         NormalizeTargetLufs: -14.0,
                         Eq: CustomEq(),
-                        GainOffsetDb: 1.0)),
+                        GainOffsetDb: 1.0,
+                        Numbering: NumberingMode.All)),
                 new Project(
                     SecondProjectIdValue,
                     "Second",
@@ -353,7 +354,8 @@ public sealed class ControlContractTests : IAsyncLifetime
                 new LimiterSettings(false, -2.0, 50.0),
                 NormalizeTargetLufs: -16.0,
                 MeterZones: new LufsMeterZones(-18, -9, -4),
-                NormalizeEnabled: true));
+                NormalizeEnabled: true,
+                Numbering: NumberingMode.Off));
 
     private static AudioEq CustomEq() =>
         new(

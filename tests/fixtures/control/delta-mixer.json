@@ -67,6 +67,7 @@
       "normalizeTargetLufs": -16,
       "meterZones": null,
       "normalizeEnabled": false,
+      "numbering": "TracksOnly",
       "effectiveZones": {
         "greenDb": -15,
         "yellowDb": -9,
