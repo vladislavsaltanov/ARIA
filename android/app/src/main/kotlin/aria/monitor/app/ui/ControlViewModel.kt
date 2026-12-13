@@ -24,6 +24,7 @@ data class ControlUiState(
     val control: ControlState,
     val effectiveRole: RemoteRole?,
     val preview: PreviewSettings = PreviewSettings(),
+    val wrapLongText: Boolean = false,
 )
 
 class ControlViewModel(
@@ -37,19 +38,31 @@ class ControlViewModel(
     private var liveRoleSeen = false
     private val savedPreview = MutableStateFlow(PreviewSettings())
     private var previewSaved = false
+    private val savedWrapLongText = MutableStateFlow(false)
+    private var wrapSaved = false
 
-    val state: StateFlow<ControlUiState> = combine(session.state, savedRole, savedPreview) { control, saved, preview ->
-        ControlUiState(control = control, effectiveRole = control.role ?: saved, preview = preview)
-    }.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS),
-        ControlUiState(control = session.state.value, effectiveRole = session.state.value.role),
-    )
+    val state: StateFlow<ControlUiState> =
+        combine(session.state, savedRole, savedPreview, savedWrapLongText) { control, saved, preview, wrap ->
+            ControlUiState(
+                control = control,
+                effectiveRole = control.role ?: saved,
+                preview = preview,
+                wrapLongText = wrap,
+            )
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS),
+            ControlUiState(control = session.state.value, effectiveRole = session.state.value.role),
+        )
 
     init {
         viewModelScope.launch {
             val loaded = store.loadPreviewSettings()
             if (!previewSaved) savedPreview.value = loaded
+        }
+        viewModelScope.launch {
+            val loaded = store.loadWrapLongText()
+            if (!wrapSaved) savedWrapLongText.value = loaded
         }
         viewModelScope.launch {
             val loaded = store.loadPairingRole()
@@ -90,6 +103,12 @@ class ControlViewModel(
     }
 
     fun send(command: RemoteCommand): Boolean = session.send(command)
+
+    fun setWrapLongText(wrap: Boolean) {
+        wrapSaved = true
+        savedWrapLongText.value = wrap
+        scope.launch { store.saveWrapLongText(wrap) }
+    }
 
     fun savePreview(settings: PreviewSettings) {
         previewSaved = true

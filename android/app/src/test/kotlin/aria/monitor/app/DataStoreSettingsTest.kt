@@ -48,6 +48,7 @@ class DataStoreSettingsTest {
         assertNull(store.loadPairing())
         assertNull(store.loadPairingRole())
         assertEquals(PreviewSettings(), store.loadPreviewSettings())
+        assertFalse(store.loadWrapLongText())
     }
 
     @Test
@@ -81,13 +82,15 @@ class DataStoreSettingsTest {
         assertNull(broken.loadPairing())
         assertNull(broken.loadPairingRole())
         assertEquals(PreviewSettings(), broken.loadPreviewSettings())
+        assertFalse(broken.loadWrapLongText())
         broken.save(Settings("Ana", Levels(-1.0, true, -2.0, true), 5))
         broken.savePairing(Pairing("host", 80, "id", "key"))
         broken.savePairing(null)
         broken.savePairingRole(RemoteRole.Control)
         broken.savePreviewSettings(PreviewSettings(muted = true, gainPct = 10.0))
+        broken.saveWrapLongText(true)
 
-        assertEquals(5, warnings.size)
+        assertEquals(6, warnings.size)
     }
 
     @Test
@@ -211,6 +214,23 @@ class DataStoreSettingsTest {
         store.savePreviewSettings(settings)
 
         assertEquals(settings, store.loadPreviewSettings())
+    }
+
+    @Test
+    fun wrapLongTextRoundTrip() = realTest {
+        assertFalse(store.loadWrapLongText())
+
+        store.saveWrapLongText(true)
+
+        assertTrue(store.loadWrapLongText())
+
+        store.saveWrapLongText(false)
+
+        assertFalse(store.loadWrapLongText())
+
+        dataStore.edit { it[stringPreferencesKey("wrap_long_text")] = "true" }
+
+        assertFalse(store.loadWrapLongText())
     }
 
     @Test

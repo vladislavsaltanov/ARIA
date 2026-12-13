@@ -10,7 +10,6 @@ import aria.monitor.core.ProjectOverrides
 import aria.monitor.core.RemoteCommand
 import aria.monitor.core.TrackDigestEntry
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +29,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -119,7 +119,7 @@ private fun parseCueText(text: String): Long? {
 }
 
 @Composable
-internal fun ControlProjects(control: ControlState, send: (RemoteCommand) -> Unit) {
+internal fun ControlProjects(control: ControlState, send: (RemoteCommand) -> Unit, wrapLongText: Boolean) {
     val show = control.show
     val online = control.link == ControlLink.Online
     var openProjectId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -140,6 +140,7 @@ internal fun ControlProjects(control: ControlState, send: (RemoteCommand) -> Uni
                     open = openProjectId == project.id,
                     digest = digest,
                     enabled = online,
+                    wrapLongText = wrapLongText,
                     renaming = renameTargetId == project.id,
                     renameText = renameText,
                     deleting = deleteTargetId == project.id,
@@ -245,6 +246,7 @@ private fun ProjectCard(
     open: Boolean,
     digest: List<TrackDigestEntry>,
     enabled: Boolean,
+    wrapLongText: Boolean,
     renaming: Boolean,
     renameText: String,
     deleting: Boolean,
@@ -294,6 +296,7 @@ private fun ProjectCard(
                 onActivate = onActivate,
                 onRenameStart = onRenameStart,
                 onDeleteStart = onDeleteStart,
+                wrapLongText = wrapLongText,
             )
         }
         if (open && !renaming && !deleting) {
@@ -301,6 +304,7 @@ private fun ProjectCard(
                 project = project,
                 digest = digest,
                 enabled = enabled,
+                wrapLongText = wrapLongText,
                 overridesEntryId = overridesEntryId,
                 onToggleEditor = onToggleEditor,
                 send = send,
@@ -319,6 +323,7 @@ private fun ProjectHeader(
     onActivate: () -> Unit,
     onRenameStart: () -> Unit,
     onDeleteStart: () -> Unit,
+    wrapLongText: Boolean,
 ) {
     val openState = stringResource(if (open) R.string.project_state_open else R.string.project_state_closed)
     Row(
@@ -329,15 +334,15 @@ private fun ProjectHeader(
         Text(
             text = project.name,
             style = StageText.Title,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = longTextMaxLines(wrapLongText),
+            overflow = if (wrapLongText) TextOverflow.Clip else TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 48.dp)
                 .clickable { onToggleOpen() }
                 .semantics { stateDescription = openState }
                 .padding(vertical = 12.dp)
-                .basicMarquee(),
+                .longTextMarquee(wrapLongText),
         )
         if (active) {
             Text(
@@ -448,6 +453,7 @@ private fun ProjectBody(
     project: Project,
     digest: List<TrackDigestEntry>,
     enabled: Boolean,
+    wrapLongText: Boolean,
     overridesEntryId: String?,
     onToggleEditor: (String) -> Unit,
     send: (RemoteCommand) -> Unit,
@@ -468,6 +474,7 @@ private fun ProjectBody(
                     count = project.entries.size,
                     digest = digest,
                     enabled = enabled,
+                    wrapLongText = wrapLongText,
                     editorOpen = entry.id == overridesEntryId,
                     onToggleEditor = { onToggleEditor(entry.id) },
                     send = send,
@@ -485,6 +492,7 @@ private fun EntryRow(
     count: Int,
     digest: List<TrackDigestEntry>,
     enabled: Boolean,
+    wrapLongText: Boolean,
     editorOpen: Boolean,
     onToggleEditor: () -> Unit,
     send: (RemoteCommand) -> Unit,
@@ -517,9 +525,9 @@ private fun EntryRow(
             Text(
                 text = label,
                 style = StageText.Value,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).basicMarquee(),
+                maxLines = longTextMaxLines(wrapLongText),
+                overflow = if (wrapLongText) TextOverflow.Clip else TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).longTextMarquee(wrapLongText),
             )
             if (track != null) {
                 GlyphButton("▶", R.string.entry_jump_description, enabled) {
@@ -620,7 +628,12 @@ private fun OverridesEditor(
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
-                Text(stringResource(R.string.overrides_apply), style = StageText.Chip, maxLines = 1)
+                Text(
+                    stringResource(R.string.overrides_apply),
+                    style = StageText.Chip,
+                    color = LocalContentColor.current,
+                    maxLines = 1,
+                )
             }
             OutlinedButton(
                 onClick = {

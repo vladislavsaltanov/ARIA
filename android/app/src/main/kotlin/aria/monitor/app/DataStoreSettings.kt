@@ -37,6 +37,7 @@ private val PAIRING_ROLE = stringPreferencesKey("pairing_role")
 private val PREVIEW_MUTED = booleanPreferencesKey("preview_muted")
 private val PREVIEW_GAIN_PCT = doublePreferencesKey("preview_gain_pct")
 private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+private val WRAP_LONG_TEXT = booleanPreferencesKey("wrap_long_text")
 private val PORTS = 1..65535
 private const val TAG = "AriaMonitor"
 
@@ -128,6 +129,10 @@ internal class DataStoreSettings(
         it[PREVIEW_MUTED] = settings.muted
         it[PREVIEW_GAIN_PCT] = settings.gainPct
     }
+
+    override suspend fun loadWrapLongText(): Boolean = read()[WRAP_LONG_TEXT] as? Boolean ?: false
+
+    override suspend fun saveWrapLongText(wrap: Boolean) = write { it[WRAP_LONG_TEXT] = wrap }
 
     override suspend fun isDone(): Boolean = read()[ONBOARDING_DONE] as? Boolean == true
 

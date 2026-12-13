@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -24,6 +25,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +44,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -76,6 +81,7 @@ fun ControlScreen(
     var tab by rememberSaveable { mutableStateOf(ControlTab.Now) }
     var panicConfirm by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(false) }
     var seenRejected by rememberSaveable { mutableStateOf(-1L) }
     LaunchedEffect(control.rejectedSignal) {
         if (control.rejectedSignal != seenRejected) {
@@ -104,6 +110,26 @@ fun ControlScreen(
                     style = StageText.Title,
                     modifier = Modifier.weight(1f),
                 )
+                ConnectionChip(control.link)
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Spacer(Modifier.weight(1f))
+                TextButton(
+                    onClick = { settingsOpen = true },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Text(
+                        "⚙ ${stringResource(R.string.control_settings)}",
+                        style = StageText.Chip,
+                        color = StageColors.Signal,
+                        maxLines = 1,
+                    )
+                }
                 TextButton(
                     onClick = { confirmForget = true },
                     modifier = Modifier.heightIn(min = 48.dp),
@@ -111,7 +137,6 @@ fun ControlScreen(
                 ) {
                     Text(stringResource(R.string.host_forget), style = StageText.Chip, color = StageColors.Fault)
                 }
-                ConnectionChip(control.link)
             }
             SubtabRow(tab) { tab = it }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -120,21 +145,21 @@ fun ControlScreen(
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        ControlNow(control, send)
+                        ControlNow(control, send, ui.wrapLongText)
                     }
 
                     ControlTab.Queue -> Column(
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        ControlQueue(control, send)
+                        ControlQueue(control, send, ui.wrapLongText)
                     }
 
                     ControlTab.Projects -> Column(
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        ControlProjects(control, send)
+                        ControlProjects(control, send, ui.wrapLongText)
                     }
                     ControlTab.Script -> ControlScript(control, send)
                     ControlTab.Sound -> Column(
@@ -205,7 +230,11 @@ fun ControlScreen(
                 ),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) {
-                Text(stringResource(R.string.panic_button), style = StageText.Chip)
+                Text(
+                    stringResource(R.string.panic_button),
+                    style = StageText.Chip,
+                    color = LocalContentColor.current,
+                )
             }
         }
     }
@@ -254,6 +283,32 @@ fun ControlScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmForget = false }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.dialog_dismiss), style = StageText.Chip, color = StageColors.Signal)
+                }
+            },
+        )
+    }
+    if (settingsOpen) {
+        val wrapLabel = stringResource(R.string.wrap_long_text)
+        AlertDialog(
+            onDismissRequest = { settingsOpen = false },
+            title = { Text(stringResource(R.string.control_settings)) },
+            text = {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(text = wrapLabel, style = StageText.Value, modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = ui.wrapLongText,
+                        onCheckedChange = { viewModel.setWrapLongText(it) },
+                        modifier = Modifier.semantics { contentDescription = wrapLabel },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { settingsOpen = false }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.dialog_dismiss), style = StageText.Chip, color = StageColors.Signal)
                 }
             },

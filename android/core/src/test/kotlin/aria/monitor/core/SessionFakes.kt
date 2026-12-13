@@ -109,6 +109,9 @@ class FakeStore : SettingsStore {
     var previewSettings: PreviewSettings = PreviewSettings()
 
     @Volatile
+    var wrapLongText: Boolean = false
+
+    @Volatile
     var loadGate: CompletableDeferred<Unit>? = null
 
     val saved = CopyOnWriteArrayList<Settings>()
@@ -142,6 +145,12 @@ class FakeStore : SettingsStore {
 
     override suspend fun savePreviewSettings(settings: PreviewSettings) {
         previewSettings = settings
+    }
+
+    override suspend fun loadWrapLongText(): Boolean = wrapLongText
+
+    override suspend fun saveWrapLongText(wrap: Boolean) {
+        wrapLongText = wrap
     }
 }
 

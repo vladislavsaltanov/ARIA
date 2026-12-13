@@ -30,6 +30,8 @@ data class ControlState(
     val positionMs: Long?,
     val remainingMs: Long?,
     val lufs: Double?,
+    val lufsPeakLeft: Float? = null,
+    val lufsPeakRight: Float? = null,
     val rejectedSignal: Long = 0,
 )
 
@@ -235,7 +237,9 @@ class ControlSession(
             is ControlFrame.Position -> mutableState.update {
                 it.copy(positionMs = frame.filePositionMs, remainingMs = frame.remainingMs)
             }
-            is ControlFrame.Lufs -> mutableState.update { it.copy(lufs = frame.momentary) }
+            is ControlFrame.Lufs -> mutableState.update {
+                it.copy(lufs = frame.momentary, lufsPeakLeft = frame.peakLeft, lufsPeakRight = frame.peakRight)
+            }
             is ControlFrame.Ack -> synchronized(sendLock) { pending.remove(frame.seq) }
             is ControlFrame.Rejected -> {
                 synchronized(sendLock) { pending.remove(frame.seq) }

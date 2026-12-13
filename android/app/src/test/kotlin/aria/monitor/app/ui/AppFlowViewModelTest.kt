@@ -72,6 +72,10 @@ private class OrderedStore(private val journal: MutableList<String>, private val
     override suspend fun savePreviewSettings(settings: PreviewSettings) {
         previewSettings = settings
     }
+
+    override suspend fun loadWrapLongText(): Boolean = false
+
+    override suspend fun saveWrapLongText(wrap: Boolean) = Unit
 }
 
 private class ForgetfulStore : SettingsStore {
@@ -109,6 +113,10 @@ private class ForgetfulStore : SettingsStore {
     override suspend fun savePreviewSettings(settings: PreviewSettings) {
         previewSettings = settings
     }
+
+    override suspend fun loadWrapLongText(): Boolean = false
+
+    override suspend fun saveWrapLongText(wrap: Boolean) = Unit
 }
 
 private fun TestScope.flowOver(

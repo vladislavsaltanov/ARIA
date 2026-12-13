@@ -113,6 +113,8 @@
     <string name="control_listen_only">ПРОСЛУШКА</string>
     <string name="control_denied">ОТКАЗАНО</string>
     <string name="command_rejected">Команда отклонена</string>
+    <string name="control_settings">Настройки</string>
+    <string name="wrap_long_text">Переносить длинный текст</string>
     <string name="panic_button">PANIC</string>
     <string name="panic_confirm_title">Заглушить всё?</string>
     <string name="panic_confirm_body">Плейбек будет остановлен немедленно.</string>

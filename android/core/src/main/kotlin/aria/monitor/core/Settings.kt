@@ -50,4 +50,6 @@ interface SettingsStore {
     suspend fun savePairingRole(role: RemoteRole?)
     suspend fun loadPreviewSettings(): PreviewSettings
     suspend fun savePreviewSettings(settings: PreviewSettings)
+    suspend fun loadWrapLongText(): Boolean
+    suspend fun saveWrapLongText(wrap: Boolean)
 }

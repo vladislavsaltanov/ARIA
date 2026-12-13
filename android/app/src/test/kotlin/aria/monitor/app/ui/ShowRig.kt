@@ -105,6 +105,9 @@ internal class RecordingStore : SettingsStore {
     @Volatile
     var previewSettings: PreviewSettings = PreviewSettings()
 
+    @Volatile
+    var wrapLongText: Boolean = false
+
     override suspend fun load(): Settings = Settings.sanitized()
 
     override suspend fun save(settings: Settings) {
@@ -128,6 +131,12 @@ internal class RecordingStore : SettingsStore {
 
     override suspend fun savePreviewSettings(settings: PreviewSettings) {
         previewSettings = settings
+    }
+
+    override suspend fun loadWrapLongText(): Boolean = wrapLongText
+
+    override suspend fun saveWrapLongText(wrap: Boolean) {
+        wrapLongText = wrap
     }
 }
 

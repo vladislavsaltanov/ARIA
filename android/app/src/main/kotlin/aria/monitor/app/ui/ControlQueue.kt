@@ -7,7 +7,6 @@ import aria.monitor.core.DeckContent
 import aria.monitor.core.QueueItem
 import aria.monitor.core.RemoteCommand
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -70,7 +69,7 @@ internal fun queueColorArgb(text: String?): Long? {
 }
 
 @Composable
-internal fun ControlQueue(control: ControlState, send: (RemoteCommand) -> Unit) {
+internal fun ControlQueue(control: ControlState, send: (RemoteCommand) -> Unit, wrapLongText: Boolean) {
     val items = control.queue
     val current = control.transport?.current
     val online = control.link == ControlLink.Online
@@ -115,6 +114,7 @@ internal fun ControlQueue(control: ControlState, send: (RemoteCommand) -> Unit) 
                     index = index,
                     count = items.size,
                     enabled = online,
+                    wrapLongText = wrapLongText,
                     send = send,
                 )
             }
@@ -155,6 +155,7 @@ private fun QueueRow(
     index: Int,
     count: Int,
     enabled: Boolean,
+    wrapLongText: Boolean,
     send: (RemoteCommand) -> Unit,
 ) {
     val playing = isQueuePlaying(item, current)
@@ -193,11 +194,11 @@ private fun QueueRow(
             text = item.displayName,
             style = StageText.Value,
             color = if (playing) StageColors.Signal else StageColors.Foreground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = longTextMaxLines(wrapLongText),
+            overflow = if (wrapLongText) TextOverflow.Clip else TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
-                .basicMarquee(),
+                .longTextMarquee(wrapLongText),
         )
         if (index > 0) {
             QueueButton("↑", R.string.queue_up_description, enabled) {

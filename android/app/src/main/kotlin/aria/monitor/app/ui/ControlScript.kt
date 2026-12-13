@@ -33,6 +33,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -682,7 +683,12 @@ private fun ScriptLineEditor(
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
-                Text(stringResource(R.string.project_ok), style = StageText.Chip, maxLines = 1)
+                Text(
+                    stringResource(R.string.project_ok),
+                    style = StageText.Chip,
+                    color = LocalContentColor.current,
+                    maxLines = 1,
+                )
             }
         }
     }

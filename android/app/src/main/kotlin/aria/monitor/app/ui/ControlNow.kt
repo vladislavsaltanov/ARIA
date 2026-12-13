@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -104,8 +105,19 @@ internal fun bpmCommand(trackId: String, text: String, grid: BeatGridDto?): Remo
     )
 }
 
+internal fun peakFraction(peak: Float?): Float {
+    val value = peak ?: return RATIO_MIN
+    if (value.isNaN()) return RATIO_MIN
+    return value.coerceIn(RATIO_MIN, RATIO_MAX)
+}
+
+internal fun longTextMaxLines(wrapLongText: Boolean): Int = if (wrapLongText) Int.MAX_VALUE else 1
+
+internal fun Modifier.longTextMarquee(wrapLongText: Boolean): Modifier =
+    if (wrapLongText) this else basicMarquee()
+
 @Composable
-internal fun ControlNow(control: ControlState, send: (RemoteCommand) -> Unit) {
+internal fun ControlNow(control: ControlState, send: (RemoteCommand) -> Unit, wrapLongText: Boolean) {
     val transport = control.transport
     val current = transport?.current
     val show = control.show
@@ -134,8 +146,8 @@ internal fun ControlNow(control: ControlState, send: (RemoteCommand) -> Unit) {
             Text(
                 text = current?.displayName ?: stringResource(R.string.title_none),
                 style = StageText.Title,
-                maxLines = 1,
-                modifier = Modifier.fillMaxWidth().basicMarquee(),
+                maxLines = longTextMaxLines(wrapLongText),
+                modifier = Modifier.fillMaxWidth().longTextMarquee(wrapLongText),
             )
             Text(
                 text = stringResource(
@@ -143,10 +155,11 @@ internal fun ControlNow(control: ControlState, send: (RemoteCommand) -> Unit) {
                     transport?.next?.displayName ?: stringResource(R.string.next_none),
                 ),
                 style = StageText.Meta,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                maxLines = longTextMaxLines(wrapLongText),
+                overflow = if (wrapLongText) TextOverflow.Clip else TextOverflow.Ellipsis,
             )
             SeekBar(control, current, online, send)
+            LufsMeters(control)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -167,6 +180,48 @@ internal fun ControlNow(control: ControlState, send: (RemoteCommand) -> Unit) {
         }
         TransportRow(online, send)
         EndActionRow(selected = show?.defaultEndAction, enabled = online && show != null, send = send)
+    }
+}
+
+@Composable
+private fun LufsMeters(control: ControlState) {
+    val lufsText = lufsDisplay(control.lufs).first
+    val valueText = if (control.lufs == null) lufsText else stringResource(R.string.level_db, lufsText)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(R.string.label_lufs), style = StageText.Label)
+            Text(text = valueText, style = StageText.Value, maxLines = 1)
+        }
+        PeakBar("L", peakFraction(control.lufsPeakLeft))
+        PeakBar("R", peakFraction(control.lufsPeakRight))
+    }
+}
+
+@Composable
+private fun PeakBar(label: String, fraction: Float) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(text = label, style = StageText.Label, maxLines = 1, modifier = Modifier.width(16.dp))
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(8.dp)
+                .background(StageColors.SurfaceHigh, RoundedCornerShape(2.dp)),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(fraction)
+                    .height(8.dp)
+                    .background(if (fraction >= RATIO_MAX) StageColors.Fault else StageColors.Signal, RoundedCornerShape(2.dp)),
+            )
+        }
     }
 }
 

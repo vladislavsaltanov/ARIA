@@ -19,6 +19,7 @@ import aria.monitor.core.SettingsStore
 import aria.monitor.core.SocketListener
 import aria.monitor.core.TrackDigestEntry
 import aria.monitor.core.TransportState
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -340,6 +341,27 @@ class ControlViewModelTest {
     }
 
     @Test
+    fun lufsFramesCarryStereoPeaksIntoControlState() = runTest {
+        val rig = ControlRig(this)
+        rig.online()
+        runCurrent()
+
+        rig.socket.text("""{"event":"lufs","momentaryLufs":-9.5,"peakLeft":0.25,"peakRight":0.75}""")
+        runCurrent()
+
+        assertEquals(-9.5, rig.session.state.value.lufs)
+        assertEquals(0.25f, rig.session.state.value.lufsPeakLeft)
+        assertEquals(0.75f, rig.session.state.value.lufsPeakRight)
+
+        rig.socket.text("""{"event":"lufs","momentaryLufs":-12.0}""")
+        runCurrent()
+
+        assertEquals(-12.0, rig.session.state.value.lufs)
+        assertEquals(null, rig.session.state.value.lufsPeakLeft)
+        assertEquals(null, rig.session.state.value.lufsPeakRight)
+    }
+
+    @Test
     fun trackWindowMsUsesCueOutWhenPresentAndDurationOtherwise() {
         assertEquals(160_000L, trackWindowMs(deck(cueInMs = 10_000, cueOutMs = 170_000, durationMs = 180_000)))
         assertEquals(170_000L, trackWindowMs(deck(cueInMs = 10_000, cueOutMs = null, durationMs = 180_000)))
@@ -459,6 +481,27 @@ class ControlViewModelTest {
     }
 
     @Test
+    fun peakFractionClampsPeaksIntoUnitRange() {
+        assertEquals(0f, peakFraction(null), 0.001f)
+        assertEquals(0f, peakFraction(0f), 0.001f)
+        assertEquals(0.5f, peakFraction(0.5f), 0.001f)
+        assertEquals(1f, peakFraction(1f), 0.001f)
+        assertEquals(1f, peakFraction(2.5f), 0.001f)
+        assertEquals(0f, peakFraction(-0.25f), 0.001f)
+        assertEquals(0f, peakFraction(Float.NaN), 0.001f)
+        assertEquals(1f, peakFraction(Float.POSITIVE_INFINITY), 0.001f)
+        assertEquals(0f, peakFraction(Float.NEGATIVE_INFINITY), 0.001f)
+    }
+
+    @Test
+    fun longTextDecisionWrapsOnlyWhenEnabled() {
+        assertEquals(1, longTextMaxLines(false))
+        assertEquals(Int.MAX_VALUE, longTextMaxLines(true))
+        assertEquals(Modifier, Modifier.longTextMarquee(true))
+        assertFalse(Modifier.longTextMarquee(false) == Modifier)
+    }
+
+    @Test
     fun masterGainCommandsUnmutesBeforeSettingGainWhenMuted() {
         assertEquals(
             listOf(RemoteCommand.SetMuted(false), RemoteCommand.SetMasterGain(-12.0)),
@@ -535,6 +578,22 @@ class ControlViewModelTest {
 
         assertEquals(PreviewSettings(muted = false, gainPct = 75.0), viewModel.state.value.preview)
         assertEquals(PreviewSettings(muted = false, gainPct = 75.0), rig.store.previewSettings)
+    }
+
+    @Test
+    fun wrapLongTextComesFromTheStoreAndFollowsTheSetter() = runTest {
+        val rig = ControlRig(this)
+        rig.store.wrapLongText = true
+        val viewModel = rig.viewModel()
+        runCurrent()
+
+        assertTrue(viewModel.state.value.wrapLongText)
+
+        viewModel.setWrapLongText(false)
+        runCurrent()
+
+        assertFalse(viewModel.state.value.wrapLongText)
+        assertFalse(rig.store.wrapLongText)
     }
 }
 
