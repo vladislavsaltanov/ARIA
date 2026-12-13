@@ -56,6 +56,9 @@ private class Outcome {
 }
 
 private fun analyzerOver(detector: FrameDetector, outcome: Outcome, kind: PairingKind = PairingKind.Monitor) =
+    PairingScanAnalyzer(detector, { outcome.pairings += it }, { outcome.foreign++ }) { kind }
+
+private fun analyzerOverKind(detector: FrameDetector, outcome: Outcome, kind: () -> PairingKind) =
     PairingScanAnalyzer(detector, { outcome.pairings += it }, { outcome.foreign++ }, kind)
 
 class PairingScanAnalyzerTest {
@@ -187,6 +190,48 @@ class PairingScanAnalyzerTest {
     }
 
     @Test
+    fun kindIsReadAtInspectTimeWhenModeTogglesOnTheSameAnalyzer() {
+        val outcome = Outcome()
+        var kind = PairingKind.Monitor
+        var payload = CONTROL_LINK
+        val detector = ScriptedDetector { _, done -> done(listOf(payload)) }
+        val analyzer = analyzerOverKind(detector, outcome) { kind }
+
+        analyzer.analyze(FakeFrame())
+        assertTrue(outcome.pairings.isEmpty())
+        assertEquals(1, outcome.foreign)
+
+        kind = PairingKind.Control
+        payload = LINK
+        analyzer.analyze(FakeFrame())
+        assertTrue(outcome.pairings.isEmpty())
+        assertEquals(2, outcome.foreign)
+
+        kind = PairingKind.Monitor
+        analyzer.analyze(FakeFrame())
+        assertEquals(listOf(LINK_PAIRING), outcome.pairings)
+        assertEquals(2, outcome.foreign)
+        assertEquals(3, detector.calls)
+    }
+
+    @Test
+    fun anInFlightResultIsJudgedByTheKindAtInspectTime() {
+        val outcome = Outcome()
+        var kind = PairingKind.Monitor
+        var finish: ((List<String>?) -> Unit)? = null
+        val analyzer = analyzerOverKind(ScriptedDetector { _, done -> finish = done }, outcome) { kind }
+        val frame = FakeFrame()
+
+        analyzer.analyze(frame)
+        kind = PairingKind.Control
+        finish!!(listOf(CONTROL_LINK))
+
+        assertEquals(listOf(LINK_PAIRING), outcome.pairings)
+        assertEquals(0, outcome.foreign)
+        assertEquals(1, frame.closes)
+    }
+
+    @Test
     fun aForeignResultArrivingAfterTheWinnerIsNotReported() {
         val outcome = Outcome()
         val pending = mutableListOf<(List<String>?) -> Unit>()
@@ -255,7 +300,7 @@ class PairingScanAnalyzerTest {
     @Test
     fun aFailingPairingCallbackStillClosesTheFrame() {
         val frame = FakeFrame()
-        val analyzer = PairingScanAnalyzer(ScriptedDetector { _, done -> done(listOf(LINK)) }, { throw IllegalStateException("ui") }, {}, PairingKind.Monitor)
+        val analyzer = PairingScanAnalyzer(ScriptedDetector { _, done -> done(listOf(LINK)) }, { throw IllegalStateException("ui") }, {}) { PairingKind.Monitor }
 
         runCatching { analyzer.analyze(frame) }
 

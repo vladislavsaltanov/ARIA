@@ -39,7 +39,7 @@ internal class PairingScanAnalyzer(
     private val detector: FrameDetector,
     private val onPairing: (Pairing) -> Unit,
     private val onForeign: () -> Unit,
-    private val acceptedKind: PairingKind,
+    private val acceptedKind: () -> PairingKind,
 ) : ImageAnalysis.Analyzer {
     private val finished = AtomicBoolean(false)
 
@@ -69,7 +69,7 @@ internal class PairingScanAnalyzer(
 
     private fun inspect(payloads: List<String>) {
         val pairing = payloads.firstNotNullOfOrNull { raw ->
-            if (scanAccepted(acceptedKind, raw)) pairingFromScan(raw) else null
+            if (scanAccepted(acceptedKind(), raw)) pairingFromScan(raw) else null
         }
         when {
             pairing != null -> if (finished.compareAndSet(false, true)) onPairing(pairing)
@@ -103,6 +103,7 @@ fun QrScanner(
     val lifecycleOwner = LocalLifecycleOwner.current
     val paired by rememberUpdatedState(onPairing)
     val foreign by rememberUpdatedState(onForeign)
+    val acceptedKindState = rememberUpdatedState(acceptedKind)
     val scanner = remember {
         BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build())
     }
@@ -114,7 +115,7 @@ fun QrScanner(
             scanner.close()
         }
     }
-    DisposableEffect(lifecycleOwner, controller, acceptedKind) {
+    DisposableEffect(lifecycleOwner, controller) {
         val analyzer = PairingScanAnalyzer(
             detector = MlKitFrameDetector(scanner),
             onPairing = {
@@ -122,7 +123,7 @@ fun QrScanner(
                 paired(it)
             },
             onForeign = { foreign() },
-            acceptedKind = acceptedKind,
+            acceptedKind = { acceptedKindState.value },
         )
         controller.setEnabledUseCases(CameraController.IMAGE_ANALYSIS)
         controller.setImageAnalysisBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
