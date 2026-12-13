@@ -115,7 +115,12 @@ fun ControlScreen(viewModel: ControlViewModel) {
                         ControlQueue(control, send)
                     }
 
-                    ControlTab.Projects -> StubTab(R.string.subtab_projects)
+                    ControlTab.Projects -> Column(
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        ControlProjects(control, send)
+                    }
                     ControlTab.Script -> StubTab(R.string.subtab_script)
                     ControlTab.Sound -> Column(
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
