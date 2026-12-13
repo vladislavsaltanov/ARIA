@@ -12,6 +12,16 @@ val signingProperties = Properties().apply {
     if (signingPropertiesFile.isFile) FileInputStream(signingPropertiesFile).use { load(it) }
 }
 
+val gitVersionCode: Int = runCatching {
+    val process = ProcessBuilder("git", "rev-list", "--count", "HEAD")
+        .directory(rootProject.projectDir)
+        .redirectErrorStream(true)
+        .start()
+    val output = process.inputStream.bufferedReader().readText().trim()
+    check(process.waitFor() == 0)
+    output.toInt()
+}.getOrDefault(2)
+
 kotlin {
     jvmToolchain(21)
 }
@@ -24,7 +34,7 @@ android {
         applicationId = "aria.monitor"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
+        versionCode = gitVersionCode
         versionName = "0.4.0"
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -47,6 +57,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
         release {
             signingConfigs.findByName("release")?.let { signingConfig = it }
         }
