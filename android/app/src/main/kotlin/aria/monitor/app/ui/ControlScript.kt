@@ -71,6 +71,15 @@ internal fun scriptLineDraftFrom(line: ScriptLine): ScriptLineDraft = ScriptLine
     trackId = line.mentions.firstOrNull(),
 )
 
+internal class ScriptLineEditorState(
+    val scriptId: String,
+    val lineId: String?,
+    initialDraft: ScriptLineDraft,
+) {
+    var draft: ScriptLineDraft by mutableStateOf(initialDraft)
+    var confirmDelete: Boolean by mutableStateOf(false)
+}
+
 internal fun followIndex(lines: List<ScriptLine>, elapsedMs: Long?): Int {
     if (elapsedMs == null) return -1
     var index = -1
@@ -108,6 +117,7 @@ internal fun ControlScript(control: ControlState, send: (RemoteCommand) -> Unit)
     var renameText by remember { mutableStateOf("") }
     var editingLineId by remember { mutableStateOf<String?>(null) }
     var addingLine by remember { mutableStateOf(false) }
+    var editorDraft by remember { mutableStateOf<ScriptLineEditorState?>(null) }
     var mentionLineId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(scripts) {
@@ -120,7 +130,11 @@ internal fun ControlScript(control: ControlState, send: (RemoteCommand) -> Unit)
 
     val selected = scripts.firstOrNull { it.id == selectedScriptId } ?: scripts.firstOrNull()
 
-    LaunchedEffect(selected) {
+    LaunchedEffect(selected?.id) {
+        addingLine = false
+        mentionLineId = null
+        manage = ScriptManage.None
+        editorDraft = null
         val currentLines = selected?.lines.orEmpty()
         if (editingLineId != null && currentLines.none { it.id == editingLineId }) {
             editingLineId = null
@@ -177,6 +191,7 @@ internal fun ControlScript(control: ControlState, send: (RemoteCommand) -> Unit)
                                 selectedScriptId = script.id
                                 editingLineId = null
                                 addingLine = false
+                                editorDraft = null
                                 mentionLineId = null
                                 manage = ScriptManage.None
                             }
@@ -201,8 +216,15 @@ internal fun ControlScript(control: ControlState, send: (RemoteCommand) -> Unit)
             ) {
                 OutlinedButton(
                     onClick = {
-                        addingLine = true
-                        editingLineId = null
+                        selected?.let { script ->
+                            editorDraft = ScriptLineEditorState(
+                                scriptId = script.id,
+                                lineId = null,
+                                initialDraft = ScriptLineDraft(timeText = "", text = "", trackId = null),
+                            )
+                            addingLine = true
+                            editingLineId = null
+                        }
                     },
                     enabled = online,
                     shape = ScriptButtonShape,
@@ -286,6 +308,7 @@ internal fun ControlScript(control: ControlState, send: (RemoteCommand) -> Unit)
                                 selectedScriptId = null
                                 editingLineId = null
                                 addingLine = false
+                                editorDraft = null
                                 mentionLineId = null
                                 manage = ScriptManage.None
                             },
@@ -317,13 +340,20 @@ internal fun ControlScript(control: ControlState, send: (RemoteCommand) -> Unit)
                     enabled = online,
                     editingLineId = editingLineId,
                     addingLine = addingLine,
-                    onEditLine = { lineId ->
-                        editingLineId = lineId
+                    editorDraft = editorDraft,
+                    onEditLine = { line ->
+                        editorDraft = ScriptLineEditorState(
+                            scriptId = selected.id,
+                            lineId = line.id,
+                            initialDraft = scriptLineDraftFrom(line),
+                        )
+                        editingLineId = line.id
                         addingLine = false
                     },
                     onCloseEditor = {
                         editingLineId = null
                         addingLine = false
+                        editorDraft = null
                     },
                     onLineTap = { line ->
                         if (line.mentions.size == 1) {
@@ -387,7 +417,8 @@ private fun ScriptLines(
     enabled: Boolean,
     editingLineId: String?,
     addingLine: Boolean,
-    onEditLine: (String) -> Unit,
+    editorDraft: ScriptLineEditorState?,
+    onEditLine: (ScriptLine) -> Unit,
     onCloseEditor: () -> Unit,
     onLineTap: (ScriptLine) -> Unit,
     send: (RemoteCommand) -> Unit,
@@ -401,16 +432,23 @@ private fun ScriptLines(
             listState.animateScrollToItem(follow)
         }
     }
+    LaunchedEffect(addingLine) {
+        if (addingLine) {
+            listState.animateScrollToItem(script.lines.size)
+        }
+    }
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         itemsIndexed(script.lines, key = { _, line -> line.id }) { index, line ->
-            if (editingLineId == line.id) {
+            val holder = editorDraft
+            if (editingLineId == line.id && holder != null && holder.lineId == line.id) {
                 ScriptLineEditor(
                     scriptId = script.id,
                     line = line,
+                    holder = holder,
                     digest = digest,
                     enabled = enabled,
                     onClose = onCloseEditor,
@@ -423,20 +461,24 @@ private fun ScriptLines(
                     enabled = enabled,
                     isFollow = index == follow,
                     onTap = { onLineTap(line) },
-                    onEdit = { onEditLine(line.id) },
+                    onEdit = { onEditLine(line) },
                 )
             }
         }
         if (addingLine) {
             item(key = ADDING_LINE_KEY) {
-                ScriptLineEditor(
-                    scriptId = script.id,
-                    line = null,
-                    digest = digest,
-                    enabled = enabled,
-                    onClose = onCloseEditor,
-                    send = send,
-                )
+                val holder = editorDraft
+                if (holder != null && holder.lineId == null && holder.scriptId == script.id) {
+                    ScriptLineEditor(
+                        scriptId = script.id,
+                        line = null,
+                        holder = holder,
+                        digest = digest,
+                        enabled = enabled,
+                        onClose = onCloseEditor,
+                        send = send,
+                    )
+                }
             }
         }
     }
@@ -508,16 +550,14 @@ private fun ScriptLineRow(
 private fun ScriptLineEditor(
     scriptId: String,
     line: ScriptLine?,
+    holder: ScriptLineEditorState,
     digest: List<TrackDigestEntry>,
     enabled: Boolean,
     onClose: () -> Unit,
     send: (RemoteCommand) -> Unit,
 ) {
-    var draft by remember(line?.id) {
-        mutableStateOf(line?.let(::scriptLineDraftFrom) ?: ScriptLineDraft(timeText = "", text = "", trackId = null))
-    }
-    var confirmDelete by remember(line?.id) { mutableStateOf(false) }
-    var expanded by remember(line?.id) { mutableStateOf(false) }
+    var expanded by remember(holder) { mutableStateOf(false) }
+    val draft = holder.draft
     val timeValid = parseClockInputMs(draft.timeText) != null
     val deleteDescription = stringResource(R.string.script_line_delete_description)
     val trackLabel = when {
@@ -535,7 +575,7 @@ private fun ScriptLineEditor(
     ) {
         OutlinedTextField(
             value = draft.timeText,
-            onValueChange = { draft = draft.copy(timeText = it) },
+            onValueChange = { holder.draft = holder.draft.copy(timeText = it) },
             label = { Text(stringResource(R.string.script_time_label)) },
             enabled = enabled,
             singleLine = true,
@@ -545,7 +585,7 @@ private fun ScriptLineEditor(
         )
         OutlinedTextField(
             value = draft.text,
-            onValueChange = { draft = draft.copy(text = it) },
+            onValueChange = { holder.draft = holder.draft.copy(text = it) },
             label = { Text(stringResource(R.string.script_text_label)) },
             enabled = enabled,
             singleLine = true,
@@ -571,7 +611,7 @@ private fun ScriptLineEditor(
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.script_no_track), maxLines = 1) },
                     onClick = {
-                        draft = draft.copy(trackId = null)
+                        holder.draft = holder.draft.copy(trackId = null)
                         expanded = false
                     },
                     enabled = enabled,
@@ -580,7 +620,7 @@ private fun ScriptLineEditor(
                     DropdownMenuItem(
                         text = { Text(item.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         onClick = {
-                            draft = draft.copy(trackId = item.trackId)
+                            holder.draft = holder.draft.copy(trackId = item.trackId)
                             expanded = false
                         },
                         enabled = enabled,
@@ -596,8 +636,8 @@ private fun ScriptLineEditor(
             if (line != null) {
                 OutlinedButton(
                     onClick = {
-                        if (!confirmDelete) {
-                            confirmDelete = true
+                        if (!holder.confirmDelete) {
+                            holder.confirmDelete = true
                         } else {
                             send(RemoteCommand.RemoveScriptLine(scriptId, line.id))
                             onClose()
@@ -607,7 +647,7 @@ private fun ScriptLineEditor(
                     shape = ScriptButtonShape,
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 6.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = if (confirmDelete) StageColors.Fault else StageColors.Dim,
+                        contentColor = if (holder.confirmDelete) StageColors.Fault else StageColors.Dim,
                         disabledContentColor = StageColors.Dim,
                     ),
                     modifier = Modifier
@@ -616,7 +656,7 @@ private fun ScriptLineEditor(
                         .semantics { contentDescription = deleteDescription },
                 ) {
                     Text(
-                        text = if (confirmDelete) "?" else "✕",
+                        text = if (holder.confirmDelete) "?" else "✕",
                         style = StageText.Value,
                         maxLines = 1,
                         modifier = Modifier.clearAndSetSemantics {},
@@ -632,7 +672,7 @@ private fun ScriptLineEditor(
             }
             Button(
                 onClick = {
-                    scriptLineCommand(scriptId, line?.id, draft)?.let { command ->
+                    scriptLineCommand(scriptId, line?.id, holder.draft)?.let { command ->
                         send(command)
                         onClose()
                     }

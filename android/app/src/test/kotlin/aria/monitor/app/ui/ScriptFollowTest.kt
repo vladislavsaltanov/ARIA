@@ -5,7 +5,9 @@ import aria.monitor.core.Script
 import aria.monitor.core.ScriptLine
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ScriptFollowTest {
     @Test
@@ -115,6 +117,33 @@ class ScriptFollowTest {
             RemoteCommand.UpdateScriptLine("s1", "l1", 120_000L, "черновик", emptyList()),
             scriptLineCommand("s1", afterDelta.id, edited),
         )
+    }
+
+    @Test
+    fun editorStateKeepsDraftAndConfirmAfterDeltaReplacesLine() {
+        val openedLine = line("l1", 60_000L, "было", listOf("t1"))
+        val state = ScriptLineEditorState("s1", openedLine.id, scriptLineDraftFrom(openedLine))
+        state.draft = state.draft.copy(timeText = "2:00", text = "черновик", trackId = null)
+        state.confirmDelete = true
+        val afterDelta = line("l1", 120_000L, "дельта", listOf("t2"))
+        assertEquals(ScriptLineDraft(timeText = "2:00", text = "черновик", trackId = null), state.draft)
+        assertTrue(state.confirmDelete)
+        assertEquals(
+            RemoteCommand.UpdateScriptLine("s1", afterDelta.id, 120_000L, "черновик", emptyList()),
+            scriptLineCommand(state.scriptId, state.lineId, state.draft),
+        )
+    }
+
+    @Test
+    fun newEditorStateForSameLineStartsFromLatestLine() {
+        val firstLine = line("l1", 60_000L, "было", listOf("t1"))
+        val first = ScriptLineEditorState("s1", firstLine.id, scriptLineDraftFrom(firstLine))
+        first.draft = first.draft.copy(text = "черновик")
+        first.confirmDelete = true
+        val latestLine = line("l1", 120_000L, "дельта", listOf("t2"))
+        val second = ScriptLineEditorState("s1", latestLine.id, scriptLineDraftFrom(latestLine))
+        assertEquals(scriptLineDraftFrom(latestLine), second.draft)
+        assertFalse(second.confirmDelete)
     }
 
     @Test
