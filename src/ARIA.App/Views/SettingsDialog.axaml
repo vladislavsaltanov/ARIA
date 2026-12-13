@@ -77,7 +77,10 @@
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
     <Style Selector="ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+      <Setter Property="Background" Value="{StaticResource BrushSignalSoft}"/>
+    </Style>
+    <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSignalSoft}"/>
     </Style>
     <Style Selector="ComboBox">
       <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
@@ -91,6 +94,7 @@
     <Style Selector="ComboBoxItem">
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="MinHeight" Value="30"/>
+      <Setter Property="Padding" Value="9,5,11,7"/>
     </Style>
     <Style Selector="CheckBox">
       <Setter Property="FontSize" Value="12"/>

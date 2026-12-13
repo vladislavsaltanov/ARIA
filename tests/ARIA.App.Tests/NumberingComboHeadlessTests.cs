@@ -118,7 +118,7 @@ public sealed class NumberingComboHeadlessTests(HeadlessSessionFixture fixture)
     }
 
     [Fact]
-    public async Task GlobalAudioSection_NumberingCombo_SelectionMatchesVmChoice()
+    public async Task SettingsDialog_GlobalNumberingCombo_SelectionMatchesVmChoice()
     {
         await fixture.Session.Dispatch(() =>
         {
@@ -129,16 +129,27 @@ public sealed class NumberingComboHeadlessTests(HeadlessSessionFixture fixture)
             try
             {
                 viewModel.Audio.ApplyMixer(new Aria.Core.State.MixerState(0, false, TimeSpan.Zero, Smoothing.Default, GlobalAudioSettings.Default with { Numbering = NumberingMode.All }));
-                var window = new Window { Width = 560, Height = 900, Content = new AudioSection { DataContext = viewModel } };
-                window.Show();
-                window.UpdateLayout();
+                var dialog = new SettingsDialog(viewModel);
+                dialog.Show();
+                var nav = dialog.FindControl<ListBox>("SectionNav")!;
+                nav.SelectedIndex = Enumerable.Range(0, nav.ItemCount)
+                    .Single(i => nav.Items[i]?.ToString() == "Звук");
+                dialog.UpdateLayout();
                 Dispatcher.UIThread.RunJobs();
-                var combo = window.GetVisualDescendants().OfType<ComboBox>()
+                var combo = dialog.GetVisualDescendants().OfType<AudioSection>().Single()
+                    .GetVisualDescendants().OfType<ComboBox>()
                     .Single(c => c.Items.OfType<ComboBoxItem>().FirstOrDefault()?.Content?.ToString() == "Все");
 
                 AssertComboState(combo, 0, "Все");
 
-                window.Close();
+                combo.IsDropDownOpen = true;
+                Dispatcher.UIThread.RunJobs();
+                var selectedBrush = ItemByText(combo, "Все")
+                    .GetVisualDescendants().OfType<ContentPresenter>().First().Background as SolidColorBrush;
+                Assert.NotNull(selectedBrush);
+                Assert.Equal(Color.Parse("#2A2113"), selectedBrush!.Color);
+
+                dialog.Close();
             }
             finally
             {
