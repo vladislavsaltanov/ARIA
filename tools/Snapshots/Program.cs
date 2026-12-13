@@ -65,7 +65,7 @@ internal static class SnapshotProgram
             var thumbs = new WaveformThumbs(host.Waveforms!);
             var rowSettings = host.SettingsStore.Load();
             using var transport = new TransportViewModel(host.Bus, host.Monitor, SynchronizationContext.Current, host.Meters, () => host.Tracks, rowSettings);
-            using var projects = new ProjectsViewModel(host.Bus, () => host.Tracks, thumbs, rowSettings, SynchronizationContext.Current, topLevel: () => window, audioImport: host.ImportTracksAsync, trackAudio: host.GetTrackAudio, scriptExporter: _ => Array.Empty<(string Name, string Json)>());
+            using var projects = new ProjectsViewModel(host.Bus, () => host.Tracks, thumbs, rowSettings, SynchronizationContext.Current, topLevel: () => window, audioImport: host.ImportTracksAsync, trackAudio: host.GetTrackAudio);
             using var queue = new QueueViewModel(host.Bus, SynchronizationContext.Current);
             using var scripts = new ScriptPanelViewModel(host.Bus, () => host.Tracks, SynchronizationContext.Current, topLevel: () => window, projectDirSource: projects.GetProjectDirectory);
             window = new MainWindow(null, projects, queue, null, scripts) { DataContext = transport };

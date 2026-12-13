@@ -1,0 +1,45 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Aria.App.Views.ProjectSaveAsDialog"
+        Title="Сохранить проект"
+        Width="400" SizeToContent="Height"
+        Background="{StaticResource BrushBg}" Foreground="{StaticResource BrushFg}"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <Style Selector="Button.action">
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="Padding" Value="12,0"/>
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.action /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+    </Style>
+    <Style Selector="Button.action:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.action:pressed">
+      <Setter Property="BorderBrush" Value="{StaticResource BrushFaint}"/>
+    </Style>
+    <Style Selector="Button.action:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.action:disabled">
+      <Setter Property="Opacity" Value="0.45"/>
+    </Style>
+  </Window.Styles>
+  <StackPanel Margin="20" Spacing="10">
+    <TextBlock Text="Проект ещё не сохранён в файл. Выберите, куда сохранить:" TextWrapping="Wrap" FontSize="13"/>
+    <Button Classes="action" Tag="File" Content="Файл проекта" Click="OnKindClick"/>
+    <Button Classes="action" Tag="Zip" Content="Проект одним файлом (ZIP)" Click="OnKindClick"/>
+    <Button Classes="action" Tag="Folder" Content="Папка проекта" Click="OnKindClick"/>
+    <Button Classes="action" Content="Отмена" Click="OnCancelClick"/>
+  </StackPanel>
+</Window>

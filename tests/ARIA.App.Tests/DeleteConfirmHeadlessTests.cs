@@ -85,9 +85,10 @@ public sealed class DeleteConfirmHeadlessTests : IDisposable
             Assert.NotNull(cell);
             var menu = cell.ContextMenu;
             Assert.NotNull(menu);
-            var item = menu.Items.OfType<MenuItem>().FirstOrDefault();
-            Assert.NotNull(item);
-            Assert.Equal("Закрыть проект", item.Header);
+            var headers = menu.Items.OfType<MenuItem>().Select(item => item.Header?.ToString()).ToArray();
+            Assert.Contains("Закрыть проект", headers);
+            Assert.Contains("Настройки проекта…", headers);
+            Assert.Contains("Проект в папку…", headers);
 
             window.Close();
             return 0;

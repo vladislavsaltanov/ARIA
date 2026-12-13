@@ -33,8 +33,7 @@ public sealed class ProjectZipTests : IDisposable
         var project = new Project(ProjectId.New(), "Band", [new ProjectEntry(EntryId.New(), new TrackContent(track.Id))]);
         _bus.Submit(new ClientId("setup"), 1, new LoadShow([track], [project], project.Id));
         _bus.Submit(new ClientId("setup"), 2, new CreateScript("Утро", project.Id));
-        using var scripts = new ScriptPanelViewModel(_bus, () => [track]);
-        using var projects = new ProjectsViewModel(_bus, () => [track], scriptExporter: scripts.ExportProjectScripts);
+        using var projects = new ProjectsViewModel(_bus, () => [track]);
         projects.SelectedProject = projects.Projects.Single(p => p.Name == "Band");
         var zip = Path.Combine(_root, "band.aria.zip");
 
@@ -48,6 +47,7 @@ public sealed class ProjectZipTests : IDisposable
         using var reader = new StreamReader(jsonEntry.Open());
         var document = ProjectFormat.Import(reader.ReadToEnd());
         Assert.Equal("Band", document.Name);
+        Assert.Equal(4, document.Version);
         Assert.Equal("audio/one.wav", Assert.Single(document.Entries).File);
         Assert.Equal("Утро", Assert.Single(document.Scripts).Name);
     }
@@ -88,8 +88,7 @@ public sealed class ProjectZipTests : IDisposable
         var project = new Project(ProjectId.New(), "Band", [new ProjectEntry(EntryId.New(), new TrackContent(track.Id))]);
         _bus.Submit(new ClientId("setup"), 1, new LoadShow([track], [project], project.Id));
         _bus.Submit(new ClientId("setup"), 2, new CreateScript("Утро", project.Id));
-        using var scripts = new ScriptPanelViewModel(_bus, () => [track]);
-        using var projects = new ProjectsViewModel(_bus, () => [track], scriptExporter: scripts.ExportProjectScripts);
+        using var projects = new ProjectsViewModel(_bus, () => [track]);
         projects.SelectedProject = projects.Projects.Single(p => p.Name == "Band");
         var zip = Path.Combine(_root, "band.aria.zip");
         projects.ExportZipToFile(zip, projects.SelectedProject!);
@@ -98,12 +97,10 @@ public sealed class ProjectZipTests : IDisposable
         var relocated = new Track(TrackId.New(), Path.Combine(dest, "audio", "one.wav"), "one", TimeSpan.FromMinutes(1), new TrackDefaults());
         using var freshBus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
         freshBus.Submit(new ClientId("setup"), 1, new LoadShow([relocated], [], null));
-        using var freshScripts = new ScriptPanelViewModel(freshBus, () => [relocated]);
         using var freshProjects = new ProjectsViewModel(
             freshBus,
             () => [relocated],
-            audioImport: (_, _) => Task.FromResult(new Aria.App.ImportReport(0, 0, [])),
-            scriptExporter: freshScripts.ExportProjectScripts);
+            audioImport: (_, _) => Task.FromResult(new Aria.App.ImportReport(0, 0, [])));
 
         var report = await freshProjects.ImportZipFile(zip, dest);
 

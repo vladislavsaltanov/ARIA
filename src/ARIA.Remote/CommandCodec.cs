@@ -72,6 +72,7 @@ internal static class CommandCodec
                 "set_master_gain" => new SetMasterGain(DoubleOf(commandElement, "gain_db")),
                 "set_muted" => new SetMuted(BoolOf(commandElement, "muted")),
                 "set_global_audio" => ParseSetGlobalAudio(commandElement),
+                "set_project_settings" or "set_playlist_settings" => ParseSetProjectSettings(commandElement),
                 "set_track_audio" => ParseSetTrackAudio(commandElement),
                 "set_track_grid" => ParseSetTrackGrid(commandElement),
                 "set_entry_audio" => ParseSetEntryAudio(commandElement),
@@ -126,6 +127,32 @@ internal static class CommandCodec
         return new SetGlobalAudio(value);
     }
 
+    private static SetProjectSettings ParseSetProjectSettings(JsonElement element)
+    {
+        ProjectSettings? value = null;
+        if (element.TryGetProperty("settings", out var settings) && settings.ValueKind == JsonValueKind.Object)
+        {
+            value = ParseProjectSettings(settings);
+        }
+        return new SetProjectSettings(new ProjectId(ProjectGuidOf(element)), value);
+    }
+
+    private static ProjectSettings ParseProjectSettings(JsonElement element) =>
+        new(
+            DefaultEndAction: EndActionOrNull(element, "default_end_action"),
+            SmoothingEnabled: OptionalNullableBool(element, "smoothing_enabled"),
+            ManualCrossfade: MillisecondsOrNull(element, "manual_crossfade_ms"),
+            AutoCrossfade: MillisecondsOrNull(element, "auto_crossfade_ms"),
+            StartFade: MillisecondsOrNull(element, "start_fade_ms"),
+            StopFade: MillisecondsOrNull(element, "stop_fade_ms"),
+            SeekFade: MillisecondsOrNull(element, "seek_fade_ms"),
+            MarkerFade: MillisecondsOrNull(element, "marker_fade_ms"),
+            NormalizeEnabled: OptionalNullableBool(element, "normalize_enabled"),
+            NormalizeTargetLufs: OptionalNullableDouble(element, "normalize_target_lufs"),
+            Eq: EqOrNull(element),
+            GainOffsetDb: OptionalNullableDouble(element, "gain_offset_db"),
+            CountNotesInNumbering: OptionalBool(element, "count_notes_in_numbering", false));
+
     private static SetTrackGrid ParseSetTrackGrid(JsonElement element)
     {
         var track = new TrackId(GuidOf(element, "track"));
@@ -156,7 +183,7 @@ internal static class CommandCodec
             DoubleOf(element, "gain_db"),
             DoubleOf(element, "pan"),
             ParseAudioEq(element.GetProperty("eq")),
-            OptionalBool(element, "normalize_enabled", false),
+            OptionalNullableBool(element, "normalize_enabled"),
             OptionalNullableDouble(element, "measured_lufs"),
             OptionalNullableDouble(element, "normalize_target_lufs"));
         if (AudioValidation.ValidateTrack(value) is { } reason)
@@ -185,10 +212,20 @@ internal static class CommandCodec
         return new AudioEq(builder.ToImmutable());
     }
 
+    private static AudioEq? EqOrNull(JsonElement element) =>
+        element.TryGetProperty("eq", out var eq) && eq.ValueKind == JsonValueKind.Object
+            ? ParseAudioEq(eq)
+            : null;
+
     private static bool OptionalBool(JsonElement element, string name, bool fallback) =>
         element.TryGetProperty(name, out var flag) && flag.ValueKind is JsonValueKind.True or JsonValueKind.False
             ? flag.GetBoolean()
             : fallback;
+
+    private static bool? OptionalNullableBool(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var flag) && flag.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? flag.GetBoolean()
+            : null;
 
     private static double? OptionalNullableDouble(JsonElement element, string name) =>
         element.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.Number
@@ -342,4 +379,14 @@ internal static class CommandCodec
 
     private static long? TicksOf(JsonElement element, string name) =>
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetInt64() : null;
+
+    private static TimeSpan? MillisecondsOrNull(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number
+            ? TimeSpan.FromMilliseconds(value.GetInt32())
+            : null;
+
+    private static EndAction? EndActionOrNull(JsonElement element, string name) =>
+        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+            ? EndActionOf(element, name)
+            : null;
 }

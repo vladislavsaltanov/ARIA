@@ -79,8 +79,8 @@ public partial class ProjectCenter : UserControl
         {
             listed += $"\n…и ещё {report.MissingFiles.Length - MaxListedMissing}";
         }
-        var find = new Button { Content = "Найти файлы…" };
-        var dismiss = new Button { Content = "Понятно" };
+        var find = new Button { Content = "Найти файлы…", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
+        var dismiss = new Button { Content = "Понятно", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
         var dialog = new Window
         {
             Title = "Не хватает файлов",
@@ -164,8 +164,8 @@ public partial class ProjectCenter : UserControl
         {
             return false;
         }
-        var remove = new Button { Content = "Удалить" };
-        var cancel = new Button { Content = "Отмена" };
+        var remove = new Button { Content = "Удалить", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
+        var cancel = new Button { Content = "Отмена", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
         var dialog = new Window
         {
             Title = $"Закрыть проект «{project.Name}»?",
@@ -209,7 +209,7 @@ public partial class ProjectCenter : UserControl
         {
             return;
         }
-        var ok = new Button { Content = "OK", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };
+        var ok = new Button { Content = "OK", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
         var dialog = new Window
         {
             Title = title,
@@ -271,6 +271,10 @@ public partial class ProjectCenter : UserControl
                 viewModel.BeginNoteEdit(entry);
                 return;
             }
+            if (entry.IsRenaming)
+            {
+                return;
+            }
             if (entry.IsFaulted)
             {
                 _ = ShowFaultDialog(entry);
@@ -285,6 +289,13 @@ public partial class ProjectCenter : UserControl
         if (sender is not Grid grid
             || grid.DataContext is not ProjectsViewModel.EntryVm entry
             || DataContext is not ProjectsViewModel viewModel)
+        {
+            return;
+        }
+        if (entry.IsRenaming
+            && e.Source is Visual renameSource
+            && (renameSource is TextBox { Name: "RenameEditor" }
+                || renameSource.GetVisualAncestors().OfType<TextBox>().Any(box => box.Name == "RenameEditor")))
         {
             return;
         }
@@ -325,6 +336,16 @@ public partial class ProjectCenter : UserControl
         }
     }
 
+    private void OnRenameEntryClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem item
+            && item.DataContext is ProjectsViewModel.EntryVm entry
+            && DataContext is ProjectsViewModel viewModel)
+        {
+            viewModel.BeginEntryRename(entry);
+        }
+    }
+
     private void OnEntryListKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.F2)
@@ -341,18 +362,31 @@ public partial class ProjectCenter : UserControl
 
     private void OnPanelPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (DataContext is not ProjectsViewModel { IsEditingNote: true } viewModel)
+        if (DataContext is not ProjectsViewModel viewModel)
+        {
+            return;
+        }
+        var editingNote = viewModel.IsEditingNote;
+        var renamingEntry = viewModel.IsRenamingEntry;
+        if (!editingNote && !renamingEntry)
         {
             return;
         }
         var inEditor = e.Source is Visual source
-            && (source is TextBox { Name: "NoteEditor" }
-                || source.GetVisualAncestors().OfType<TextBox>().Any(box => box.Name == "NoteEditor"));
+            && (source is TextBox { Name: "NoteEditor" or "RenameEditor" }
+                || source.GetVisualAncestors().OfType<TextBox>().Any(box => box.Name is "NoteEditor" or "RenameEditor"));
         if (inEditor)
         {
             return;
         }
-        viewModel.CommitNoteEdit();
+        if (editingNote)
+        {
+            viewModel.CommitNoteEdit();
+        }
+        if (renamingEntry)
+        {
+            viewModel.CommitEntryRename();
+        }
     }
 
     private void OnNoteEditorAttached(object? sender, VisualTreeAttachmentEventArgs e)
@@ -393,6 +427,54 @@ public partial class ProjectCenter : UserControl
         if (DataContext is ProjectsViewModel viewModel)
         {
             viewModel.CommitNoteEdit();
+        }
+    }
+
+    private void OnRenameEditorAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (sender is not TextBox editor)
+        {
+            return;
+        }
+        Dispatcher.UIThread.Post(() =>
+        {
+            editor.Focus();
+            editor.CaretIndex = editor.Text?.Length ?? 0;
+            editor.SelectAll();
+        });
+    }
+
+    private void OnRenameEditorKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not ProjectsViewModel viewModel)
+        {
+            return;
+        }
+        if (e.Key == Key.Escape)
+        {
+            viewModel.CancelEntryRename();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Enter && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        {
+            if (sender is TextBox { DataContext: ProjectsViewModel.EntryVm entry } editor)
+            {
+                viewModel.CommitEntryRenameText(entry, editor.Text ?? string.Empty);
+            }
+            else
+            {
+                viewModel.CommitEntryRename();
+            }
+            e.Handled = true;
+        }
+    }
+
+    private void OnRenameEditorLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is ProjectsViewModel viewModel)
+        {
+            viewModel.CommitEntryRename();
         }
     }
 
@@ -452,11 +534,11 @@ public partial class ProjectCenter : UserControl
         };
         if (missing)
         {
-            var find = new Button { Content = "Найти…" };
-            var remove = new Button { Content = "Убрать из проекта" };
-            var ignore = new Button { Content = "Игнорировать" };
+            var find = new Button { Content = "Найти…", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            var remove = new Button { Content = "Убрать из проекта", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            var ignore = new Button { Content = "Игнорировать", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
             global::Aria.App.App.AttachToolTipDismiss(dialog);
-        find.Click += (_, _) => dialog.Close("find");
+            find.Click += (_, _) => dialog.Close("find");
             remove.Click += (_, _) => dialog.Close("remove");
             ignore.Click += (_, _) => dialog.Close("ignore");
             buttons.Children.Add(find);
@@ -465,7 +547,7 @@ public partial class ProjectCenter : UserControl
         }
         else
         {
-            var ok = new Button { Content = "OK" };
+            var ok = new Button { Content = "OK", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
             ok.Click += (_, _) => dialog.Close("ignore");
             buttons.Children.Add(ok);
         }
@@ -655,26 +737,35 @@ public partial class ProjectCenter : UserControl
         {
             return;
         }
-        if (viewModel.AudioImport is null && App.Host is { } host)
+        try
         {
-            viewModel.AudioImport = host.ImportTracksAsync;
-        }
-        var files = e.DataTransfer.TryGetFiles();
-        if (files is null)
-        {
-            return;
-        }
-        var paths = new List<string>();
-        foreach (var file in files)
-        {
-            if (file.TryGetLocalPath() is { } path)
+            if (viewModel.AudioImport is null && App.Host is { } host)
             {
-                paths.Add(path);
+                viewModel.AudioImport = host.ImportTracksAsync;
+            }
+            var files = e.DataTransfer.TryGetFiles();
+            if (files is null)
+            {
+                return;
+            }
+            var paths = new List<string>();
+            foreach (var file in files)
+            {
+                var path = file.TryGetLocalPath()
+                    ?? (file.Path.IsAbsoluteUri && file.Path.Scheme == "file" ? file.Path.LocalPath : null);
+                if (path is not null)
+                {
+                    paths.Add(path);
+                }
+            }
+            if (paths.Count > 0)
+            {
+                await viewModel.ImportAudioFilesAsync(paths);
             }
         }
-        if (paths.Count > 0)
+        catch (Exception ex)
         {
-            await viewModel.ImportAudioFilesAsync(paths);
+            viewModel.SetTransientStatus($"не удалось импортировать: {ex.Message}");
         }
         ResetDragState();
     }

@@ -51,7 +51,7 @@ public sealed record TrackAudioSettings(
     double GainDb,
     double Pan,
     AudioEq Eq,
-    bool NormalizeEnabled = false,
+    bool? NormalizeEnabled = null,
     double? MeasuredLufs = null,
     double? NormalizeTargetLufs = null)
 {
@@ -138,7 +138,7 @@ public static class AudioValidation
         return ValidateEq(value.Eq);
     }
 
-    private static string? ValidateEq(AudioEq eq)
+    internal static string? ValidateEq(AudioEq eq)
     {
         ArgumentNullException.ThrowIfNull(eq);
         foreach (var band in eq.Bands)

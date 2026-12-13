@@ -1,0 +1,257 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Aria.App.ViewModels"
+        xmlns:vms="using:Aria.App.ViewModels.Settings"
+        x:Class="Aria.App.Views.ProjectSettingsDialog"
+        x:DataType="vm:ProjectSettingsVm"
+        Title="Настройки проекта"
+        Width="560" Height="640" MinWidth="440" MinHeight="420"
+        Background="{StaticResource BrushBg}" Foreground="{StaticResource BrushFg}"
+        CanResize="True"
+        WindowStartupLocation="CenterOwner">
+  <Window.Styles>
+    <Style Selector="Border.section">
+      <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="16"/>
+      <Setter Property="Margin" Value="0,0,0,12"/>
+    </Style>
+    <Style Selector="TextBlock.sectionTitle">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+      <Setter Property="Margin" Value="0,0,0,12"/>
+    </Style>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.groupLabel">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="LetterSpacing" Value="1.2"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
+      <Setter Property="Margin" Value="0,0,0,10"/>
+    </Style>
+    <Style Selector="TextBlock.fieldLabel">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="TextBlock.value">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+    </Style>
+    <Style Selector="Button.action">
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="Padding" Value="12,0"/>
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.action /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+    </Style>
+    <Style Selector="Button.action:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.action:pressed">
+      <Setter Property="BorderBrush" Value="{StaticResource BrushFaint}"/>
+    </Style>
+    <Style Selector="Button.action:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.action:disabled">
+      <Setter Property="Opacity" Value="0.45"/>
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="MinHeight" Value="30"/>
+      <Setter Property="Padding" Value="10,0"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="ComboBoxItem">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="MinHeight" Value="30"/>
+    </Style>
+    <Style Selector="CheckBox">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="MinHeight" Value="26"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Slider">
+      <Setter Property="MinHeight" Value="24"/>
+    </Style>
+  </Window.Styles>
+  <Grid RowDefinitions="Auto,*,Auto" Margin="20">
+    <StackPanel Grid.Row="0" Margin="0,0,0,16">
+      <TextBlock Text="Настройки проекта" FontSize="20" FontWeight="SemiBold"/>
+      <TextBlock Text="{Binding ProjectName}" Classes="hint" Margin="0,4,0,0"/>
+      <TextBlock Text="Снятая галочка «своё» означает наследование глобального значения." Classes="hint" Margin="0,4,0,0"/>
+    </StackPanel>
+    <TabControl Grid.Row="1" x:Name="ProjectSettingsTabs">
+      <TabItem Header="Переход">
+        <ScrollViewer>
+          <StackPanel>
+            <Border Classes="section">
+              <StackPanel>
+                <TextBlock Text="Действие в конце" Classes="sectionTitle"/>
+                <CheckBox Content="своё значение" IsChecked="{Binding OwnDefaultEndAction}"/>
+                <Grid ColumnDefinitions="150,*" Margin="0,8,0,0" VerticalAlignment="Center">
+                  <TextBlock Text="действие" Classes="fieldLabel"/>
+                  <ComboBox x:Name="DefaultEndActionBox" Grid.Column="1" SelectedIndex="{Binding DefaultEndActionIndex, Mode=TwoWay}" IsEnabled="{Binding OwnDefaultEndAction}" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="Пауза"/>
+                    <ComboBoxItem Content="Стоп"/>
+                    <ComboBoxItem Content="Повтор"/>
+                    <ComboBoxItem Content="Далее"/>
+                  </ComboBox>
+                </Grid>
+              </StackPanel>
+            </Border>
+            <Border Classes="section">
+              <StackPanel>
+                <TextBlock Text="Переходы" Classes="sectionTitle"/>
+                <Grid ColumnDefinitions="150,*" VerticalAlignment="Center">
+                  <TextBlock Text="переходы" Classes="fieldLabel"/>
+                  <ComboBox Grid.Column="1" SelectedIndex="{Binding SmoothingEnabledChoiceIndex, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="Глобал"/>
+                    <ComboBoxItem Content="Включены"/>
+                    <ComboBoxItem Content="Выключены"/>
+                  </ComboBox>
+                </Grid>
+                <CheckBox Content="своё: кроссфейд вручную" IsChecked="{Binding OwnManualCrossfade}" Margin="0,12,0,0"/>
+                <Grid ColumnDefinitions="150,*,Auto" Margin="0,4,0,0" IsEnabled="{Binding OwnManualCrossfade}">
+                  <TextBlock Text="вручную, мс" Classes="fieldLabel"/>
+                  <Slider Grid.Column="1" Minimum="0" Maximum="5000" Value="{Binding ManualCrossfadeMs, Mode=TwoWay}" Margin="14,0"/>
+                  <TextBlock Grid.Column="2" Text="{Binding ManualCrossfadeMs, StringFormat={}{0:0} мс}" Classes="value" Width="64"/>
+                </Grid>
+                <CheckBox Content="своё: кроссфейд по очереди" IsChecked="{Binding OwnAutoCrossfade}" Margin="0,8,0,0"/>
+                <Grid ColumnDefinitions="150,*,Auto" Margin="0,4,0,0" IsEnabled="{Binding OwnAutoCrossfade}">
+                  <TextBlock Text="по очереди, мс" Classes="fieldLabel"/>
+                  <Slider Grid.Column="1" Minimum="0" Maximum="5000" Value="{Binding AutoCrossfadeMs, Mode=TwoWay}" Margin="14,0"/>
+                  <TextBlock Grid.Column="2" Text="{Binding AutoCrossfadeMs, StringFormat={}{0:0} мс}" Classes="value" Width="64"/>
+                </Grid>
+                <CheckBox Content="своё: скорость запуска" IsChecked="{Binding OwnStartFade}" Margin="0,8,0,0"/>
+                <Grid ColumnDefinitions="150,*,Auto" Margin="0,4,0,0" IsEnabled="{Binding OwnStartFade}">
+                  <TextBlock Text="запуск, мс" Classes="fieldLabel"/>
+                  <Slider Grid.Column="1" Minimum="0" Maximum="5000" Value="{Binding StartFadeMs, Mode=TwoWay}" Margin="14,0"/>
+                  <TextBlock Grid.Column="2" Text="{Binding StartFadeMs, StringFormat={}{0:0} мс}" Classes="value" Width="64"/>
+                </Grid>
+                <CheckBox Content="своё: скорость затухания" IsChecked="{Binding OwnStopFade}" Margin="0,8,0,0"/>
+                <Grid ColumnDefinitions="150,*,Auto" Margin="0,4,0,0" IsEnabled="{Binding OwnStopFade}">
+                  <TextBlock Text="затухание, мс" Classes="fieldLabel"/>
+                  <Slider Grid.Column="1" Minimum="0" Maximum="5000" Value="{Binding StopFadeMs, Mode=TwoWay}" Margin="14,0"/>
+                  <TextBlock Grid.Column="2" Text="{Binding StopFadeMs, StringFormat={}{0:0} мс}" Classes="value" Width="64"/>
+                </Grid>
+                <CheckBox Content="своё: кроссфейд перемотки" IsChecked="{Binding OwnSeekFade}" Margin="0,8,0,0"/>
+                <Grid ColumnDefinitions="150,*,Auto" Margin="0,4,0,0" IsEnabled="{Binding OwnSeekFade}">
+                  <TextBlock Text="перемотка, мс" Classes="fieldLabel"/>
+                  <Slider Grid.Column="1" Minimum="0" Maximum="5000" Value="{Binding SeekFadeMs, Mode=TwoWay}" Margin="14,0"/>
+                  <TextBlock Grid.Column="2" Text="{Binding SeekFadeMs, StringFormat={}{0:0} мс}" Classes="value" Width="64"/>
+                </Grid>
+                <CheckBox Content="своё: затухание на метке" IsChecked="{Binding OwnMarkerFade}" Margin="0,8,0,0"/>
+                <Grid ColumnDefinitions="150,*,Auto" Margin="0,4,0,0" IsEnabled="{Binding OwnMarkerFade}">
+                  <TextBlock Text="метка, мс" Classes="fieldLabel"/>
+                  <Slider Grid.Column="1" Minimum="0" Maximum="5000" Value="{Binding MarkerFadeMs, Mode=TwoWay}" Margin="14,0"/>
+                  <TextBlock Grid.Column="2" Text="{Binding MarkerFadeMs, StringFormat={}{0:0} мс}" Classes="value" Width="64"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem Header="Нормализация">
+        <ScrollViewer>
+          <StackPanel>
+            <Border Classes="section">
+              <StackPanel>
+                <TextBlock Text="Нормализация" Classes="sectionTitle"/>
+                <Grid ColumnDefinitions="150,*" VerticalAlignment="Center">
+                  <TextBlock Text="нормализация" Classes="fieldLabel"/>
+                  <ComboBox Grid.Column="1" SelectedIndex="{Binding NormalizeEnabledChoiceIndex, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="Глобал"/>
+                    <ComboBoxItem Content="Включена"/>
+                    <ComboBoxItem Content="Выключена"/>
+                  </ComboBox>
+                </Grid>
+                <CheckBox Content="своя цель LUFS" IsChecked="{Binding OwnNormalizeTargetLufs}" Margin="0,12,0,0"/>
+                <Grid ColumnDefinitions="150,*,Auto" Margin="0,4,0,0" IsEnabled="{Binding OwnNormalizeTargetLufs}">
+                  <TextBlock Text="цель" Classes="fieldLabel"/>
+                  <Slider Grid.Column="1" Minimum="-36" Maximum="-6" Value="{Binding NormalizeTargetLufs, Mode=TwoWay}" Margin="14,0"/>
+                  <TextBlock Grid.Column="2" Text="{Binding NormalizeTargetLufs, StringFormat={}{0:0.0} LUFS}" Classes="value" Width="64"/>
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem Header="Эквалайзер">
+        <ScrollViewer>
+          <StackPanel>
+            <Border Classes="section">
+              <StackPanel>
+                <TextBlock Text="Эквалайзер" Classes="sectionTitle"/>
+                <CheckBox Content="своя добавка EQ" IsChecked="{Binding OwnEq}"/>
+                <StackPanel IsEnabled="{Binding OwnEq}">
+                  <ItemsControl ItemsSource="{Binding EqBands}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vms:AudioSectionVm+EqBandVm">
+                        <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
+                          <TextBlock Text="{Binding Label}" Classes="fieldLabel"/>
+                          <Slider Grid.Column="1" Minimum="-15" Maximum="15" Value="{Binding GainDb, Mode=TwoWay}" VerticalAlignment="Center" Margin="14,0"/>
+                          <TextBlock Grid.Column="2" Text="{Binding GainDb, StringFormat={}{0:0.0} дБ}" Classes="value" Width="64"/>
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+      <TabItem Header="Проект">
+        <ScrollViewer>
+          <StackPanel>
+            <Border Classes="section">
+              <StackPanel>
+                <TextBlock Text="Проект" Classes="sectionTitle"/>
+                <CheckBox Content="своя добавка громкости" IsChecked="{Binding OwnGainOffsetDb}"/>
+                <Grid ColumnDefinitions="150,*,Auto" Margin="0,4,0,0" IsEnabled="{Binding OwnGainOffsetDb}">
+                  <TextBlock Text="добавка, дБ" Classes="fieldLabel"/>
+                  <Slider Grid.Column="1" Minimum="-60" Maximum="12" Value="{Binding GainOffsetDb, Mode=TwoWay}" Margin="14,0"/>
+                  <TextBlock Grid.Column="2" Text="{Binding GainOffsetDb, StringFormat={}{0:0.0} дБ}" Classes="value" Width="64"/>
+                </Grid>
+                <CheckBox x:Name="CountNotesCheck" Content="Заметки в общей нумерации" IsChecked="{Binding CountNotesInNumbering}" Margin="0,12,0,0"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button Content="Отмена" Classes="action" Click="OnCancelClick"/>
+      <Button x:Name="SaveProjectSettingsButton" Content="Сохранить" Classes="action" Click="OnSaveClick"/>
+    </StackPanel>
+  </Grid>
+</Window>

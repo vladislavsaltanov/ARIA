@@ -47,8 +47,8 @@ public partial class ScriptPanel : UserControl
         {
             return false;
         }
-        var remove = new Button { Content = "Удалить" };
-        var cancel = new Button { Content = "Отмена" };
+        var remove = new Button { Content = "Удалить", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
+        var cancel = new Button { Content = "Отмена", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
         var dialog = new Window
         {
             Title = $"Удалить сценарий «{script.Name}»?",
@@ -113,7 +113,7 @@ public partial class ScriptPanel : UserControl
                         HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
                         Content = new TextBlock { Text = message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
                     },
-                    new Button { Content = "OK", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right },
+                    new Button { Content = "OK", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center },
                 },
             },
         };

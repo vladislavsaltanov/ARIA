@@ -48,18 +48,43 @@
         <PathIcon Data="{StaticResource icon_list}" Width="15" Height="15" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
         <TextBlock Text="Проекты" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"/>
       </StackPanel>
-      <Button Grid.Column="1" Classes="railChip" Command="{Binding CreateProjectCommand}" ToolTip.Tip="Новый проект">
-        <PathIcon Data="{StaticResource icon_plus}" Width="13" Height="13"/>
-      </Button>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+        <Button x:Name="RailImportButton" Classes="railChip" ToolTip.Tip="Импорт проекта">
+          <Button.Flyout>
+            <MenuFlyout>
+              <MenuItem Header="Проект одним файлом (ZIP)…" Command="{Binding ImportZipCommand}"/>
+              <MenuItem Header="Файл проекта…" Command="{Binding ImportProjectCommand}"/>
+              <MenuItem Header="Папка проекта…" Command="{Binding ImportProjectFolderCommand}"/>
+            </MenuFlyout>
+          </Button.Flyout>
+          <PathIcon Data="{StaticResource icon_import}" Width="14" Height="14"/>
+        </Button>
+        <Button x:Name="RailExportButton" Classes="railChip" ToolTip.Tip="Экспорт проекта">
+          <Button.Flyout>
+            <MenuFlyout>
+              <MenuItem Header="Проект одним файлом (ZIP)…" Command="{Binding ExportZipCommand}"/>
+              <MenuItem Header="Файл проекта…" Command="{Binding ExportProjectCommand}"/>
+              <MenuItem Header="Проект в папку…" Command="{Binding ExportProjectToFolderCommand}"/>
+            </MenuFlyout>
+          </Button.Flyout>
+          <PathIcon Data="{StaticResource icon_export}" Width="14" Height="14"/>
+        </Button>
+        <Button Classes="railChip" Command="{Binding CreateProjectCommand}" ToolTip.Tip="Новый проект">
+          <PathIcon Data="{StaticResource icon_plus}" Width="13" Height="13"/>
+        </Button>
+      </StackPanel>
     </Grid>
     <ListBox Grid.Row="1" x:Name="ProjectNames" ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}"
              Background="Transparent" BorderThickness="0" Margin="16,0,16,4"
+             DragDrop.AllowDrop="True" DragDrop.Drop="OnRailDropped" DragDrop.DragOver="OnRailDragOver"
              ItemContainerTheme="{StaticResource PlainRowItem}">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:ProjectsViewModel+ProjectVm">
           <Border Height="36" CornerRadius="6" Padding="8,0,8,0" Background="Transparent">
             <Border.ContextMenu>
               <ContextMenu>
+                <MenuItem Header="Настройки проекта…" Click="OnProjectSettingsClick"/>
+                <MenuItem Header="Проект в папку…" Click="OnProjectFolderClick"/>
                 <MenuItem Header="Закрыть проект" Click="OnDeleteClick"/>
               </ContextMenu>
             </Border.ContextMenu>
