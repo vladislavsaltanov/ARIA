@@ -45,23 +45,23 @@ public sealed class RailImportExportHeadlessTests
 
             var importFlyout = Assert.IsType<MenuFlyout>(importButton!.Flyout);
             var importItems = importFlyout.Items.OfType<MenuItem>().ToArray();
-            Assert.Equal(["Файл проекта…", "ZIP с проектом…", "Папка проекта…"],
+            Assert.Equal(["Проект одним файлом (ZIP)…", "Файл проекта…", "Папка проекта…"],
                 importItems.Select(item => item.Header?.ToString()));
             importFlyout.ShowAt(importButton);
             window.UpdateLayout();
-            Assert.Same(vm.ImportProjectCommand, importItems[0].Command);
-            Assert.Same(vm.ImportZipCommand, importItems[1].Command);
+            Assert.Same(vm.ImportZipCommand, importItems[0].Command);
+            Assert.Same(vm.ImportProjectCommand, importItems[1].Command);
             Assert.Same(vm.ImportProjectFolderCommand, importItems[2].Command);
             importFlyout.Hide();
 
             var exportFlyout = Assert.IsType<MenuFlyout>(exportButton!.Flyout);
             var exportItems = exportFlyout.Items.OfType<MenuItem>().ToArray();
-            Assert.Equal(["Файл проекта…", "ZIP с проектом…", "Проект в папку…"],
+            Assert.Equal(["Проект одним файлом (ZIP)…", "Файл проекта…", "Проект в папку…"],
                 exportItems.Select(item => item.Header?.ToString()));
             exportFlyout.ShowAt(exportButton);
             window.UpdateLayout();
-            Assert.Same(vm.ExportProjectCommand, exportItems[0].Command);
-            Assert.Same(vm.ExportZipCommand, exportItems[1].Command);
+            Assert.Same(vm.ExportZipCommand, exportItems[0].Command);
+            Assert.Same(vm.ExportProjectCommand, exportItems[1].Command);
             Assert.Same(vm.ExportProjectToFolderCommand, exportItems[2].Command);
             exportFlyout.Hide();
 

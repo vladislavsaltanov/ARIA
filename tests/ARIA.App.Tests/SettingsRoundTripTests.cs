@@ -3,6 +3,7 @@ using Aria.App.ViewModels;
 using Aria.Core.Commands;
 using Aria.Core.Model;
 using Aria.Core.Runtime;
+using System.IO.Compression;
 
 public sealed class SettingsRoundTripTests
 {
@@ -162,6 +163,58 @@ public sealed class SettingsRoundTripTests
 
             var imported = Assert.Single(vm.Projects);
             AssertSettingsEqual(dialogExpected, imported.Settings);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task Settings_SurviveZipExportImport()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        try
+        {
+            var wav = TestWav.Write(Path.Combine(root, "src"), "song.wav");
+            var track = new Track(TrackId.New(), wav, "song", TimeSpan.FromMinutes(1), new TrackDefaults());
+            var settings = FullSettings();
+            var project = new Project(ProjectId.New(), "ZipSettings", [new ProjectEntry(EntryId.New(), new TrackContent(track.Id))], settings);
+            using var seedBus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            seedBus.Submit(new ClientId("setup"), 1, new LoadShow([track], [project], project.Id));
+            var zipPath = Path.Combine(root, "project.aria.zip");
+            using (var seedVm = new ProjectsViewModel(seedBus, () => [track]))
+            {
+                seedVm.ExportZipToFile(zipPath, seedVm.SelectedProject!);
+            }
+
+            using (var archive = ZipFile.OpenRead(zipPath))
+            {
+                var entry = Assert.Single(archive.Entries, e => e.FullName.EndsWith("project.json"));
+                using var reader = new StreamReader(entry.Open());
+                var zipJson = await reader.ReadToEndAsync();
+                Assert.Contains("\"countNotesInNumbering\": true", zipJson);
+                Assert.Contains("\"defaultEndAction\": \"pause\"", zipJson);
+            }
+
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            bus.Submit(new ClientId("setup"), 1, new LoadShow([], [], null));
+            var known = new List<Track>();
+            using var vm = new ProjectsViewModel(bus, () => [.. known], audioImport: (inputs, _) =>
+            {
+                foreach (var file in Directory.GetFiles(inputs[0]))
+                {
+                    var imported = new Track(TrackId.New(), file, Path.GetFileNameWithoutExtension(file), TimeSpan.FromMinutes(1), new TrackDefaults());
+                    known.Add(imported);
+                    bus.Submit(new ClientId("import"), 1, new MergeTracks([imported]));
+                }
+                return Task.FromResult(new Aria.App.ImportReport(known.Count, 0, []));
+            });
+
+            await vm.ImportZipFile(zipPath, Path.Combine(root, "extracted"));
+
+            var imported = Assert.Single(vm.Projects);
+            AssertSettingsEqual(settings, imported.Settings);
         }
         finally
         {

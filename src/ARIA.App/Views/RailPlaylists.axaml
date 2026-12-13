@@ -52,8 +52,8 @@
         <Button x:Name="RailImportButton" Classes="railChip" ToolTip.Tip="Импорт проекта">
           <Button.Flyout>
             <MenuFlyout>
+              <MenuItem Header="Проект одним файлом (ZIP)…" Command="{Binding ImportZipCommand}"/>
               <MenuItem Header="Файл проекта…" Command="{Binding ImportProjectCommand}"/>
-              <MenuItem Header="ZIP с проектом…" Command="{Binding ImportZipCommand}"/>
               <MenuItem Header="Папка проекта…" Command="{Binding ImportProjectFolderCommand}"/>
             </MenuFlyout>
           </Button.Flyout>
@@ -62,8 +62,8 @@
         <Button x:Name="RailExportButton" Classes="railChip" ToolTip.Tip="Экспорт проекта">
           <Button.Flyout>
             <MenuFlyout>
+              <MenuItem Header="Проект одним файлом (ZIP)…" Command="{Binding ExportZipCommand}"/>
               <MenuItem Header="Файл проекта…" Command="{Binding ExportProjectCommand}"/>
-              <MenuItem Header="ZIP с проектом…" Command="{Binding ExportZipCommand}"/>
               <MenuItem Header="Проект в папку…" Command="{Binding ExportProjectToFolderCommand}"/>
             </MenuFlyout>
           </Button.Flyout>
