@@ -72,6 +72,15 @@ data class ProjectOverrides(
 
 data class ProjectEntry(val id: String, val content: EntryContent)
 
+enum class NumberingMode {
+    All,
+    TracksOnly,
+    Off,
+}
+
+fun effectiveNumbering(projectNumbering: NumberingMode?, globalNumbering: NumberingMode?): NumberingMode =
+    projectNumbering ?: globalNumbering ?: NumberingMode.TracksOnly
+
 data class NormalizeSettings(val enabled: Boolean?, val targetLufs: Double?)
 
 data class GlobalNormalize(val enabled: Boolean?, val targetLufs: Double?)
@@ -81,6 +90,7 @@ data class Project(
     val name: String,
     val entries: List<ProjectEntry>,
     val settings: NormalizeSettings? = null,
+    val numbering: NumberingMode? = null,
 )
 
 data class ScriptLine(
@@ -104,7 +114,12 @@ data class ShowState(
     val defaultEndAction: String,
 )
 
-data class MixerState(val masterGainDb: Double, val muted: Boolean, val global: GlobalNormalize? = null)
+data class MixerState(
+    val masterGainDb: Double,
+    val muted: Boolean,
+    val global: GlobalNormalize? = null,
+    val globalNumbering: NumberingMode? = null,
+)
 
 sealed interface ControlFrame {
     data class Snapshot(
@@ -437,7 +452,22 @@ object ControlCodec {
         settings = obj.obj("settings")?.let {
             NormalizeSettings(enabled = it.bool("normalizeEnabled"), targetLufs = it.dbl("normalizeTargetLufs"))
         },
+        numbering = decodeProjectNumbering(obj.obj("settings")),
     )
+
+    private fun decodeProjectNumbering(settings: JsonObject?): NumberingMode? {
+        if (settings == null) return null
+        return decodeNumbering(settings.str("numbering"))
+            ?: if (settings.bool("countNotesInNumbering") == true) NumberingMode.All else null
+    }
+
+    private fun decodeNumbering(value: String?): NumberingMode? =
+        when (value) {
+            "All" -> NumberingMode.All
+            "TracksOnly" -> NumberingMode.TracksOnly
+            "Off" -> NumberingMode.Off
+            else -> null
+        }
 
     private fun decodeProjectEntry(obj: JsonObject): ProjectEntry =
         ProjectEntry(id = obj.str("id") ?: "", content = decodeEntryContent(obj.obj("content")))
@@ -536,6 +566,7 @@ object ControlCodec {
             global = it.obj("global")?.let { global ->
                 GlobalNormalize(enabled = global.bool("normalizeEnabled"), targetLufs = global.dbl("normalizeTargetLufs"))
             },
+            globalNumbering = it.obj("global")?.let { global -> decodeNumbering(global.str("numbering")) },
         )
     }
 

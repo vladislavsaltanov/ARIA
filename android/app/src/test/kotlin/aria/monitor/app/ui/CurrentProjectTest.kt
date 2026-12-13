@@ -2,6 +2,7 @@ package aria.monitor.app.ui
 
 import aria.monitor.core.DeckContent
 import aria.monitor.core.EntryContent
+import aria.monitor.core.NumberingMode
 import aria.monitor.core.Project
 import aria.monitor.core.ProjectEntry
 import aria.monitor.core.ProjectOverrides
@@ -104,6 +105,56 @@ class CurrentProjectTest {
         assertEquals("p2", openProjectIdAfterActivation(openProjectId = "p2", activatedProjectId = "p1"))
         assertEquals(null, openProjectIdAfterActivation(openProjectId = null, activatedProjectId = "p1"))
     }
+
+    @Test
+    fun entryNumbersAllNumbersEveryEntry() {
+        val entries = listOf(track("e1"), note("e2"), track("e3"), note("e4"))
+
+        assertEquals(listOf("01", "02", "03", "04"), entryNumbers(entries, NumberingMode.All))
+    }
+
+    @Test
+    fun entryNumbersTracksOnlyNumbersTracksAndBlanksNotes() {
+        val entries = listOf(track("e1"), note("e2"), track("e3"), note("e4"), track("e5"))
+
+        assertEquals(listOf("01", null, "02", null, "03"), entryNumbers(entries, NumberingMode.TracksOnly))
+    }
+
+    @Test
+    fun entryNumbersOffNumbersNothing() {
+        val entries = listOf(track("e1"), note("e2"), track("e3"))
+
+        assertEquals(listOf(null, null, null), entryNumbers(entries, NumberingMode.Off))
+    }
+
+    @Test
+    fun entryNumbersEmptyProjectIsEmpty() {
+        assertEquals(emptyList(), entryNumbers(emptyList(), NumberingMode.All))
+        assertEquals(emptyList(), entryNumbers(emptyList(), NumberingMode.TracksOnly))
+        assertEquals(emptyList(), entryNumbers(emptyList(), NumberingMode.Off))
+    }
+
+    @Test
+    fun entryNumbersGrowPastNinetyNine() {
+        val tracks = (1..105).map { track("t$it") }
+
+        val all = entryNumbers(tracks, NumberingMode.All)
+        assertEquals("01", all[0])
+        assertEquals("99", all[98])
+        assertEquals("100", all[99])
+        assertEquals("105", all[104])
+
+        val tracksOnly = entryNumbers(tracks + note("tail"), NumberingMode.TracksOnly)
+        assertEquals("100", tracksOnly[99])
+        assertEquals("105", tracksOnly[104])
+        assertNull(tracksOnly[105])
+    }
+
+    private fun track(id: String): ProjectEntry =
+        ProjectEntry(id = id, content = EntryContent.Track(trackId = "trk-$id", overrides = null))
+
+    private fun note(id: String): ProjectEntry =
+        ProjectEntry(id = id, content = EntryContent.Note(text = "note-$id"))
 
     private fun show(activeId: String?, projects: List<Project>): ShowState = ShowState(
         projects = projects,
