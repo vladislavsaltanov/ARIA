@@ -25,6 +25,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -280,6 +282,68 @@ class ControlViewModelTest {
         assertEquals(RemoteRole.Control, viewModel.state.value.control.role)
         assertEquals(RemoteRole.Control, viewModel.state.value.effectiveRole)
         assertEquals(otherPairing, rig.socket.pairing)
+    }
+
+    @Test
+    fun rePairingClearsTheEffectiveRoleWhenTheCollectorSkipsTheTransientIdle() = runTest {
+        val rig = ControlRig(this, role = RemoteRole.Control)
+        val mainDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
+        val mainScope = TestScope(mainDispatcher)
+        Dispatchers.setMain(mainDispatcher)
+        rig.online()
+        runCurrent()
+
+        val viewModel = ControlViewModel(rig.session, rig.store, backgroundScope)
+        val collector = mainScope.backgroundScope.launch { viewModel.state.collect {} }
+        mainScope.runCurrent()
+
+        assertEquals(ControlLink.Online, viewModel.state.value.control.link)
+        assertEquals(RemoteRole.Control, viewModel.state.value.effectiveRole)
+
+        val otherPairing = Pairing("192.168.1.30", 5000, "phone", "other")
+        rig.authenticator.gate = CompletableDeferred()
+        rig.session.start(otherPairing)
+        runCurrent()
+
+        assertEquals(ControlLink.Connecting, rig.session.state.value.link)
+        assertEquals(null, rig.session.state.value.role)
+
+        mainScope.runCurrent()
+
+        assertEquals(ControlLink.Connecting, viewModel.state.value.control.link)
+        assertEquals(null, viewModel.state.value.control.role)
+        assertEquals(null, viewModel.state.value.effectiveRole)
+
+        rig.authenticator.gate?.complete(Unit)
+        runCurrent()
+        mainScope.runCurrent()
+
+        assertEquals(RemoteRole.Control, viewModel.state.value.control.role)
+        assertEquals(RemoteRole.Control, viewModel.state.value.effectiveRole)
+        assertEquals(otherPairing, rig.socket.pairing)
+        collector.cancel()
+    }
+
+    @Test
+    fun restartingWithTheIdenticalPairingKeepsTheEffectiveRoleWhileAuthenticating() = runTest {
+        val rig = ControlRig(this, role = RemoteRole.Control)
+        val viewModel = rig.viewModel()
+        rig.online()
+        runCurrent()
+        assertEquals(RemoteRole.Control, viewModel.state.value.effectiveRole)
+
+        rig.authenticator.gate = CompletableDeferred()
+        rig.session.start(SHOW_PAIRING)
+        runCurrent()
+
+        assertEquals(ControlLink.Connecting, viewModel.state.value.control.link)
+        assertEquals(null, viewModel.state.value.control.role)
+        assertEquals(RemoteRole.Control, viewModel.state.value.effectiveRole)
+
+        rig.authenticator.gate?.complete(Unit)
+        runCurrent()
+
+        assertEquals(RemoteRole.Control, viewModel.state.value.effectiveRole)
     }
 
     @Test

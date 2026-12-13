@@ -33,6 +33,7 @@ data class ControlState(
     val lufsPeakLeft: Float? = null,
     val lufsPeakRight: Float? = null,
     val rejectedSignal: Long = 0,
+    val pairingEpoch: Long = 0,
 )
 
 class ControlSession(
@@ -67,6 +68,8 @@ class ControlSession(
 
     private var run: CoroutineScope? = null
     private var pairing: Pairing? = null
+    private var startedPairing: Pairing? = null
+    private var pairingEpoch = 0L
     private var socket: MonitorSocket? = null
     private var socketId = 0L
 
@@ -80,13 +83,14 @@ class ControlSession(
     fun start(pairing: Pairing?) {
         onControl {
             halt()
-            if (pairing == null) {
-                mutableState.update { it.copy(link = ControlLink.Idle, role = null) }
-                return@onControl
-            }
-            val previousPairing = this.pairing
+            val previousPairing = startedPairing
+            startedPairing = pairing
             if (previousPairing != null && previousPairing != pairing) {
-                mutableState.update { it.copy(link = ControlLink.Idle, role = null) }
+                pairingEpoch++
+            }
+            if (pairing == null) {
+                mutableState.update { it.copy(link = ControlLink.Idle, role = null, pairingEpoch = pairingEpoch) }
+                return@onControl
             }
             val runScope = CoroutineScope(control.coroutineContext + SupervisorJob(control.coroutineContext[Job]))
             run = runScope
@@ -125,7 +129,7 @@ class ControlSession(
         pairing = target
         reconnectDelayMs = LinkPolicy.RECONNECT_MIN_MS
         previewPushed = false
-        mutableState.update { it.copy(link = ControlLink.Connecting, role = null) }
+        mutableState.update { it.copy(link = ControlLink.Connecting, role = null, pairingEpoch = pairingEpoch) }
         authenticate(afterBackoff = false, ::connect)
     }
 
