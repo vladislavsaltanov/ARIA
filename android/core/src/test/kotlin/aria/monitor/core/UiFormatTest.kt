@@ -417,4 +417,76 @@ class UiFormatTest {
         assertEquals("120 BPM", frame.beat.bpm)
         assertEquals("--:--", frame.now.position)
     }
+
+    @Test
+    fun parseDurationMsRoundsFractionalSeconds() {
+        assertEquals(83_457L, parseDurationMs("00:01:23.4567890"))
+        assertEquals(500L, parseDurationMs("00:00:00.5000000"))
+        assertEquals(1_250L, parseDurationMs("00:00:01.2500000"))
+    }
+
+    @Test
+    fun parseDurationMsWholeSecondsAndHours() {
+        assertEquals(180_000L, parseDurationMs("00:03:00"))
+        assertEquals(3_723_000L, parseDurationMs("01:02:03"))
+        assertEquals(0L, parseDurationMs("00:00:00"))
+    }
+
+    @Test
+    fun parseDurationMsGarbageIsNull() {
+        assertNull(parseDurationMs("garbage"))
+        assertNull(parseDurationMs(""))
+        assertNull(parseDurationMs("12:34"))
+        assertNull(parseDurationMs("00:00:0x"))
+        assertNull(parseDurationMs(null))
+    }
+
+    @Test
+    fun formatClockMsFormatsHoursMinutesSeconds() {
+        assertEquals("1:02:03", formatClockMs(3_723_000L))
+        assertEquals("1:23", formatClockMs(83_000L))
+        assertEquals("1:00:00", formatClockMs(3_600_000L))
+        assertEquals("0:59", formatClockMs(59_999L))
+        assertEquals("0:00", formatClockMs(0L))
+        assertEquals("0:00", formatClockMs(-5_000L))
+        assertEquals("--:--", formatClockMs(null))
+    }
+
+    @Test
+    fun parseClockInputMsParsesVariants() {
+        assertEquals(754_000L, parseClockInputMs("12:34"))
+        assertEquals(3_723_000L, parseClockInputMs("1:02:03"))
+        assertEquals(90_000L, parseClockInputMs("90"))
+        assertEquals(754_000L, parseClockInputMs(" 12:34 "))
+    }
+
+    @Test
+    fun parseClockInputMsRejectsOutOfRange() {
+        assertNull(parseClockInputMs("12:75"))
+        assertNull(parseClockInputMs("1:60"))
+        assertNull(parseClockInputMs("12:34:60"))
+        assertNull(parseClockInputMs(""))
+        assertNull(parseClockInputMs("abc"))
+        assertNull(parseClockInputMs("1:2:3:4"))
+        assertNull(parseClockInputMs("-12:34"))
+    }
+
+    @Test
+    fun pctToGainDbMatchesWeb() {
+        assertEquals(0.0, pctToGainDb(100.0))
+        assertEquals(-12.0, pctToGainDb(50.0))
+        assertEquals(-24.1, pctToGainDb(25.0))
+        assertEquals(3.9, pctToGainDb(125.0))
+        assertEquals(-80.0, pctToGainDb(0.0))
+        assertEquals(12.0, pctToGainDb(200.0))
+    }
+
+    @Test
+    fun gainDbToPctMatchesWeb() {
+        assertEquals(100.0, gainDbToPct(0.0))
+        assertEquals(0.0, gainDbToPct(-80.0))
+        assertEquals(0.0, gainDbToPct(-100.0))
+        assertEquals(125.0, gainDbToPct(12.0))
+        assertEquals(70.7946, gainDbToPct(-6.0), absoluteTolerance = 0.001)
+    }
 }

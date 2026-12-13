@@ -3,7 +3,9 @@ package aria.monitor.core
 import java.math.BigDecimal
 import java.math.RoundingMode
 import kotlin.math.floor
+import kotlin.math.log10
 import kotlin.math.min
+import kotlin.math.pow
 
 private const val NO_TIME = "--:--"
 private const val NO_VALUE = "—"
@@ -14,6 +16,13 @@ private const val BPM_FRACTION_DIGITS = 2
 private const val DB_FRACTION_DIGITS = 1
 private const val UNCERTAINTY_FRACTION_DIGITS = 1
 private const val METER_DENOMINATOR = 4
+private const val MILLIS_PER_SECOND = 1000L
+private const val CLOCK_PARTS = 3
+private const val MINUTES_OR_SECONDS_MAX = 59L
+private const val GAIN_MIN_DB = -80.0
+private const val GAIN_MAX_DB = 12.0
+private const val GAIN_MAX_PCT = 125.0
+private const val DB_PER_40 = 40.0
 
 data class BeatDisplay(
     val barBeat: String,
@@ -88,3 +97,46 @@ private fun rounded(value: Double, fractionDigits: Int): BigDecimal =
     BigDecimal(value).setScale(fractionDigits, RoundingMode.HALF_UP)
 
 private fun String.withCommaDecimal(): String = replace('.', ',')
+
+fun parseDurationMs(text: String?): Long? {
+    val parts = text?.split(":") ?: return null
+    if (parts.size != CLOCK_PARTS) return null
+    val hours = parts[0].toLongOrNull() ?: return null
+    val minutes = parts[1].toLongOrNull() ?: return null
+    val seconds = parts[2].toDoubleOrNull() ?: return null
+    if (hours < 0 || minutes < 0 || !(seconds >= 0.0) || !seconds.isFinite()) return null
+    return floor((hours * 3600 + minutes * SECONDS_PER_MINUTE + seconds) * MILLIS_PER_SECOND + 0.5).toLong()
+}
+
+fun formatClockMs(ms: Long?): String {
+    if (ms == null) return NO_TIME
+    val totalSeconds = maxOf(ms, 0L) / MILLIS_PER_SECOND
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / SECONDS_PER_MINUTE
+    val seconds = totalSeconds % SECONDS_PER_MINUTE
+    val mm = minutes.toString().padStart(2, '0')
+    val ss = seconds.toString().padStart(2, '0')
+    return if (hours > 0) "$hours:$mm:$ss" else "$minutes:$ss"
+}
+
+fun parseClockInputMs(text: String?): Long? {
+    val parts = text?.trim()?.split(":") ?: return null
+    if (parts.size !in 1..CLOCK_PARTS) return null
+    val nums = parts.map { it.toLongOrNull() ?: return null }
+    if (nums.any { it < 0 }) return null
+    if (parts.size > 1 && (nums[parts.size - 1] > MINUTES_OR_SECONDS_MAX || nums[parts.size - 2] > MINUTES_OR_SECONDS_MAX)) return null
+    var total = 0L
+    for (num in nums) total = total * SECONDS_PER_MINUTE + num
+    return total * MILLIS_PER_SECOND
+}
+
+fun pctToGainDb(pct: Double): Double {
+    if (!(pct > 0.0)) return GAIN_MIN_DB
+    val db = (DB_PER_40 * log10(pct / 100.0)).coerceIn(GAIN_MIN_DB, GAIN_MAX_DB)
+    return floor(db * TEN + 0.5) / TEN
+}
+
+fun gainDbToPct(db: Double): Double {
+    if (!(db > GAIN_MIN_DB)) return 0.0
+    return (100.0 * 10.0.pow(db / DB_PER_40)).coerceIn(0.0, GAIN_MAX_PCT)
+}
