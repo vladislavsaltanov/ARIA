@@ -473,6 +473,30 @@ class ControlViewModelTest {
     }
 
     @Test
+    fun seekRatioAtPhysicalMapsRtlTapToLogicalRatio() {
+        val width = 1000f
+        val ratio = 0.61f
+        assertEquals(ratio, seekRatioAtPhysical(ratio * width, width, isRtl = false), 0.0001f)
+        assertEquals(ratio, seekRatioAtPhysical((1f - ratio) * width, width, isRtl = true), 0.0001f)
+        assertEquals(0f, seekRatioAtPhysical(width, width, isRtl = true), 0.0001f)
+        assertEquals(1f, seekRatioAtPhysical(0f, width, isRtl = true), 0.0001f)
+        assertEquals(0f, seekRatioAtPhysical(0f, width, isRtl = false), 0.0001f)
+        assertEquals(1f, seekRatioAtPhysical(width, width, isRtl = false), 0.0001f)
+        assertEquals(0f, seekRatioAtPhysical(500f, 0f, isRtl = true), 0.0001f)
+        assertEquals(0f, seekRatioAtPhysical(500f, 0f, isRtl = false), 0.0001f)
+    }
+
+    @Test
+    fun seekThumbPhysicalSpotTapsBackToSameLogicalRatio() {
+        val width = 1000f
+        val ratio = 0.61f
+        val ltrThumbX = ratio * width
+        val rtlThumbX = (1f - ratio) * width
+        assertEquals(ratio, seekRatioAtPhysical(ltrThumbX, width, isRtl = false), 0.0001f)
+        assertEquals(ratio, seekRatioAtPhysical(rtlThumbX, width, isRtl = true), 0.0001f)
+    }
+
+    @Test
     fun bpmGridForPrefersCurrentThenNextThenDigest() {
         val currentGrid = BeatGridDto(bpm = 120.0, beatsPerBar = 4, firstBeatMs = 100)
         val nextGrid = BeatGridDto(bpm = 110.0, beatsPerBar = 3, firstBeatMs = 200)

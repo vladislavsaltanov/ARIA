@@ -117,6 +117,9 @@ internal fun seekRatioAt(xPx: Float, widthPx: Float): Float {
     return (xPx / widthPx).coerceIn(RATIO_MIN, RATIO_MAX)
 }
 
+internal fun seekRatioAtPhysical(xPx: Float, widthPx: Float, isRtl: Boolean): Float =
+    seekRatioAt(if (isRtl) widthPx - xPx else xPx, widthPx)
+
 internal fun bpmGridFor(trackId: String, transport: TransportState?, digest: List<TrackDigestEntry>): BeatGridDto? {
     transport?.current?.takeIf { it.trackId == trackId }?.grid?.let { return it }
     transport?.next?.takeIf { it.trackId == trackId }?.grid?.let { return it }
@@ -372,8 +375,7 @@ private fun SeekBar(control: ControlState, current: DeckContent?, online: Boolea
                                         .changes.firstOrNull { it.changedToDown() } ?: continue
                                     down.consume()
                                     val widthPx = size.width.toFloat()
-                                    fun ratioAt(xPx: Float): Float =
-                                        seekRatioAt(if (isRtl) widthPx - xPx else xPx, widthPx)
+                                    fun ratioAt(xPx: Float): Float = seekRatioAtPhysical(xPx, widthPx, isRtl)
                                     var ratioNow = ratioAt(down.position.x)
                                     dragRatio = ratioNow
                                     var released = false
@@ -405,7 +407,6 @@ private fun SeekBar(control: ControlState, current: DeckContent?, online: Boolea
                     },
                 ),
         ) {
-            val displayRatio = if (isRtl) RATIO_MAX - ratio else ratio
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -416,7 +417,7 @@ private fun SeekBar(control: ControlState, current: DeckContent?, online: Boolea
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .fillMaxWidth(displayRatio)
+                    .fillMaxWidth(ratio)
                     .height(SeekTrackHeight)
                     .background(StageColors.Signal, SeekTrackShape),
             )
@@ -424,7 +425,7 @@ private fun SeekBar(control: ControlState, current: DeckContent?, online: Boolea
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
-                    .offset(x = thumbTravel * displayRatio)
+                    .offset(x = thumbTravel * ratio)
                     .size(SeekThumbSize)
                     .background(StageColors.Signal, CircleShape),
             )
