@@ -453,6 +453,49 @@ class ControlViewModelTest {
     }
 
     @Test
+    fun masterGainCommandsSkipsTheUnmuteWhenItWasAlreadySentThisDrag() {
+        assertEquals(
+            listOf(RemoteCommand.SetMasterGain(-12.0)),
+            masterGainCommands(muted = true, pct = 50.0, unmuteSent = true),
+        )
+        assertEquals(
+            listOf(RemoteCommand.SetMuted(false), RemoteCommand.SetMasterGain(-12.0)),
+            masterGainCommands(muted = true, pct = 50.0, unmuteSent = false),
+        )
+        assertEquals(
+            listOf(RemoteCommand.SetMasterGain(-12.0)),
+            masterGainCommands(muted = false, pct = 50.0, unmuteSent = true),
+        )
+    }
+
+    @Test
+    fun gainStepToSendSkipsRepeatedStepsWithinADrag() {
+        assertEquals(50.0, gainStepToSend(stepPct = 50.0, lastSentPct = null))
+        assertEquals(null, gainStepToSend(stepPct = 50.0, lastSentPct = 50.0))
+        assertEquals(51.0, gainStepToSend(stepPct = 51.0, lastSentPct = 50.0))
+        assertEquals(0.0, gainStepToSend(stepPct = 0.0, lastSentPct = null))
+        assertEquals(125.0, gainStepToSend(stepPct = 125.0, lastSentPct = 124.0))
+    }
+
+    @Test
+    fun retainedDisplayPctHoldsTheReleasedValueUntilTheHostCatchesUp() {
+        assertEquals(100.0, retainedDisplayPct(externalPct = 100.0, retainedPct = null))
+        assertEquals(50.0, retainedDisplayPct(externalPct = 50.0, retainedPct = 50.0))
+        assertEquals(50.118, retainedDisplayPct(externalPct = 50.118, retainedPct = 50.0), 0.001)
+        assertEquals(50.0, retainedDisplayPct(externalPct = 60.0, retainedPct = 50.0))
+        assertEquals(50.0, retainedDisplayPct(externalPct = 40.0, retainedPct = 50.0))
+    }
+
+    @Test
+    fun shouldClearRetainedWhenTheHostCatchesUpOrMovesElsewhere() {
+        assertTrue(shouldClearRetained(externalPct = 50.118, retainedPct = 50.0, retainedOriginPct = 40.0))
+        assertFalse(shouldClearRetained(externalPct = 40.0, retainedPct = 50.0, retainedOriginPct = 40.0))
+        assertTrue(shouldClearRetained(externalPct = 70.0, retainedPct = 50.0, retainedOriginPct = 40.0))
+        assertFalse(shouldClearRetained(externalPct = 70.0, retainedPct = null, retainedOriginPct = null))
+        assertFalse(shouldClearRetained(externalPct = 70.0, retainedPct = 50.0, retainedOriginPct = null))
+    }
+
+    @Test
     fun previewComesFromTheStoreAndFollowsSavePreview() = runTest {
         val rig = ControlRig(this)
         rig.store.previewSettings = PreviewSettings(muted = true, gainPct = 50.0)

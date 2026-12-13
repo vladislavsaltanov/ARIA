@@ -26,6 +26,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.min
 
@@ -46,6 +48,7 @@ private const val GAIN_PCT_MIN_DB = 0.0
 private const val GAIN_PCT_MAX_DB = 125.0
 private const val GAIN_PCT_DEFAULT = 100.0
 private const val GAIN_PCT_STEPS = 124
+private const val GAIN_PCT_CATCH_UP_TOLERANCE = 0.5
 private const val LUFS_FLOOR_DB = -60.0
 private const val LUFS_SPAN_DB = 60.0
 private const val LUFS_HOT_DB = -18.0
@@ -63,9 +66,26 @@ internal fun lufsDisplay(value: Double?): Pair<String, Float> {
     return formatDb(clamped) to fraction
 }
 
-internal fun masterGainCommands(muted: Boolean, pct: Double): List<RemoteCommand> {
+internal fun masterGainCommands(muted: Boolean, pct: Double, unmuteSent: Boolean = false): List<RemoteCommand> {
     val gain = RemoteCommand.SetMasterGain(pctToGainDb(pct))
-    return if (muted) listOf(RemoteCommand.SetMuted(false), gain) else listOf(gain)
+    return if (muted && !unmuteSent) listOf(RemoteCommand.SetMuted(false), gain) else listOf(gain)
+}
+
+private fun pctsClose(a: Double, b: Double): Boolean = abs(a - b) <= GAIN_PCT_CATCH_UP_TOLERANCE
+
+internal fun gainStepToSend(stepPct: Double, lastSentPct: Double?): Double? =
+    if (lastSentPct != null && pctsClose(stepPct, lastSentPct)) null else stepPct
+
+internal fun retainedDisplayPct(externalPct: Double, retainedPct: Double?): Double {
+    val held = retainedPct ?: return externalPct
+    return if (pctsClose(externalPct, held)) externalPct else held
+}
+
+internal fun shouldClearRetained(externalPct: Double, retainedPct: Double?, retainedOriginPct: Double?): Boolean {
+    val held = retainedPct ?: return false
+    if (pctsClose(externalPct, held)) return true
+    val origin = retainedOriginPct ?: return false
+    return !pctsClose(externalPct, origin)
 }
 
 @Composable
@@ -89,7 +109,13 @@ internal fun ControlSound(
                 muted = mixer?.muted ?: false,
                 enabled = masterEnabled,
                 descriptionRes = R.string.master_description,
-                onGain = { pct -> masterGainCommands(mixer?.muted ?: false, pct).forEach { send(it) } },
+                onStep = { pct, firstStep ->
+                    masterGainCommands(
+                        muted = mixer?.muted ?: false,
+                        pct = pct,
+                        unmuteSent = !firstStep,
+                    ).forEach { send(it) }
+                },
                 onMuteToggle = { mixer?.let { send(RemoteCommand.SetMuted(!it.muted)) } },
             )
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -128,7 +154,7 @@ internal fun ControlSound(
                 muted = preview.muted,
                 enabled = true,
                 descriptionRes = R.string.preview_description,
-                onGain = { pct -> savePreview(PreviewSettings(muted = preview.muted, gainPct = pct)) },
+                onStep = { pct, firstStep -> savePreview(PreviewSettings(muted = preview.muted, gainPct = pct)) },
                 onMuteToggle = { savePreview(PreviewSettings(muted = !preview.muted, gainPct = preview.gainPct)) },
             )
         }
@@ -156,12 +182,21 @@ private fun GainRow(
     muted: Boolean,
     enabled: Boolean,
     descriptionRes: Int,
-    onGain: (Double) -> Unit,
+    onStep: (Double, Boolean) -> Unit,
     onMuteToggle: () -> Unit,
 ) {
     var dragPct by remember { mutableStateOf<Float?>(null) }
+    var sentPct by remember { mutableStateOf<Double?>(null) }
+    var retainedPct by remember { mutableStateOf<Double?>(null) }
+    var retainedOriginPct by remember { mutableStateOf<Double?>(null) }
+    LaunchedEffect(valuePct) {
+        if (shouldClearRetained(valuePct, retainedPct, retainedOriginPct)) {
+            retainedPct = null
+            retainedOriginPct = null
+        }
+    }
     val settled = valuePct.coerceIn(GAIN_PCT_MIN_DB, GAIN_PCT_MAX_DB)
-    val sliderValue = (dragPct?.toDouble() ?: settled).toFloat()
+    val sliderValue = (dragPct?.toDouble() ?: retainedDisplayPct(settled, retainedPct)).toFloat()
     val shownPct = floor(sliderValue.toDouble() + 0.5).toInt()
     val pctText = stringResource(R.string.sound_gain_percent, shownPct)
     val description = stringResource(descriptionRes)
@@ -186,13 +221,25 @@ private fun GainRow(
         ) {
             Slider(
                 value = sliderValue,
-                onValueChange = { dragPct = it.coerceIn(GAIN_PCT_MIN, GAIN_PCT_MAX) },
-                onValueChangeFinished = {
-                    val finished = dragPct
-                    dragPct = null
-                    if (finished != null) {
-                        onGain(floor(finished.toDouble() + 0.5).coerceIn(GAIN_PCT_MIN_DB, GAIN_PCT_MAX_DB))
+                onValueChange = { raw ->
+                    val clampedRaw = raw.coerceIn(GAIN_PCT_MIN, GAIN_PCT_MAX)
+                    dragPct = clampedRaw
+                    val step = floor(clampedRaw.toDouble() + 0.5).coerceIn(GAIN_PCT_MIN_DB, GAIN_PCT_MAX_DB)
+                    val toSend = gainStepToSend(step, sentPct)
+                    if (toSend != null) {
+                        val firstStep = sentPct == null
+                        sentPct = toSend
+                        onStep(toSend, firstStep)
                     }
+                },
+                onValueChangeFinished = {
+                    dragPct = null
+                    val sent = sentPct
+                    if (sent != null) {
+                        retainedPct = sent
+                        retainedOriginPct = settled
+                    }
+                    sentPct = null
                 },
                 enabled = enabled,
                 valueRange = GAIN_PCT_MIN..GAIN_PCT_MAX,
