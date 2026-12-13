@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -50,13 +49,14 @@ private enum class ControlTab(val titleRes: Int) {
     Projects(R.string.subtab_projects),
     Script(R.string.subtab_script),
     Sound(R.string.subtab_sound),
+    Monitoring(R.string.tab_monitoring),
 }
 
 private val ControlButtonShape = RoundedCornerShape(6.dp)
 private const val MAX_CONTENT_WIDTH_DP = 520
 
 @Composable
-fun ControlScreen(viewModel: ControlViewModel) {
+fun ControlScreen(viewModel: ControlViewModel, monitorContent: @Composable () -> Unit) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
     val control = ui.control
     val haptic = LocalHapticFeedback.current
@@ -80,7 +80,7 @@ fun ControlScreen(viewModel: ControlViewModel) {
     }
     val online = control.link == ControlLink.Online
     val panicEnabled = online && control.transport?.status != "Panicked"
-    Box(Modifier.fillMaxSize().background(StageColors.Background).safeDrawingPadding()) {
+    Box(Modifier.fillMaxSize().background(StageColors.Background)) {
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -128,6 +128,7 @@ fun ControlScreen(viewModel: ControlViewModel) {
                     ) {
                         ControlSound(control, ui.preview, send, viewModel::savePreview)
                     }
+                    ControlTab.Monitoring -> monitorContent()
                 }
             }
             Button(

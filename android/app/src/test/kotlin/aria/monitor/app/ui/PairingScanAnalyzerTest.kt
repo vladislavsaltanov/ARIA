@@ -1,6 +1,7 @@
 package aria.monitor.app.ui
 
 import aria.monitor.core.Pairing
+import aria.monitor.core.PairingKind
 import android.graphics.Rect
 import android.media.Image
 import androidx.camera.core.ExperimentalGetImage
@@ -12,6 +13,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 private const val LINK = "http://192.168.1.10:5000/monitor?id=abc&key=xyz"
+private const val CONTROL_LINK = "http://192.168.1.10:5000/?id=abc&key=xyz"
 private val LINK_PAIRING = Pairing("192.168.1.10", 5000, "abc", "xyz")
 
 private class FakeFrame : ImageProxy {
@@ -53,8 +55,8 @@ private class Outcome {
     var foreign = 0
 }
 
-private fun analyzerOver(detector: FrameDetector, outcome: Outcome) =
-    PairingScanAnalyzer(detector, { outcome.pairings += it }, { outcome.foreign++ })
+private fun analyzerOver(detector: FrameDetector, outcome: Outcome, kind: PairingKind = PairingKind.Monitor) =
+    PairingScanAnalyzer(detector, { outcome.pairings += it }, { outcome.foreign++ }, kind)
 
 class PairingScanAnalyzerTest {
     @Test
@@ -137,6 +139,54 @@ class PairingScanAnalyzerTest {
     }
 
     @Test
+    fun controlQrIsForeignInMonitorMode() {
+        val outcome = Outcome()
+        val frame = FakeFrame()
+
+        analyzerOver(ScriptedDetector { _, done -> done(listOf(CONTROL_LINK)) }, outcome, PairingKind.Monitor).analyze(frame)
+
+        assertTrue(outcome.pairings.isEmpty())
+        assertEquals(1, outcome.foreign)
+        assertEquals(1, frame.closes)
+    }
+
+    @Test
+    fun monitorQrIsForeignInControlMode() {
+        val outcome = Outcome()
+        val frame = FakeFrame()
+
+        analyzerOver(ScriptedDetector { _, done -> done(listOf(LINK)) }, outcome, PairingKind.Control).analyze(frame)
+
+        assertTrue(outcome.pairings.isEmpty())
+        assertEquals(1, outcome.foreign)
+        assertEquals(1, frame.closes)
+    }
+
+    @Test
+    fun controlQrPairsInControlMode() {
+        val outcome = Outcome()
+
+        analyzerOver(ScriptedDetector { _, done -> done(listOf(CONTROL_LINK)) }, outcome, PairingKind.Control).analyze(FakeFrame())
+
+        assertEquals(listOf(LINK_PAIRING), outcome.pairings)
+        assertEquals(0, outcome.foreign)
+    }
+
+    @Test
+    fun correctKindWinsOverWrongKindInTheSameFrame() {
+        val outcome = Outcome()
+
+        analyzerOver(
+            ScriptedDetector { _, done -> done(listOf(CONTROL_LINK, LINK)) },
+            outcome,
+            PairingKind.Monitor,
+        ).analyze(FakeFrame())
+
+        assertEquals(listOf(LINK_PAIRING), outcome.pairings)
+        assertEquals(0, outcome.foreign)
+    }
+
+    @Test
     fun aForeignResultArrivingAfterTheWinnerIsNotReported() {
         val outcome = Outcome()
         val pending = mutableListOf<(List<String>?) -> Unit>()
@@ -205,7 +255,7 @@ class PairingScanAnalyzerTest {
     @Test
     fun aFailingPairingCallbackStillClosesTheFrame() {
         val frame = FakeFrame()
-        val analyzer = PairingScanAnalyzer(ScriptedDetector { _, done -> done(listOf(LINK)) }, { throw IllegalStateException("ui") }, {})
+        val analyzer = PairingScanAnalyzer(ScriptedDetector { _, done -> done(listOf(LINK)) }, { throw IllegalStateException("ui") }, {}, PairingKind.Monitor)
 
         runCatching { analyzer.analyze(frame) }
 

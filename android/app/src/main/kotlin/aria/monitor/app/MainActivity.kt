@@ -11,7 +11,6 @@ import aria.monitor.app.ui.MonitorTheme
 import aria.monitor.app.ui.MonitorViewModel
 import aria.monitor.app.ui.OnboardingScreen
 import aria.monitor.app.ui.PairingScreen
-import aria.monitor.app.ui.StageButton
 import aria.monitor.app.ui.StageColors
 import aria.monitor.app.ui.StoppedDialog
 import aria.monitor.core.RemoteRole
@@ -24,23 +23,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -105,13 +95,9 @@ private fun AppRoot(flow: AppFlowViewModel, monitor: MonitorViewModel, control: 
     val keepScreenOn by monitor.keepScreenOn.collectAsStateWithLifecycle()
     val controlUi by control.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var controlTabSelected by rememberSaveable { mutableStateOf(false) }
-    val showControlTab = controlUi.effectiveRole == RemoteRole.Control
+    val showControl = controlUi.effectiveRole == RemoteRole.Control
     LaunchedEffect(pairingNotSaved) {
         if (pairingNotSaved) Toast.makeText(context, R.string.pairing_not_saved, Toast.LENGTH_LONG).show()
-    }
-    LaunchedEffect(showControlTab) {
-        if (!showControlTab) controlTabSelected = false
     }
     when (val current = destination) {
         Destination.Loading -> Box(Modifier.fillMaxSize().background(StageColors.Background))
@@ -123,33 +109,15 @@ private fun AppRoot(flow: AppFlowViewModel, monitor: MonitorViewModel, control: 
         )
         Destination.Monitor -> {
             KeepScreenOn(keepScreenOn)
-            Column(modifier = Modifier.fillMaxSize().background(StageColors.Background)) {
-                if (showControlTab) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        StageButton(
-                            text = stringResource(R.string.tab_monitoring),
-                            primary = !controlTabSelected,
-                            onClick = { controlTabSelected = false },
-                            modifier = Modifier.weight(1f),
-                        )
-                        StageButton(
-                            text = stringResource(R.string.tab_control),
-                            primary = controlTabSelected,
-                            onClick = { controlTabSelected = true },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-                Box(modifier = Modifier.weight(1f)) {
-                    if (showControlTab && controlTabSelected) {
-                        ControlScreen(control)
-                    } else {
+            Box(Modifier.fillMaxSize().background(StageColors.Background).safeDrawingPadding()) {
+                if (showControl) {
+                    ControlScreen(control, monitorContent = {
                         MonitorScreen(monitor)
                         if (monitorStopped) StoppedDialog(onReconnect = flow::reconnect)
-                    }
+                    })
+                } else {
+                    MonitorScreen(monitor)
+                    if (monitorStopped) StoppedDialog(onReconnect = flow::reconnect)
                 }
             }
         }

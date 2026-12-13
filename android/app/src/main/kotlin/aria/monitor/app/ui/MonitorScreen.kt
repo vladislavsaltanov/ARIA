@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
@@ -105,7 +104,7 @@ fun MonitorScreen(viewModel: MonitorViewModel) {
 fun MonitorContent(ui: MonitorUi, shown: State<ShownFrame>, keepScreenOn: Boolean, controls: MonitorControls) {
     var pairingDismissed by rememberSaveable(ui.needsPairing) { mutableStateOf(false) }
     var kickedDismissed by rememberSaveable(ui.kicked) { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(StageColors.Background).safeDrawingPadding()) {
+    Box(Modifier.fillMaxSize().background(StageColors.Background)) {
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)

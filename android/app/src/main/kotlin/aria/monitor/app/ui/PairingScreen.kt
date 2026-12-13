@@ -4,6 +4,8 @@ import aria.monitor.R
 import aria.monitor.app.cameraGranted
 import aria.monitor.app.openAppSettings
 import aria.monitor.core.Pairing
+import aria.monitor.core.PairingKind
+import aria.monitor.core.pairingKindOf
 import android.Manifest
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -55,6 +58,7 @@ fun PairingScreen(canCancel: Boolean, onPaired: (Pairing) -> Unit, onBack: () ->
     val context = LocalContext.current
     var cameraAllowed by remember { mutableStateOf(context.cameraGranted()) }
     var cameraAsked by rememberSaveable { mutableStateOf(false) }
+    var mode by rememberSaveable { mutableStateOf(PairingKind.Monitor) }
     var foreignSeen by remember { mutableStateOf(false) }
     val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         cameraAllowed = it
@@ -84,11 +88,35 @@ fun PairingScreen(canCancel: Boolean, onPaired: (Pairing) -> Unit, onBack: () ->
                 style = StageText.Title,
                 modifier = Modifier.semantics { heading() },
             )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                StageButton(
+                    text = stringResource(R.string.tab_monitoring),
+                    primary = mode == PairingKind.Monitor,
+                    onClick = {
+                        mode = PairingKind.Monitor
+                        foreignSeen = false
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+                StageButton(
+                    text = stringResource(R.string.tab_control),
+                    primary = mode == PairingKind.Control,
+                    onClick = {
+                        mode = PairingKind.Control
+                        foreignSeen = false
+                    },
+                    modifier = Modifier.weight(1f),
+                )
+            }
             if (cameraAllowed) {
                 Text(stringResource(R.string.scan_hint), style = StageText.Hint)
                 QrScanner(
                     onPairing = onPaired,
                     onForeign = { foreignSeen = true },
+                    acceptedKind = mode,
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
@@ -116,6 +144,8 @@ fun PairingScreen(canCancel: Boolean, onPaired: (Pairing) -> Unit, onBack: () ->
         }
     }
 }
+
+fun scanAccepted(mode: PairingKind, raw: String?): Boolean = pairingKindOf(raw) == mode
 
 @Composable
 private fun ManualEntry(onPaired: (Pairing) -> Unit) {
