@@ -178,4 +178,19 @@
     <string name="overrides_reset">Сброс</string>
     <string name="add_entry_button">+ добавить</string>
     <string name="add_entry_no_tracks">нет треков</string>
+    <string name="script_create_toggle">+ сценарий</string>
+    <string name="script_name_label">имя сценария</string>
+    <string name="script_unnamed">сценарий</string>
+    <string name="script_add_line">+ строка</string>
+    <string name="script_rename_description">Переименовать сценарий</string>
+    <string name="script_delete_description">Удалить сценарий</string>
+    <string name="script_delete_question">Удалить «%1$s»?</string>
+    <string name="script_time_label">м:сс</string>
+    <string name="script_text_label">текст строки</string>
+    <string name="script_no_track">— без трека —</string>
+    <string name="script_mention_dangling">повисшее</string>
+    <string name="script_mention_choose">Выбрать трек</string>
+    <string name="script_line_edit_description">Редактировать строку</string>
+    <string name="script_line_delete_description">Удалить строку</string>
+    <string name="script_follow_state">Текущая строка</string>
 </resources>

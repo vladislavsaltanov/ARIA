@@ -121,7 +121,7 @@ fun ControlScreen(viewModel: ControlViewModel) {
                     ) {
                         ControlProjects(control, send)
                     }
-                    ControlTab.Script -> StubTab(R.string.subtab_script)
+                    ControlTab.Script -> ControlScript(control, send)
                     ControlTab.Sound -> Column(
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -214,12 +214,5 @@ private fun SubtabRow(selected: ControlTab, onSelect: (ControlTab) -> Unit) {
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun StubTab(titleRes: Int) {
-    Column(modifier = Modifier.fillMaxSize().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(stringResource(titleRes), style = StageText.Title)
     }
 }
