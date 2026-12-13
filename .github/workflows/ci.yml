@@ -92,10 +92,19 @@ jobs:
         run: |
           fail=0
           for p in src/*/*.csproj tests/*/*.csproj; do
-            out=$(dotnet list "$p" package \
-              --vulnerable --include-transitive 2>&1) || fail=1
+            out=""
+            # nuget.org intermittently returns 500/timeouts on restore;
+            # retry transient restore failures, a real vulnerability report still fails.
+            for attempt in 1 2 3; do
+              out=$(dotnet list "$p" package \
+                --vulnerable --include-transitive 2>&1) && break
+              echo "attempt $attempt failed for $p (transient restore error?), retrying"
+              sleep 15
+            done
             echo "$out"
             echo "$out" | grep -qi "following vulnerable" && fail=1
+            # still failing after retries without a vulnerability report = infra failure, fail loudly
+            echo "$out" | grep -q "has no vulnerable packages" || fail=1
           done
           exit "$fail"
   native-linux-windows:
