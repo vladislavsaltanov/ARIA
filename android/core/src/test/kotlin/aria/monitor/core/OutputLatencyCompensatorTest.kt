@@ -32,25 +32,46 @@ class OutputLatencyCompensatorTest {
 
     @Test
     fun sawtoothBurst40MidPhaseSeedConvergesAfterLockInWithinSnapSafeError() {
-        assertSawtoothStaysSnapSafe(trueMs = 40.0, burstMs = 40.0, phaseOffsetMs = 30.0)
+        assertSawtoothStaysSnapSafe(trueMs = 40.0, burstMs = 40.0, phaseOffsetMs = 30.0, horizonSteps = 400)
     }
 
-    private fun assertSawtoothStaysSnapSafe(trueMs: Double, burstMs: Double, phaseOffsetMs: Double) {
+    private fun assertSawtoothStaysSnapSafe(trueMs: Double, burstMs: Double, phaseOffsetMs: Double, horizonSteps: Int = 240) {
         val compensator = OutputLatencyCompensator()
         var applied = compensator.sample(sawtoothRaw(trueMs, burstMs, phaseOffsetMs, 0), 0.0)
         var previous = applied
         var errorMs = 0.0
-        repeat(240) { index ->
+        repeat(horizonSteps) { index ->
             val step = index + 1
             applied = compensator.sample(sawtoothRaw(trueMs, burstMs, phaseOffsetMs, step), step * DT_MS)
-            if (step * DT_MS > 2_000.0) {
-                errorMs = rendererErrorAfterStep(errorMs, applied - previous, DT_MS)
-                assertTrue(abs(errorMs) <= 5.0, "renderer error $errorMs at step $step")
-                assertTrue(abs(applied - previous) <= 0.4 * DT_MS / 1000.0 + 1e-9, "steady step ${applied - previous} at $step")
-            }
+            errorMs = rendererErrorAfterStep(errorMs, applied - previous, DT_MS)
+            assertTrue(abs(errorMs) <= 5.0, "renderer error $errorMs at step $step")
+            assertTrue(abs(applied - previous) <= 5.0 + 1e-9, "applied step ${applied - previous} at $step exceeds adoption bound")
             previous = applied
         }
         assertTrue(abs(applied - trueMs) <= 2.0, "applied $applied did not converge to true $trueMs")
+    }
+
+    @Test
+    fun leadingZeroSamplesWaitForFirstPositiveSeed() {
+        val compensator = OutputLatencyCompensator()
+        assertEquals(0.0, compensator.sample(0.0, 0.0))
+        assertEquals(0.0, compensator.sample(0.0, DT_MS))
+        assertEquals(0.0, compensator.sample(0.0, 2 * DT_MS))
+
+        var applied = compensator.sample(50.0, 3 * DT_MS)
+        assertEquals(50.0, applied)
+        var previous = applied
+        var errorMs = 0.0
+        repeat(400) { index ->
+            val step = index + 1
+            val raw = sawtoothRaw(trueMs = 40.0, burstMs = 40.0, phaseOffsetMs = 10.0, index = step)
+            applied = compensator.sample(raw, (3 + step) * DT_MS)
+            errorMs = rendererErrorAfterStep(errorMs, applied - previous, DT_MS)
+            assertTrue(abs(errorMs) <= 5.0, "renderer error $errorMs at step $step")
+            assertTrue(abs(applied - previous) <= 5.0 + 1e-9, "applied step ${applied - previous} at $step exceeds adoption bound")
+            previous = applied
+        }
+        assertTrue(abs(applied - 40.0) <= 2.0, "applied $applied did not converge to true latency after leading zeros")
     }
 
     @Test
@@ -83,23 +104,23 @@ class OutputLatencyCompensatorTest {
     }
 
     @Test
-    fun stepChangeWaitsForSustainedEvidenceThenTravelsFastMonotonically() {
+    fun noReopenStepConvergesAtPlaybackSlewWithinSnapBudget() {
         val compensator = OutputLatencyCompensator()
         var applied = compensator.sample(40.0, 0.0)
         repeat(40) { index -> applied = compensator.sample(40.0, (index + 1) * DT_MS) }
         assertEquals(40.0, applied)
         var previous = applied
-        repeat(120) { index ->
+        var errorMs = 0.0
+        repeat(2_200) { index ->
             val step = index + 1
             applied = compensator.sample(240.0, (40 + step) * DT_MS)
             assertTrue(applied >= previous, "not monotonic at $step")
-            assertTrue(applied - previous <= 20.0 * DT_MS / 1000.0 + 1e-9, "step ${applied - previous} at $step")
-            if (step <= 20) {
-                assertTrue(applied - previous <= 0.4 * DT_MS / 1000.0 + 1e-9, "pre-tier step ${applied - previous} at $step")
-            }
+            assertTrue(applied - previous <= 0.4 * DT_MS / 1000.0 + 1e-9, "step ${applied - previous} at $step exceeds playback slew")
+            errorMs = rendererErrorAfterStep(errorMs, applied - previous, DT_MS)
+            assertTrue(abs(errorMs) <= 5.0, "renderer error $errorMs at step $step")
             previous = applied
         }
-        assertTrue(applied >= 235.0, "applied $applied did not converge after step")
+        assertTrue(applied >= 239.0, "applied $applied did not converge after no-reopen step")
         assertTrue(applied <= 240.0)
     }
 
