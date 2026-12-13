@@ -38,10 +38,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -72,7 +73,6 @@ private const val METER_SMOOTHING_RELEASE_MS = 250
 private const val METER_SMOOTHING_ENABLED = true
 private const val FIRST_METER_ELAPSED_MS = 33.0
 private const val MAX_METER_ELAPSED_MS = 1000L
-private const val NANOS_PER_MS = 1_000_000L
 
 private val NowPanelShape = RoundedCornerShape(8.dp)
 private val NowButtonShape = RoundedCornerShape(6.dp)
@@ -132,6 +132,24 @@ internal fun meterElapsedMs(lastStampMs: Long, nowMs: Long): Double {
         return FIRST_METER_ELAPSED_MS
     }
     return (nowMs - lastStampMs).coerceIn(0L, MAX_METER_ELAPSED_MS).toDouble()
+}
+
+internal fun meterReset(status: String?, lufsPresent: Boolean): Boolean =
+    !lufsPresent || status == "Panicked" || status == "Stopped"
+
+internal fun meterTickLevels(
+    shownLeft: Double,
+    shownRight: Double,
+    targetLeft: Double,
+    targetRight: Double,
+    elapsedMs: Double,
+    reset: Boolean,
+): Pair<Double, Double> {
+    if (reset) {
+        return 0.0 to 0.0
+    }
+    return smoothLevel(shownLeft, targetLeft, elapsedMs, METER_SMOOTHING_RELEASE_MS, METER_SMOOTHING_ENABLED) to
+        smoothLevel(shownRight, targetRight, elapsedMs, METER_SMOOTHING_RELEASE_MS, METER_SMOOTHING_ENABLED)
 }
 
 internal fun longTextMaxLines(wrapLongText: Boolean): Int = if (wrapLongText) Int.MAX_VALUE else 1
@@ -210,29 +228,26 @@ internal fun ControlNow(control: ControlState, send: (RemoteCommand) -> Unit, wr
 private fun LufsMeters(control: ControlState) {
     var shownLeft by remember { mutableFloatStateOf(0f) }
     var shownRight by remember { mutableFloatStateOf(0f) }
-    var lastMeterStampMs by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(control.lufs, control.lufsPeakLeft, control.lufsPeakRight) {
-        val nowMs = System.nanoTime() / NANOS_PER_MS
-        val elapsedMs = meterElapsedMs(lastMeterStampMs, nowMs)
-        lastMeterStampMs = nowMs
-        if (control.lufs == null) {
-            shownLeft = 0f
-            shownRight = 0f
-        } else {
-            shownLeft = smoothLevel(
-                shownLeft.toDouble(),
-                peakFraction(control.lufsPeakLeft).toDouble(),
-                elapsedMs,
-                METER_SMOOTHING_RELEASE_MS,
-                METER_SMOOTHING_ENABLED,
-            ).toFloat()
-            shownRight = smoothLevel(
-                shownRight.toDouble(),
-                peakFraction(control.lufsPeakRight).toDouble(),
-                elapsedMs,
-                METER_SMOOTHING_RELEASE_MS,
-                METER_SMOOTHING_ENABLED,
-            ).toFloat()
+    val targetLeft by rememberUpdatedState(peakFraction(control.lufsPeakLeft))
+    val targetRight by rememberUpdatedState(peakFraction(control.lufsPeakRight))
+    val reset by rememberUpdatedState(meterReset(control.transport?.status, control.lufs != null))
+    LaunchedEffect(Unit) {
+        var lastFrameMs = 0L
+        while (true) {
+            withFrameMillis { frameMs ->
+                val elapsedMs = meterElapsedMs(lastFrameMs, frameMs)
+                lastFrameMs = frameMs
+                val levels = meterTickLevels(
+                    shownLeft.toDouble(),
+                    shownRight.toDouble(),
+                    targetLeft.toDouble(),
+                    targetRight.toDouble(),
+                    elapsedMs,
+                    reset,
+                )
+                shownLeft = levels.first.toFloat()
+                shownRight = levels.second.toFloat()
+            }
         }
     }
     val lufsText = lufsDisplay(control.lufs).first

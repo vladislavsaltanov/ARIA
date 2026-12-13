@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -115,12 +114,11 @@ fun ControlScreen(
                 )
                 ConnectionChip(control.link)
             }
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Spacer(Modifier.weight(1f))
                 TextButton(
                     onClick = { sectionsExpanded = !sectionsExpanded },
                     modifier = Modifier.heightIn(min = 48.dp),
@@ -150,7 +148,7 @@ fun ControlScreen(
                     modifier = Modifier.heightIn(min = 48.dp),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                 ) {
-                    Text(stringResource(R.string.host_forget), style = StageText.Chip, color = StageColors.Fault)
+                    Text(stringResource(R.string.host_forget_short), style = StageText.Chip, color = StageColors.Fault)
                 }
             }
             if (sectionsExpanded) {

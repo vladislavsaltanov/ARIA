@@ -49,6 +49,7 @@
     <string name="dialog_dismiss">ЗАКРЫТЬ</string>
     <string name="host_change">СМЕНИТЬ ХОСТ</string>
     <string name="host_forget">ОТКЛЮЧИТЬ ХОСТ</string>
+    <string name="host_forget_short">ОТКЛЮЧИТЬ</string>
     <string name="host_forget_title">Отключить хост?</string>
     <string name="host_forget_body">Телефон забудет этот компьютер, и монитор остановится. Для нового подключения понадобится QR-код.</string>
     <string name="host_forget_confirm">ОТКЛЮЧИТЬ</string>
