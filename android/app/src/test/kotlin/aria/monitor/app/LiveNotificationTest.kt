@@ -265,6 +265,18 @@ class LiveNotificationTest {
     }
 
     @Test
+    fun controlNotificationGateRequiresControlRoleAndNoMonitor() {
+        assertTrue(controlNotificationActive(ControlLink.Online, aria.monitor.core.RemoteRole.Control, monitorActive = false))
+        assertTrue(controlNotificationActive(ControlLink.Connecting, aria.monitor.core.RemoteRole.Control, monitorActive = false))
+        assertEquals(false, controlNotificationActive(ControlLink.Online, aria.monitor.core.RemoteRole.Control, monitorActive = true))
+        assertEquals(false, controlNotificationActive(ControlLink.ListenOnly, aria.monitor.core.RemoteRole.Listen, monitorActive = false))
+        assertEquals(false, controlNotificationActive(ControlLink.ListenOnly, aria.monitor.core.RemoteRole.Listen, monitorActive = true))
+        assertEquals(false, controlNotificationActive(ControlLink.Idle, aria.monitor.core.RemoteRole.Control, monitorActive = false))
+        assertEquals(false, controlNotificationActive(ControlLink.Online, null, monitorActive = false))
+        assertEquals(false, controlNotificationActive(ControlLink.Denied, null, monitorActive = false))
+    }
+
+    @Test
     fun controlToggleCommandDependsOnStatus() {
         assertEquals(RemoteCommand.Pause, controlToggleCommand("Playing"))
         assertEquals(RemoteCommand.Play, controlToggleCommand("Paused"))

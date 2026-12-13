@@ -9,6 +9,7 @@ import aria.monitor.app.ui.trackTotalEndMs
 import aria.monitor.core.ControlLink
 import aria.monitor.core.ControlSession
 import aria.monitor.core.ControlState
+import aria.monitor.core.RemoteRole
 import aria.monitor.core.formatClockMs
 import android.app.Notification
 import android.app.NotificationChannel
@@ -19,9 +20,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 
@@ -133,12 +134,17 @@ private fun Context.controlActionIntent(action: String): Intent {
     return Intent().setComponent(ComponentName(packageName, spec.targetClass)).setAction(spec.action)
 }
 
+internal fun controlNotificationActive(link: ControlLink, role: RemoteRole?, monitorActive: Boolean): Boolean =
+    link != ControlLink.Idle && role == RemoteRole.Control && !monitorActive
+
 internal fun startControlNotifications(context: Context, session: ControlSession) {
     val appContext = context.applicationContext
     appContext.createControlChannel()
     AppStores.scope.launch {
-        session.state
-            .map { state -> controlLiveContent(state, System.currentTimeMillis()) to (state.link != ControlLink.Idle) }
+        combine(session.state, AppStores.monitorForeground.active) { state, monitorActive ->
+            controlLiveContent(state, System.currentTimeMillis()) to
+                controlNotificationActive(state.link, state.role, monitorActive)
+        }
             .distinctUntilChanged()
             .conflate()
             .transform { update ->

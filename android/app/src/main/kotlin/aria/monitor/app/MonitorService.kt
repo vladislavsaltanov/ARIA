@@ -125,6 +125,7 @@ class MonitorService : Service() {
             return false
         }
         foreground = true
+        AppStores.monitorForeground.setForeground(true)
         return true
     }
 
@@ -144,6 +145,7 @@ class MonitorService : Service() {
 
     private fun leaveForeground() {
         foreground = false
+        AppStores.monitorForeground.setForeground(false)
         stopForeground(STOP_FOREGROUND_REMOVE)
     }
 

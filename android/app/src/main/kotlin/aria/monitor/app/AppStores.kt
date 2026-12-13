@@ -27,6 +27,7 @@ internal object AppStores {
     val lifecycle = MonitorLifecycle(scope)
     val processNetwork = OwnedBinding()
     val stopReports = StopReports()
+    val monitorForeground = MonitorForeground()
 
     @Synchronized
     fun settings(context: Context): DataStoreSettings =
