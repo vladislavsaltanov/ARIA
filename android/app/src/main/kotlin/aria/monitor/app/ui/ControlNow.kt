@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -69,6 +70,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.floor
 
@@ -79,6 +82,9 @@ private const val LOW_REMAINING_MS = 10_000L
 private const val DISABLED_ALPHA = 0.4f
 private const val RATIO_MIN = 0f
 private const val RATIO_MAX = 1f
+private const val SEEK_PENDING_TIMEOUT_MS = 3_000L
+private const val SEEK_CATCH_UP_MIN_MS = 1_500L
+private const val SEEK_CATCH_UP_MAX_MS = 3_000L
 private const val METER_SMOOTHING_RELEASE_MS = 250
 private const val METER_SMOOTHING_ENABLED = true
 private const val FIRST_METER_ELAPSED_MS = 33.0
@@ -102,11 +108,33 @@ internal fun seekPositionMs(current: DeckContent?, ratio: Float): Long? {
     return floor(clamped.toDouble() * totalEndMs.toDouble() + 0.5).toLong().coerceIn(0L, totalEndMs)
 }
 
-internal fun seekBarRatio(current: DeckContent?, positionMs: Long?, dragRatio: Float?): Float {
+internal fun seekBarRatio(current: DeckContent?, positionMs: Long?, dragRatio: Float?, pendingMs: Long? = null): Float {
     dragRatio?.let { return it.coerceIn(RATIO_MIN, RATIO_MAX) }
     val totalEndMs = trackTotalEndMs(current) ?: return RATIO_MIN
-    val position = positionMs ?: return RATIO_MIN
-    return (position.toFloat() / totalEndMs.toFloat()).coerceIn(RATIO_MIN, RATIO_MAX)
+    val held = heldSeekPositionMs(positionMs, pendingMs, totalEndMs) ?: return RATIO_MIN
+    return (held.toFloat() / totalEndMs.toFloat()).coerceIn(RATIO_MIN, RATIO_MAX)
+}
+
+internal fun seekCatchUpToleranceMs(totalEndMs: Long?): Long {
+    val scaled = (totalEndMs ?: 0L) / 100
+    return scaled.coerceIn(SEEK_CATCH_UP_MIN_MS, SEEK_CATCH_UP_MAX_MS)
+}
+
+internal fun seekPendingCaughtUp(positionMs: Long?, pendingMs: Long?, totalEndMs: Long?): Boolean {
+    val pending = pendingMs ?: return false
+    val position = positionMs ?: return false
+    return abs(position - pending) <= seekCatchUpToleranceMs(totalEndMs)
+}
+
+internal fun heldSeekPositionMs(positionMs: Long?, pendingMs: Long?, totalEndMs: Long?): Long? {
+    val held = pendingMs ?: return positionMs
+    return if (seekPendingCaughtUp(positionMs, held, totalEndMs)) positionMs else held
+}
+
+internal fun shouldClearPendingSeek(positionMs: Long?, pendingMs: Long?, totalEndMs: Long?, elapsedSinceReleaseMs: Long): Boolean {
+    pendingMs ?: return false
+    if (elapsedSinceReleaseMs >= SEEK_PENDING_TIMEOUT_MS) return true
+    return seekPendingCaughtUp(positionMs, pendingMs, totalEndMs)
 }
 
 internal fun seekRatioAt(xPx: Float, widthPx: Float): Float {
@@ -342,10 +370,25 @@ private fun NowPanel(content: @Composable () -> Unit) {
 private fun SeekBar(control: ControlState, current: DeckContent?, online: Boolean, send: (RemoteCommand) -> Unit) {
     val totalEndMs = trackTotalEndMs(current)
     var dragRatio by remember(current?.trackId) { mutableStateOf<Float?>(null) }
+    var pendingSeekMs by remember(current?.trackId) { mutableStateOf<Long?>(null) }
+    var pendingToken by remember(current?.trackId) { mutableLongStateOf(0L) }
+    LaunchedEffect(control.positionMs, pendingSeekMs, totalEndMs) {
+        if (shouldClearPendingSeek(control.positionMs, pendingSeekMs, totalEndMs, 0L)) {
+            pendingSeekMs = null
+        }
+    }
+    LaunchedEffect(pendingToken) {
+        if (pendingSeekMs != null) {
+            delay(SEEK_PENDING_TIMEOUT_MS)
+            pendingSeekMs = null
+        }
+    }
     val enabled = online && totalEndMs != null && current != null
-    val ratio = seekBarRatio(current, control.positionMs, dragRatio)
-    val previewMs = dragRatio?.let { seekPositionMs(current, it) }
-    val elapsedText = formatClockMs(previewMs ?: control.positionMs)
+    val ratio = seekBarRatio(current, control.positionMs, dragRatio, pendingSeekMs)
+    val shownPositionMs =
+        dragRatio?.let { seekPositionMs(current, it) }
+            ?: heldSeekPositionMs(control.positionMs, pendingSeekMs, totalEndMs)
+    val elapsedText = formatClockMs(shownPositionMs)
     val remaining = control.remainingMs
     val remainingText = remaining?.let { "-" + formatClockMs(it) } ?: formatClockMs(null)
     val low = remaining != null && remaining > 0 && remaining <= LOW_REMAINING_MS
@@ -394,7 +437,12 @@ private fun SeekBar(control: ControlState, current: DeckContent?, online: Boolea
                                     }
                                     dragRatio = null
                                     if (released) {
-                                        seekPositionMs(currentState, ratioNow)?.let { send(RemoteCommand.SeekTo(it)) }
+                                        val targetMs = seekPositionMs(currentState, ratioNow)
+                                        if (targetMs != null) {
+                                            pendingSeekMs = targetMs
+                                            pendingToken++
+                                            send(RemoteCommand.SeekTo(targetMs))
+                                        }
                                     }
                                 }
                             }

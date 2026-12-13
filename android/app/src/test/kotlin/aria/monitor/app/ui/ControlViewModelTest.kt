@@ -507,6 +507,52 @@ class ControlViewModelTest {
     }
 
     @Test
+    fun seekCatchUpToleranceScalesWithTrackEndWithinBounds() {
+        assertEquals(1500L, seekCatchUpToleranceMs(null))
+        assertEquals(1500L, seekCatchUpToleranceMs(60_000))
+        assertEquals(1650L, seekCatchUpToleranceMs(165_000))
+        assertEquals(3000L, seekCatchUpToleranceMs(3_600_000))
+    }
+
+    @Test
+    fun heldSeekPositionStaysAtTargetWhileHostPositionIsStale() {
+        val gospodin = deck(trackId = "t-gospodin", cueInMs = 100_000, cueOutMs = null, durationMs = 165_000)
+        assertEquals(30_000L, heldSeekPositionMs(100_000, 30_000, 165_000))
+        assertEquals(30_000f / 165_000f, seekBarRatio(gospodin, 100_000, null, 30_000), 0.0001f)
+        assertEquals(100_000L, heldSeekPositionMs(100_000, null, 165_000))
+        assertEquals(30_000L, heldSeekPositionMs(null, 30_000, 165_000))
+        assertEquals(null, heldSeekPositionMs(null, null, 165_000))
+    }
+
+    @Test
+    fun pendingSeekClearsWhenHostCatchesUpWithinTolerance() {
+        assertTrue(seekPendingCaughtUp(31_000, 30_000, 165_000))
+        assertTrue(seekPendingCaughtUp(31_650, 30_000, 165_000))
+        assertFalse(seekPendingCaughtUp(31_651, 30_000, 165_000))
+        assertFalse(seekPendingCaughtUp(100_000, 30_000, 165_000))
+        assertFalse(seekPendingCaughtUp(null, 30_000, 165_000))
+        assertFalse(seekPendingCaughtUp(30_000, null, 165_000))
+        assertEquals(31_650L, heldSeekPositionMs(31_650, 30_000, 165_000))
+        assertTrue(shouldClearPendingSeek(31_000, 30_000, 165_000, 0))
+        assertFalse(shouldClearPendingSeek(100_000, 30_000, 165_000, 0))
+    }
+
+    @Test
+    fun pendingSeekClearsOnTimeoutEvenIfHostNeverCatchesUp() {
+        assertFalse(shouldClearPendingSeek(100_000, 30_000, 165_000, 2_999))
+        assertTrue(shouldClearPendingSeek(100_000, 30_000, 165_000, 3_000))
+        assertTrue(shouldClearPendingSeek(null, 30_000, 165_000, 3_000))
+        assertFalse(shouldClearPendingSeek(null, 30_000, 165_000, 0))
+        assertFalse(shouldClearPendingSeek(100_000, null, 165_000, 10_000))
+    }
+
+    @Test
+    fun dragPreviewOverridesPendingSeekTarget() {
+        val gospodin = deck(trackId = "t-gospodin", cueInMs = 100_000, cueOutMs = null, durationMs = 165_000)
+        assertEquals(0.5f, seekBarRatio(gospodin, 100_000, 0.5f, 30_000), 0.0001f)
+    }
+
+    @Test
     fun bpmGridForPrefersCurrentThenNextThenDigest() {
         val currentGrid = BeatGridDto(bpm = 120.0, beatsPerBar = 4, firstBeatMs = 100)
         val nextGrid = BeatGridDto(bpm = 110.0, beatsPerBar = 3, firstBeatMs = 200)
