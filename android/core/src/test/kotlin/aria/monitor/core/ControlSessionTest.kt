@@ -188,6 +188,7 @@ class ControlSessionTest {
                 masterGainDb = -3.5,
                 muted = false,
                 global = GlobalNormalize(enabled = true, targetLufs = -16.0),
+                globalNumbering = NumberingMode.Off,
             ),
             state.mixer,
         )

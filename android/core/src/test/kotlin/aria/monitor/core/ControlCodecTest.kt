@@ -34,12 +34,14 @@ class ControlCodecTest {
         assertEquals("Main", project.name)
         assertEquals(3, project.entries.size)
         assertEquals(NormalizeSettings(enabled = false, targetLufs = -14.0), project.settings)
+        assertEquals(NumberingMode.All, project.numbering)
 
         val other = frame.show.projects[1]
         assertEquals("12121212-1212-1212-1212-121212121212", other.id)
         assertEquals("Second", other.name)
         assertEquals(0, other.entries.size)
         assertEquals(NormalizeSettings(enabled = null, targetLufs = null), other.settings)
+        assertNull(other.numbering)
 
         val first = assertIs<EntryContent.Track>(project.entries[0].content)
         assertEquals("11111111-1111-1111-1111-111111111111", first.trackId)
@@ -118,6 +120,7 @@ class ControlCodecTest {
                 masterGainDb = -3.5,
                 muted = false,
                 global = GlobalNormalize(enabled = true, targetLufs = -16.0),
+                globalNumbering = NumberingMode.Off,
             ),
             frame.mixer,
         )
@@ -157,6 +160,7 @@ class ControlCodecTest {
 
         assertEquals(MixerState(masterGainDb = -6.0, muted = true), frame.state)
         assertNull(frame.state.global)
+        assertNull(frame.state.globalNumbering)
     }
 
     @Test
@@ -256,15 +260,19 @@ class ControlCodecTest {
     }
 
     @Test
-    fun legacyFixtureNumberingInheritsThenDefaultsToTracksOnly() {
+    fun regeneratedFixtureNumberingDecodesAndInheritsGlobalOff() {
         val frame = assertIs<ControlFrame.Snapshot>(ControlCodec.decode(fixture("snapshot.json")))
 
-        assertNull(frame.show.projects[0].numbering)
+        assertEquals(NumberingMode.All, frame.show.projects[0].numbering)
         assertNull(frame.show.projects[1].numbering)
-        assertNull(frame.mixer.globalNumbering)
+        assertEquals(NumberingMode.Off, frame.mixer.globalNumbering)
         assertEquals(
-            NumberingMode.TracksOnly,
+            NumberingMode.All,
             effectiveNumbering(frame.show.projects[0].numbering, frame.mixer.globalNumbering),
+        )
+        assertEquals(
+            NumberingMode.Off,
+            effectiveNumbering(frame.show.projects[1].numbering, frame.mixer.globalNumbering),
         )
     }
 
