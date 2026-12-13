@@ -6,8 +6,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -424,6 +426,49 @@ class ControlSessionTest {
         assertEquals(ControlLink.Idle, rig.session.state.value.link)
         assertEquals(0, rig.authenticator.calls.size)
         assertTrue(rig.transport.sockets.isEmpty())
+    }
+
+    @Test
+    fun rePairingWithADifferentPairingPublishesIdleWithNullRoleBeforeConnecting() = runTest {
+        val rig = online()
+        val seen = CopyOnWriteArrayList<ControlState>()
+        val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            rig.session.state.collect { seen += it }
+        }
+        runCurrent()
+        seen.clear()
+
+        rig.authenticator.respond = { AuthResult.Denied }
+        rig.session.start(OTHER_PAIRING)
+        runCurrent()
+
+        val idleIndex = seen.indexOfFirst { it.link == ControlLink.Idle }
+        val connectingIndex = seen.indexOfFirst { it.link == ControlLink.Connecting }
+        assertTrue(idleIndex >= 0, seen.toString())
+        assertEquals(null, seen[idleIndex].role)
+        assertTrue(connectingIndex >= 0, seen.toString())
+        assertTrue(idleIndex < connectingIndex, seen.toString())
+        assertEquals(ControlLink.Denied, rig.session.state.value.link)
+        collector.cancel()
+    }
+
+    @Test
+    fun restartingWithTheIdenticalPairingPublishesNoIdle() = runTest {
+        val rig = online()
+        val seen = CopyOnWriteArrayList<ControlState>()
+        val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            rig.session.state.collect { seen += it }
+        }
+        runCurrent()
+        seen.clear()
+
+        rig.session.start(SHOW_PAIRING)
+        runCurrent()
+
+        assertEquals(2, rig.authenticator.calls.size)
+        assertTrue(seen.any { it.link == ControlLink.Connecting }, seen.toString())
+        assertTrue(seen.none { it.link == ControlLink.Idle }, seen.toString())
+        collector.cancel()
     }
 
     @Test

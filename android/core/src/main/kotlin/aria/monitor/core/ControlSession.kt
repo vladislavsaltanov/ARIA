@@ -82,6 +82,10 @@ class ControlSession(
                 mutableState.update { it.copy(link = ControlLink.Idle, role = null) }
                 return@onControl
             }
+            val previousPairing = this.pairing
+            if (previousPairing != null && previousPairing != pairing) {
+                mutableState.update { it.copy(link = ControlLink.Idle, role = null) }
+            }
             val runScope = CoroutineScope(control.coroutineContext + SupervisorJob(control.coroutineContext[Job]))
             run = runScope
             runScope.launch { begin(pairing) }

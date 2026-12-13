@@ -256,6 +256,32 @@ class ControlViewModelTest {
     }
 
     @Test
+    fun rePairingClearsTheEffectiveRoleWhileTheNewPairingAuthenticates() = runTest {
+        val rig = ControlRig(this, role = RemoteRole.Control)
+        val viewModel = rig.viewModel()
+        rig.online()
+        runCurrent()
+        assertEquals(ControlLink.Online, viewModel.state.value.control.link)
+        assertEquals(RemoteRole.Control, viewModel.state.value.effectiveRole)
+
+        val otherPairing = Pairing("192.168.1.30", 5000, "phone", "other")
+        rig.authenticator.gate = CompletableDeferred()
+        rig.session.start(otherPairing)
+        runCurrent()
+
+        assertEquals(ControlLink.Connecting, viewModel.state.value.control.link)
+        assertEquals(null, viewModel.state.value.control.role)
+        assertEquals(null, viewModel.state.value.effectiveRole)
+
+        rig.authenticator.gate?.complete(Unit)
+        runCurrent()
+
+        assertEquals(RemoteRole.Control, viewModel.state.value.control.role)
+        assertEquals(RemoteRole.Control, viewModel.state.value.effectiveRole)
+        assertEquals(otherPairing, rig.socket.pairing)
+    }
+
+    @Test
     fun aLateSavedRoleLoadDoesNotOverwriteASeenLiveRole() = runTest {
         val rig = ControlRig(this, role = RemoteRole.Listen)
         rig.session.start(SHOW_PAIRING)
