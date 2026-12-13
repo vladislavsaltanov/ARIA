@@ -3,6 +3,7 @@ package aria.monitor.app.ui
 import aria.monitor.R
 import aria.monitor.core.ControlLink
 import aria.monitor.core.RemoteCommand
+import aria.monitor.core.formatClockMs
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -83,6 +84,7 @@ fun ControlScreen(
     var panicConfirm by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
+    var sectionsExpanded by rememberSaveable { mutableStateOf(true) }
     var seenRejected by rememberSaveable { mutableStateOf(-1L) }
     LaunchedEffect(control.rejectedSignal) {
         if (control.rejectedSignal != seenRejected) {
@@ -107,7 +109,7 @@ fun ControlScreen(
         ) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(R.string.tab_control),
+                    text = statusTitle(control.transport?.status, control.positionMs),
                     style = StageText.Title,
                     modifier = Modifier.weight(1f),
                 )
@@ -119,6 +121,18 @@ fun ControlScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Spacer(Modifier.weight(1f))
+                TextButton(
+                    onClick = { sectionsExpanded = !sectionsExpanded },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Text(
+                        text = "${if (sectionsExpanded) "▾" else "▸"} ${stringResource(R.string.control_sections)}",
+                        style = StageText.Chip,
+                        color = StageColors.Signal,
+                        maxLines = 1,
+                    )
+                }
                 TextButton(
                     onClick = { settingsOpen = true },
                     modifier = Modifier.heightIn(min = 48.dp),
@@ -139,7 +153,9 @@ fun ControlScreen(
                     Text(stringResource(R.string.host_forget), style = StageText.Chip, color = StageColors.Fault)
                 }
             }
-            SubtabRow(tab) { tab = it }
+            if (sectionsExpanded) {
+                SubtabRow(tab) { tab = it }
+            }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (tab) {
                     ControlTab.Now -> Column(
@@ -322,6 +338,18 @@ fun ControlScreen(
             },
         )
     }
+}
+
+internal fun statusTitle(status: String?, positionMs: Long?): String {
+    val label = when (status) {
+        "Playing" -> "Играет"
+        "Paused" -> "Пауза"
+        "Stopped" -> "Стоп"
+        "Panicked" -> "PANIC"
+        else -> return "Управление"
+    }
+    val timed = status == "Playing" || status == "Paused"
+    return if (timed && positionMs != null) "$label · ${formatClockMs(positionMs)}" else label
 }
 
 @Composable

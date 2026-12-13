@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -153,6 +155,7 @@ private fun CurrentEntryRow(
     }
     val rowModifier = Modifier
         .fillMaxWidth()
+        .heightIn(min = 52.dp)
         .height(IntrinsicSize.Max)
         .background(backgroundColor, CurrentProjectRowShape)
         .border(1.dp, borderColor, CurrentProjectRowShape)
@@ -179,12 +182,14 @@ private fun CurrentEntryRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .width(4.dp)
-                .fillMaxHeight()
-                .background(stripe, RoundedCornerShape(2.dp)),
-        )
+        if (track != null) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .fillMaxHeight()
+                    .background(stripe, RoundedCornerShape(2.dp)),
+            )
+        }
         if (playing) {
             Text(
                 text = "▶",
@@ -196,8 +201,12 @@ private fun CurrentEntryRow(
         }
         Text(
             text = label,
-            style = StageText.Value,
-            color = if (playing) StageColors.Signal else StageColors.Foreground,
+            style = if (track == null) StageText.Value.copy(fontStyle = FontStyle.Italic) else StageText.Value,
+            color = when {
+                playing -> StageColors.Signal
+                track == null -> StageColors.Dim
+                else -> StageColors.Foreground
+            },
             maxLines = longTextMaxLines(wrapLongText),
             overflow = if (wrapLongText) TextOverflow.Clip else TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).longTextMarquee(wrapLongText),

@@ -37,6 +37,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -56,6 +58,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.exp
 import kotlin.math.floor
 
 private const val BPM_MIN = 20.0
@@ -65,6 +68,11 @@ private const val LOW_REMAINING_MS = 10_000L
 private const val DISABLED_ALPHA = 0.4f
 private const val RATIO_MIN = 0f
 private const val RATIO_MAX = 1f
+private const val METER_SMOOTHING_RELEASE_MS = 250
+private const val METER_SMOOTHING_ENABLED = true
+private const val FIRST_METER_ELAPSED_MS = 33.0
+private const val MAX_METER_ELAPSED_MS = 1000L
+private const val NANOS_PER_MS = 1_000_000L
 
 private val NowPanelShape = RoundedCornerShape(8.dp)
 private val NowButtonShape = RoundedCornerShape(6.dp)
@@ -109,6 +117,21 @@ internal fun peakFraction(peak: Float?): Float {
     val value = peak ?: return RATIO_MIN
     if (value.isNaN()) return RATIO_MIN
     return value.coerceIn(RATIO_MIN, RATIO_MAX)
+}
+
+internal fun smoothLevel(shown: Double, target: Double, elapsedMs: Double, releaseMs: Int, enabled: Boolean): Double {
+    if (!enabled || releaseMs <= 0 || target >= shown) {
+        return target
+    }
+    val gain = 1.0 - exp(-elapsedMs / releaseMs)
+    return shown + (target - shown) * gain
+}
+
+internal fun meterElapsedMs(lastStampMs: Long, nowMs: Long): Double {
+    if (lastStampMs == 0L) {
+        return FIRST_METER_ELAPSED_MS
+    }
+    return (nowMs - lastStampMs).coerceIn(0L, MAX_METER_ELAPSED_MS).toDouble()
 }
 
 internal fun longTextMaxLines(wrapLongText: Boolean): Int = if (wrapLongText) Int.MAX_VALUE else 1
@@ -185,6 +208,33 @@ internal fun ControlNow(control: ControlState, send: (RemoteCommand) -> Unit, wr
 
 @Composable
 private fun LufsMeters(control: ControlState) {
+    var shownLeft by remember { mutableFloatStateOf(0f) }
+    var shownRight by remember { mutableFloatStateOf(0f) }
+    var lastMeterStampMs by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(control.lufs, control.lufsPeakLeft, control.lufsPeakRight) {
+        val nowMs = System.nanoTime() / NANOS_PER_MS
+        val elapsedMs = meterElapsedMs(lastMeterStampMs, nowMs)
+        lastMeterStampMs = nowMs
+        if (control.lufs == null) {
+            shownLeft = 0f
+            shownRight = 0f
+        } else {
+            shownLeft = smoothLevel(
+                shownLeft.toDouble(),
+                peakFraction(control.lufsPeakLeft).toDouble(),
+                elapsedMs,
+                METER_SMOOTHING_RELEASE_MS,
+                METER_SMOOTHING_ENABLED,
+            ).toFloat()
+            shownRight = smoothLevel(
+                shownRight.toDouble(),
+                peakFraction(control.lufsPeakRight).toDouble(),
+                elapsedMs,
+                METER_SMOOTHING_RELEASE_MS,
+                METER_SMOOTHING_ENABLED,
+            ).toFloat()
+        }
+    }
     val lufsText = lufsDisplay(control.lufs).first
     val valueText = if (control.lufs == null) lufsText else stringResource(R.string.level_db, lufsText)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -196,8 +246,8 @@ private fun LufsMeters(control: ControlState) {
             Text(stringResource(R.string.label_lufs), style = StageText.Label)
             Text(text = valueText, style = StageText.Value, maxLines = 1)
         }
-        PeakBar("L", peakFraction(control.lufsPeakLeft))
-        PeakBar("R", peakFraction(control.lufsPeakRight))
+        PeakBar("L", shownLeft)
+        PeakBar("R", shownRight)
     }
 }
 
