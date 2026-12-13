@@ -98,6 +98,10 @@
 
     <string name="tab_monitoring">Мониторинг</string>
     <string name="tab_control">Управление</string>
+    <string name="monitoring_off_body">Мониторинг выключен: звук с хоста на это устройство не идёт.</string>
+    <string name="monitoring_enable">ВКЛЮЧИТЬ МОНИТОРИНГ</string>
+    <string name="monitoring_disable">ВЫКЛЮЧИТЬ МОНИТОРИНГ</string>
+    <string name="monitoring_enabled">Мониторинг включён</string>
     <string name="subtab_now">Сейчас</string>
     <string name="subtab_queue">Очередь</string>
     <string name="subtab_projects">Проекты</string>

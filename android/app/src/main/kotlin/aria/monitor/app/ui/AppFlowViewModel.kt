@@ -2,6 +2,7 @@ package aria.monitor.app.ui
 
 import aria.monitor.app.SessionSource
 import aria.monitor.core.Pairing
+import aria.monitor.core.RemoteRole
 import aria.monitor.core.SettingsStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -34,6 +35,7 @@ class AppFlowViewModel(
     private val onboarding: OnboardingStore,
     private val sessions: SessionSource,
     private val appScope: CoroutineScope,
+    private val controlRole: StateFlow<RemoteRole?>,
     private val onPairingChanged: (Pairing?) -> Unit = {},
 ) : ViewModel() {
     private val current = MutableStateFlow<Destination>(Destination.Loading)
@@ -42,11 +44,14 @@ class AppFlowViewModel(
     val pairingNotSaved: StateFlow<Boolean> = notSaved.asStateFlow()
     private val stopped = MutableStateFlow(false)
     val monitorStopped: StateFlow<Boolean> = stopped.asStateFlow()
+    private val wanted = MutableStateFlow(false)
+    val monitoringWanted: StateFlow<Boolean> = wanted.asStateFlow()
 
     @Volatile
     private var deliberate = false
     private var visible = true
     private var returningFromBackground = false
+    private var armed = false
 
     init {
         viewModelScope.launch {
@@ -57,17 +62,30 @@ class AppFlowViewModel(
             sessions.session.collect { session ->
                 if (session != null) {
                     hadSession = true
+                    armed = true
                     stopped.value = false
                 } else if (hadSession) {
                     hadSession = false
-                    if (visible) stopped.value = true
+                    armed = false
+                    if (visible && !monitoringGated()) stopped.value = true
                 }
             }
         }
         viewModelScope.launch {
             sessions.stops.drop(1).filterNotNull().collect { stop ->
                 if (stop.deliberate) deliberate = true
-                stopped.value = true
+                armed = false
+                if (!monitoringGated()) stopped.value = true
+            }
+        }
+        viewModelScope.launch {
+            controlRole.collect { role ->
+                if (role == RemoteRole.Control && !wanted.value && armed) {
+                    armed = false
+                    deliberate = true
+                    stopped.value = false
+                    sessions.stop()
+                }
             }
         }
     }
@@ -91,6 +109,21 @@ class AppFlowViewModel(
         rearm()
     }
 
+    fun setMonitoringWanted(enabled: Boolean) {
+        wanted.value = enabled
+        if (enabled) {
+            deliberate = false
+            rearm()
+        } else {
+            armed = false
+            deliberate = true
+            stopped.value = false
+            sessions.stop()
+        }
+    }
+
+    private fun monitoringGated() = controlRole.value == RemoteRole.Control && !wanted.value
+
     private fun rearm() {
         if (current.value == Destination.Monitor) arm(null)
     }
@@ -109,6 +142,8 @@ class AppFlowViewModel(
 
     fun forgetHost() {
         if (current.value != Destination.Monitor) return
+        armed = false
+        wanted.value = false
         deliberate = true
         current.value = Destination.Pairing(canCancel = false)
         stopped.value = false
@@ -144,6 +179,12 @@ class AppFlowViewModel(
     }
 
     private fun arm(pairing: Pairing?) {
-        stopped.value = !sessions.start(pairing)
+        if (monitoringGated()) {
+            armed = false
+            stopped.value = false
+            return
+        }
+        armed = sessions.start(pairing)
+        stopped.value = !armed
     }
 }

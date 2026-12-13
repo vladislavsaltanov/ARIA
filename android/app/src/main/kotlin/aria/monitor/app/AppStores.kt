@@ -1,18 +1,25 @@
 package aria.monitor.app
 
 import aria.monitor.core.ControlSession
+import aria.monitor.core.RemoteRole
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import okhttp3.OkHttpClient
 
 internal object AppStores {
     private var settings: DataStoreSettings? = null
 
     private var control: ControlSession? = null
+
+    private var roleFlow: StateFlow<RemoteRole?>? = null
 
     @SuppressLint("StaticFieldLeak")
     private var sessions: ServiceSessionSource? = null
@@ -45,4 +52,8 @@ internal object AppStores {
                 store,
             ) { store.loadPreviewSettings() }.also { control = it }
         }
+
+    @Synchronized
+    fun controlRole(context: Context): StateFlow<RemoteRole?> =
+        roleFlow ?: control(context).state.map { it.role }.stateIn(scope, SharingStarted.Eagerly, null).also { roleFlow = it }
 }

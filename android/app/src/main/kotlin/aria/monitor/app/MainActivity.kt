@@ -42,7 +42,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val stores = AppStores.settings(applicationContext)
-                AppFlowViewModel(stores, stores, sessions, AppStores.scope) { pairing ->
+                AppFlowViewModel(stores, stores, sessions, AppStores.scope, AppStores.controlRole(applicationContext)) { pairing ->
                     AppStores.control(applicationContext).start(pairing)
                 }
             }
@@ -92,6 +92,7 @@ private fun AppRoot(flow: AppFlowViewModel, monitor: MonitorViewModel, control: 
     val destination by flow.destination.collectAsStateWithLifecycle()
     val pairingNotSaved by flow.pairingNotSaved.collectAsStateWithLifecycle()
     val monitorStopped by flow.monitorStopped.collectAsStateWithLifecycle()
+    val monitoringWanted by flow.monitoringWanted.collectAsStateWithLifecycle()
     val keepScreenOn by monitor.keepScreenOn.collectAsStateWithLifecycle()
     val controlUi by control.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -111,10 +112,16 @@ private fun AppRoot(flow: AppFlowViewModel, monitor: MonitorViewModel, control: 
             KeepScreenOn(keepScreenOn)
             Box(Modifier.fillMaxSize().background(StageColors.Background).safeDrawingPadding()) {
                 if (showControl) {
-                    ControlScreen(control, monitorContent = {
-                        MonitorScreen(monitor)
-                        if (monitorStopped) StoppedDialog(onReconnect = flow::reconnect)
-                    })
+                    ControlScreen(
+                        control,
+                        monitoringWanted = monitoringWanted,
+                        onToggleMonitoring = flow::setMonitoringWanted,
+                        onForgetHost = flow::forgetHost,
+                        monitorContent = {
+                            MonitorScreen(monitor)
+                            if (monitoringWanted && monitorStopped) StoppedDialog(onReconnect = flow::reconnect)
+                        },
+                    )
                 } else {
                     MonitorScreen(monitor)
                     if (monitorStopped) StoppedDialog(onReconnect = flow::reconnect)

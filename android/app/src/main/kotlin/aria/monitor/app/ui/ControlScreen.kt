@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +57,13 @@ private val ControlButtonShape = RoundedCornerShape(6.dp)
 private const val MAX_CONTENT_WIDTH_DP = 520
 
 @Composable
-fun ControlScreen(viewModel: ControlViewModel, monitorContent: @Composable () -> Unit) {
+fun ControlScreen(
+    viewModel: ControlViewModel,
+    monitoringWanted: Boolean,
+    onToggleMonitoring: (Boolean) -> Unit,
+    onForgetHost: () -> Unit,
+    monitorContent: @Composable () -> Unit,
+) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
     val control = ui.control
     val haptic = LocalHapticFeedback.current
@@ -68,6 +75,7 @@ fun ControlScreen(viewModel: ControlViewModel, monitorContent: @Composable () ->
     }
     var tab by rememberSaveable { mutableStateOf(ControlTab.Now) }
     var panicConfirm by remember { mutableStateOf(false) }
+    var confirmForget by remember { mutableStateOf(false) }
     var seenRejected by rememberSaveable { mutableStateOf(-1L) }
     LaunchedEffect(control.rejectedSignal) {
         if (control.rejectedSignal != seenRejected) {
@@ -96,6 +104,13 @@ fun ControlScreen(viewModel: ControlViewModel, monitorContent: @Composable () ->
                     style = StageText.Title,
                     modifier = Modifier.weight(1f),
                 )
+                TextButton(
+                    onClick = { confirmForget = true },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Text(stringResource(R.string.host_forget), style = StageText.Chip, color = StageColors.Fault)
+                }
                 ConnectionChip(control.link)
             }
             SubtabRow(tab) { tab = it }
@@ -128,7 +143,54 @@ fun ControlScreen(viewModel: ControlViewModel, monitorContent: @Composable () ->
                     ) {
                         ControlSound(control, ui.preview, send, viewModel::savePreview)
                     }
-                    ControlTab.Monitoring -> monitorContent()
+                    ControlTab.Monitoring -> {
+                        if (monitoringWanted) {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.monitoring_enabled),
+                                        style = StageText.Label,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    TextButton(
+                                        onClick = { onToggleMonitoring(false) },
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.monitoring_disable),
+                                            style = StageText.Chip,
+                                            color = StageColors.Fault,
+                                        )
+                                    }
+                                }
+                                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                    monitorContent()
+                                }
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.monitoring_off_body),
+                                    style = StageText.Value,
+                                )
+                                StageButton(
+                                    text = stringResource(R.string.monitoring_enable),
+                                    primary = true,
+                                    onClick = { onToggleMonitoring(true) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
             Button(
@@ -166,6 +228,33 @@ fun ControlScreen(viewModel: ControlViewModel, monitorContent: @Composable () ->
             dismissButton = {
                 TextButton(onClick = { panicConfirm = false }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.panic_cancel), style = StageText.Chip, color = StageColors.Signal)
+                }
+            },
+        )
+    }
+    if (confirmForget) {
+        AlertDialog(
+            onDismissRequest = { confirmForget = false },
+            title = { Text(stringResource(R.string.host_forget_title)) },
+            text = { Text(stringResource(R.string.host_forget_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmForget = false
+                        onForgetHost()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.host_forget_confirm),
+                        style = StageText.Chip,
+                        color = StageColors.Fault,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmForget = false }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.dialog_dismiss), style = StageText.Chip, color = StageColors.Signal)
                 }
             },
         )
