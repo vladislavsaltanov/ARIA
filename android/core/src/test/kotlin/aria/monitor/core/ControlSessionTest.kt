@@ -183,7 +183,14 @@ class ControlSessionTest {
         assertEquals("66666666-6666-6666-6666-666666666666", state.show?.activeId)
         assertEquals("Playing", state.transport?.status)
         assertEquals(3, state.queue.size)
-        assertEquals(MixerState(masterGainDb = -3.5, muted = false), state.mixer)
+        assertEquals(
+            MixerState(
+                masterGainDb = -3.5,
+                muted = false,
+                global = GlobalNormalize(enabled = true, targetLufs = -16.0),
+            ),
+            state.mixer,
+        )
         assertEquals(1, rig.previewCalls)
         assertEquals(listOf("set_preview_gain", "set_preview_muted"), rig.socket.commandTypes())
         val frames = rig.socket.frames()

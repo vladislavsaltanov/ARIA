@@ -72,7 +72,16 @@ data class ProjectOverrides(
 
 data class ProjectEntry(val id: String, val content: EntryContent)
 
-data class Project(val id: String, val name: String, val entries: List<ProjectEntry>)
+data class NormalizeSettings(val enabled: Boolean?, val targetLufs: Double?)
+
+data class GlobalNormalize(val enabled: Boolean?, val targetLufs: Double?)
+
+data class Project(
+    val id: String,
+    val name: String,
+    val entries: List<ProjectEntry>,
+    val settings: NormalizeSettings? = null,
+)
 
 data class ScriptLine(
     val id: String,
@@ -95,7 +104,7 @@ data class ShowState(
     val defaultEndAction: String,
 )
 
-data class MixerState(val masterGainDb: Double, val muted: Boolean)
+data class MixerState(val masterGainDb: Double, val muted: Boolean, val global: GlobalNormalize? = null)
 
 sealed interface ControlFrame {
     data class Snapshot(
@@ -110,7 +119,7 @@ sealed interface ControlFrame {
     data class ShowUpdated(val state: ShowState) : ControlFrame
     data class MixerUpdated(val state: MixerState) : ControlFrame
     data class Position(val filePositionMs: Long?, val remainingMs: Long?) : ControlFrame
-    data class Lufs(val momentary: Double?) : ControlFrame
+    data class Lufs(val momentary: Double?, val peakLeft: Float? = null, val peakRight: Float? = null) : ControlFrame
     data class Ack(val seq: Long) : ControlFrame
     data class Rejected(val seq: Long, val reason: String?) : ControlFrame
 }
@@ -148,6 +157,8 @@ sealed interface RemoteCommand {
     data class AddScriptLine(val scriptId: String, val atMs: Long, val text: String, val mentions: List<String>) : RemoteCommand
     data class UpdateScriptLine(val scriptId: String, val lineId: String, val atMs: Long, val text: String, val mentions: List<String>) : RemoteCommand
     data class RemoveScriptLine(val scriptId: String, val lineId: String) : RemoteCommand
+    data class SetNormalizeSettings(val projectId: String, val enabled: Boolean?, val targetLufs: Double?) : RemoteCommand
+    data class NormalizeProject(val projectId: String) : RemoteCommand
 }
 
 object ControlCodec {
@@ -312,6 +323,16 @@ object ControlCodec {
                     put("script", command.scriptId)
                     put("line", command.lineId)
                 }
+                is RemoteCommand.SetNormalizeSettings -> {
+                    put("type", "set_normalize_settings")
+                    put("project", command.projectId)
+                    put("enabled", command.enabled)
+                    put("target_lufs", command.targetLufs)
+                }
+                is RemoteCommand.NormalizeProject -> {
+                    put("type", "normalize_project")
+                    put("playlist", command.projectId)
+                }
             }
         }
 
@@ -366,7 +387,11 @@ object ControlCodec {
                     filePositionMs = root.lng("filePositionMs"),
                     remainingMs = root.lng("remainingMs"),
                 )
-                "lufs" -> ControlFrame.Lufs(momentary = root.dbl("momentaryLufs"))
+                "lufs" -> ControlFrame.Lufs(
+                    momentary = root.dbl("momentaryLufs"),
+                    peakLeft = root.dbl("peakLeft")?.toFloat(),
+                    peakRight = root.dbl("peakRight")?.toFloat(),
+                )
                 "ack" -> root.lng("seq")?.let { ControlFrame.Ack(seq = it) }
                 "rejected" -> root.lng("seq")?.let { ControlFrame.Rejected(seq = it, reason = root.str("reason")) }
                 else -> null
@@ -409,6 +434,9 @@ object ControlCodec {
         id = obj.str("id") ?: "",
         name = obj.str("name") ?: "",
         entries = obj.arr("entries").orEmpty().mapNotNull { (it as? JsonObject)?.let(::decodeProjectEntry) },
+        settings = obj.obj("settings")?.let {
+            NormalizeSettings(enabled = it.bool("normalizeEnabled"), targetLufs = it.dbl("normalizeTargetLufs"))
+        },
     )
 
     private fun decodeProjectEntry(obj: JsonObject): ProjectEntry =
@@ -505,6 +533,9 @@ object ControlCodec {
         MixerState(
             masterGainDb = it.dbl("masterGainDb") ?: 0.0,
             muted = it.bool("muted") ?: false,
+            global = it.obj("global")?.let { global ->
+                GlobalNormalize(enabled = global.bool("normalizeEnabled"), targetLufs = global.dbl("normalizeTargetLufs"))
+            },
         )
     }
 

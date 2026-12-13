@@ -28,11 +28,18 @@ class ControlCodecTest {
         assertEquals("Pause", frame.show.defaultEndAction)
         assertEquals(ShowClockState(elapsedMs = 3_723_000L, running = true), frame.show.clock)
 
-        assertEquals(1, frame.show.projects.size)
+        assertEquals(2, frame.show.projects.size)
         val project = frame.show.projects[0]
         assertEquals("66666666-6666-6666-6666-666666666666", project.id)
         assertEquals("Main", project.name)
         assertEquals(3, project.entries.size)
+        assertEquals(NormalizeSettings(enabled = false, targetLufs = -14.0), project.settings)
+
+        val other = frame.show.projects[1]
+        assertEquals("12121212-1212-1212-1212-121212121212", other.id)
+        assertEquals("Second", other.name)
+        assertEquals(0, other.entries.size)
+        assertEquals(NormalizeSettings(enabled = null, targetLufs = null), other.settings)
 
         val first = assertIs<EntryContent.Track>(project.entries[0].content)
         assertEquals("11111111-1111-1111-1111-111111111111", first.trackId)
@@ -106,7 +113,14 @@ class ControlCodecTest {
             frame.queue.items[1],
         )
 
-        assertEquals(MixerState(masterGainDb = -3.5, muted = false), frame.mixer)
+        assertEquals(
+            MixerState(
+                masterGainDb = -3.5,
+                muted = false,
+                global = GlobalNormalize(enabled = true, targetLufs = -16.0),
+            ),
+            frame.mixer,
+        )
     }
 
     @Test
@@ -142,6 +156,7 @@ class ControlCodecTest {
         val frame = assertIs<ControlFrame.MixerUpdated>(ControlCodec.decode(fixture("delta-mixer.json")))
 
         assertEquals(MixerState(masterGainDb = -6.0, muted = true), frame.state)
+        assertNull(frame.state.global)
     }
 
     @Test
@@ -157,6 +172,8 @@ class ControlCodecTest {
         val frame = assertIs<ControlFrame.Lufs>(ControlCodec.decode(fixture("lufs.json")))
 
         assertEquals(-14.2, frame.momentary)
+        assertEquals(0.5f, frame.peakLeft)
+        assertEquals(0.25f, frame.peakRight)
     }
 
     @Test
@@ -198,6 +215,13 @@ class ControlCodecTest {
             ControlCodec.decode("""{"event":"delta","partition":"mixer","version":1,"state":{"masterGainDb":-1.5}}"""),
         )
         assertTrue(ControlCodec.decode("""{"event":"snapshot","show":{"state":{}},"transport":{"state":{}},"queue":{"state":{}},"mixer":{"state":{}}}""") is ControlFrame.Snapshot)
+        val minimal = assertIs<ControlFrame.Snapshot>(
+            ControlCodec.decode(
+                """{"event":"snapshot","show":{"state":{"projects":[{"id":"p1","name":"P","entries":[]}]}},"transport":{"state":{}},"queue":{"state":{}},"mixer":{"state":{}}}""",
+            ),
+        )
+        assertNull(minimal.show.projects[0].settings)
+        assertNull(minimal.mixer.global)
     }
 
     @Test
@@ -491,6 +515,39 @@ class ControlCodecTest {
                 put("muted", false)
             },
             encodedCommand(RemoteCommand.SetPreviewMuted(muted = false)),
+        )
+    }
+
+    @Test
+    fun encodeNormalizeCommands() {
+        assertEquals(
+            buildJsonObject {
+                put("type", "set_normalize_settings")
+                put("project", "p1")
+                put("enabled", true)
+                put("target_lufs", -14.0)
+            },
+            encodedCommand(RemoteCommand.SetNormalizeSettings(projectId = "p1", enabled = true, targetLufs = -14.0)),
+        )
+        assertEquals(
+            buildJsonObject {
+                put("type", "set_normalize_settings")
+                put("project", "p1")
+                put("enabled", JsonNull)
+                put("target_lufs", JsonNull)
+            },
+            encodedCommand(RemoteCommand.SetNormalizeSettings(projectId = "p1", enabled = null, targetLufs = null)),
+        )
+        assertEquals(
+            """{"client":"c","seq":1,"command":{"type":"set_normalize_settings","project":"p1","enabled":null,"target_lufs":null}}""",
+            ControlCodec.encode("c", 1L, RemoteCommand.SetNormalizeSettings(projectId = "p1", enabled = null, targetLufs = null)),
+        )
+        assertEquals(
+            buildJsonObject {
+                put("type", "normalize_project")
+                put("playlist", "p1")
+            },
+            encodedCommand(RemoteCommand.NormalizeProject(projectId = "p1")),
         )
     }
 
