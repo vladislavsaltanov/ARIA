@@ -27,6 +27,13 @@ public sealed class NumberingComboHeadlessTests(HeadlessSessionFixture fixture)
         return point!.Value.X - origin!.Value.X;
     }
 
+    private static double CenterDeltaY(Visual content, Visual cell)
+    {
+        var center = content.TranslatePoint(new Point(0, content.Bounds.Height / 2), cell);
+        Assert.NotNull(center);
+        return center!.Value.Y - (cell.Bounds.Height / 2);
+    }
+
     private static ComboBoxItem ItemByText(ComboBox combo, string text) =>
         combo.Items.OfType<ComboBoxItem>().Single(item => item.Content?.ToString() == text);
 
@@ -44,6 +51,10 @@ public sealed class NumberingComboHeadlessTests(HeadlessSessionFixture fixture)
         var closedText = combo.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == expectedText);
         var popupText = selected.GetVisualDescendants().OfType<TextBlock>().First();
         Assert.Equal(RelativeX(closedText, combo), RelativeX(popupText, combo));
+        var closedDeltaY = CenterDeltaY(closedText, combo);
+        Assert.True(Math.Abs(closedDeltaY) <= 0.5, $"closed combo '{expectedText}' text center deltaY={closedDeltaY:0.#} (comboHeight={combo.Bounds.Height:0.#}, textHeight={closedText.Bounds.Height:0.#})");
+        var popupDeltaY = CenterDeltaY(popupText, selected);
+        Assert.True(Math.Abs(popupDeltaY) <= 0.5, $"popup item '{expectedText}' text center deltaY={popupDeltaY:0.#} (itemHeight={selected.Bounds.Height:0.#}, textHeight={popupText.Bounds.Height:0.#})");
 
         combo.IsDropDownOpen = false;
         Dispatcher.UIThread.RunJobs();

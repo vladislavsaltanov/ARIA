@@ -88,13 +88,14 @@
       <Setter Property="CornerRadius" Value="6"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="MinHeight" Value="30"/>
-      <Setter Property="Padding" Value="10,0"/>
+      <Setter Property="Padding" Value="10,5"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
     <Style Selector="ComboBoxItem">
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="MinHeight" Value="30"/>
-      <Setter Property="Padding" Value="9,5,11,7"/>
+      <Setter Property="Padding" Value="9,6,11,6"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
     <Style Selector="CheckBox">
       <Setter Property="FontSize" Value="12"/>
