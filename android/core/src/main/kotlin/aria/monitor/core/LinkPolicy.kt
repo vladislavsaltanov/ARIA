@@ -13,8 +13,10 @@ object LinkPolicy {
         connected && nowMs - lastMessageMs > STALE_MS
 }
 
+enum class RemoteRole { Listen, Control }
+
 sealed interface AuthResult {
-    data class Ok(val token: String) : AuthResult
+    data class Ok(val token: String, val role: RemoteRole = RemoteRole.Listen) : AuthResult
     data object Denied : AuthResult
     data object Offline : AuthResult
 }
@@ -24,7 +26,7 @@ interface Authenticator {
 }
 
 sealed interface SignInOutcome {
-    data class Ok(val token: String) : SignInOutcome
+    data class Ok(val token: String, val role: RemoteRole = RemoteRole.Listen) : SignInOutcome
     data object NeedLogin : SignInOutcome
     data object DeniedLogin : SignInOutcome
     data object Retry : SignInOutcome
@@ -40,7 +42,7 @@ suspend fun signIn(pairing: Pairing?, authenticator: Authenticator): SignInOutco
         return SignInOutcome.Retry
     }
     return when (result) {
-        is AuthResult.Ok -> SignInOutcome.Ok(result.token)
+        is AuthResult.Ok -> SignInOutcome.Ok(result.token, result.role)
         AuthResult.Denied -> SignInOutcome.DeniedLogin
         AuthResult.Offline -> SignInOutcome.Retry
     }

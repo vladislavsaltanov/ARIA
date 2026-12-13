@@ -3,8 +3,10 @@ package aria.monitor.app
 import aria.monitor.core.AuthResult
 import aria.monitor.core.Authenticator
 import aria.monitor.core.Pairing
+import aria.monitor.core.RemoteRole
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -55,11 +57,16 @@ internal class HttpAuthenticator(
     private fun outcome(response: Response): AuthResult = when {
         response.code == STATUS_UNAUTHORIZED || response.code == STATUS_FORBIDDEN -> AuthResult.Denied
         !response.isSuccessful -> AuthResult.Offline
-        else -> token(response.peekBody(MAX_BODY_BYTES).string())?.let(AuthResult::Ok) ?: AuthResult.Offline
+        else -> ok(response.peekBody(MAX_BODY_BYTES).string()) ?: AuthResult.Offline
     }
 
-    private fun token(body: String): String? {
-        val token = Json.parseToJsonElement(body).jsonObject["token"]?.jsonPrimitive ?: return null
-        return if (token.isString) token.content.takeIf { it.isNotEmpty() } else null
+    private fun ok(body: String): AuthResult.Ok? {
+        val json = Json.parseToJsonElement(body).jsonObject
+        val token = json["token"]?.jsonPrimitive ?: return null
+        if (!token.isString) return null
+        val value = token.content.takeIf { it.isNotEmpty() } ?: return null
+        val role = json["role"] as? JsonPrimitive
+        val remoteRole = if (role?.isString == true && role.content == "control") RemoteRole.Control else RemoteRole.Listen
+        return AuthResult.Ok(value, remoteRole)
     }
 }
