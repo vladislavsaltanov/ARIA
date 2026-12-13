@@ -2,12 +2,16 @@ package aria.monitor.core
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 
 data class BeatGridDto(val bpm: Double, val beatsPerBar: Int, val firstBeatMs: Long?)
 
@@ -111,8 +115,236 @@ sealed interface ControlFrame {
     data class Rejected(val seq: Long, val reason: String?) : ControlFrame
 }
 
+sealed interface RemoteCommand {
+    data object Play : RemoteCommand
+    data object Pause : RemoteCommand
+    data object Stop : RemoteCommand
+    data object Next : RemoteCommand
+    data object Replay : RemoteCommand
+    data object Panic : RemoteCommand
+    data object ClearQueue : RemoteCommand
+    data class SeekTo(val positionMs: Long) : RemoteCommand
+    data class JumpTo(val entryId: String) : RemoteCommand
+    data class PlayTrack(val trackId: String) : RemoteCommand
+    data class RemoveFromQueue(val index: Int) : RemoteCommand
+    data class MoveQueueItem(val from: Int, val to: Int) : RemoteCommand
+    data class CreateProject(val name: String) : RemoteCommand
+    data class RenameProject(val id: String, val name: String) : RemoteCommand
+    data class DeleteProject(val id: String) : RemoteCommand
+    data class SetActiveProject(val id: String) : RemoteCommand
+    data class AddEntry(val projectId: String, val trackId: String) : RemoteCommand
+    data class MoveEntry(val entryId: String, val newIndex: Int) : RemoteCommand
+    data class RemoveEntry(val entryId: String) : RemoteCommand
+    data class SetEntryOverrides(val entryId: String, val overrides: ProjectOverrides?) : RemoteCommand
+    data class SetMasterGain(val gainDb: Double) : RemoteCommand
+    data class SetMuted(val muted: Boolean) : RemoteCommand
+    data class SetPreviewGain(val gainDb: Double) : RemoteCommand
+    data class SetPreviewMuted(val muted: Boolean) : RemoteCommand
+    data class SetTrackGrid(val trackId: String, val grid: BeatGridDto?) : RemoteCommand
+    data class SetDefaultEndAction(val endAction: String) : RemoteCommand
+    data class CreateScript(val name: String) : RemoteCommand
+    data class RenameScript(val id: String, val name: String) : RemoteCommand
+    data class DeleteScript(val id: String) : RemoteCommand
+    data class AddScriptLine(val scriptId: String, val atMs: Long, val text: String, val mentions: List<String>) : RemoteCommand
+    data class UpdateScriptLine(val scriptId: String, val lineId: String, val atMs: Long, val text: String, val mentions: List<String>) : RemoteCommand
+    data class RemoveScriptLine(val scriptId: String, val lineId: String) : RemoteCommand
+}
+
 object ControlCodec {
     private val json = Json { ignoreUnknownKeys = true }
+
+    private const val TICKS_PER_MS = 10_000L
+
+    private val MARKER_ACTION_ORDINALS = mapOf(
+        "Pause" to 0,
+        "None" to 1,
+        "RepeatFromPrevious" to 2,
+        "Restart" to 3,
+    )
+
+    private val FADE_CURVE_ORDINALS = mapOf(
+        "Linear" to 0,
+        "Logarithmic" to 1,
+        "Exponential" to 2,
+        "SCurve" to 3,
+    )
+
+    fun encode(client: String, seq: Long, command: RemoteCommand): String =
+        buildJsonObject {
+            put("client", client)
+            put("seq", seq)
+            put("command", encodeCommand(command))
+        }.toString()
+
+    private fun encodeCommand(command: RemoteCommand): JsonObject =
+        buildJsonObject {
+            when (command) {
+                RemoteCommand.Play -> put("type", "play")
+                RemoteCommand.Pause -> put("type", "pause")
+                RemoteCommand.Stop -> put("type", "stop")
+                RemoteCommand.Next -> put("type", "next")
+                RemoteCommand.Replay -> put("type", "replay")
+                RemoteCommand.Panic -> put("type", "panic")
+                RemoteCommand.ClearQueue -> put("type", "clear_queue")
+                is RemoteCommand.SeekTo -> {
+                    put("type", "seek_to")
+                    put("position_ms", command.positionMs)
+                }
+                is RemoteCommand.JumpTo -> {
+                    put("type", "jump_to")
+                    put("entry", command.entryId)
+                }
+                is RemoteCommand.PlayTrack -> {
+                    put("type", "play_track")
+                    put("track", command.trackId)
+                }
+                is RemoteCommand.RemoveFromQueue -> {
+                    put("type", "remove_from_queue")
+                    put("index", command.index)
+                }
+                is RemoteCommand.MoveQueueItem -> {
+                    put("type", "move_queue_item")
+                    put("from", command.from)
+                    put("to", command.to)
+                }
+                is RemoteCommand.CreateProject -> {
+                    put("type", "create_project")
+                    put("name", command.name)
+                }
+                is RemoteCommand.RenameProject -> {
+                    put("type", "rename_project")
+                    put("id", command.id)
+                    put("name", command.name)
+                }
+                is RemoteCommand.DeleteProject -> {
+                    put("type", "delete_project")
+                    put("id", command.id)
+                }
+                is RemoteCommand.SetActiveProject -> {
+                    put("type", "set_active_project")
+                    put("id", command.id)
+                }
+                is RemoteCommand.AddEntry -> {
+                    put("type", "add_entry")
+                    put("project", command.projectId)
+                    put("track", command.trackId)
+                }
+                is RemoteCommand.MoveEntry -> {
+                    put("type", "move_entry")
+                    put("entry", command.entryId)
+                    put("new_index", command.newIndex)
+                }
+                is RemoteCommand.RemoveEntry -> {
+                    put("type", "remove_entry")
+                    put("entry", command.entryId)
+                }
+                is RemoteCommand.SetEntryOverrides -> {
+                    put("type", "set_entry_overrides")
+                    put("entry", command.entryId)
+                    command.overrides?.let { put("overrides", encodeOverrides(it)) }
+                }
+                is RemoteCommand.SetMasterGain -> {
+                    put("type", "set_master_gain")
+                    put("gain_db", command.gainDb)
+                }
+                is RemoteCommand.SetMuted -> {
+                    put("type", "set_muted")
+                    put("muted", command.muted)
+                }
+                is RemoteCommand.SetPreviewGain -> {
+                    put("type", "set_preview_gain")
+                    put("gain_db", command.gainDb)
+                }
+                is RemoteCommand.SetPreviewMuted -> {
+                    put("type", "set_preview_muted")
+                    put("muted", command.muted)
+                }
+                is RemoteCommand.SetTrackGrid -> {
+                    put("type", "set_track_grid")
+                    put("track", command.trackId)
+                    val grid = command.grid
+                    if (grid == null) {
+                        put("bpm", JsonNull)
+                    } else {
+                        put("bpm", grid.bpm)
+                        put("beats_per_bar", grid.beatsPerBar)
+                        put("first_beat_ms", grid.firstBeatMs ?: 0L)
+                    }
+                }
+                is RemoteCommand.SetDefaultEndAction -> {
+                    put("type", "set_default_end_action")
+                    put("end_action", command.endAction)
+                }
+                is RemoteCommand.CreateScript -> {
+                    put("type", "create_script")
+                    put("name", command.name)
+                }
+                is RemoteCommand.RenameScript -> {
+                    put("type", "rename_script")
+                    put("id", command.id)
+                    put("name", command.name)
+                }
+                is RemoteCommand.DeleteScript -> {
+                    put("type", "delete_script")
+                    put("id", command.id)
+                }
+                is RemoteCommand.AddScriptLine -> {
+                    put("type", "add_script_line")
+                    put("script", command.scriptId)
+                    put("at_ms", command.atMs)
+                    put("text", command.text)
+                    put("mentions", buildJsonArray {
+                        command.mentions.forEach { add(JsonPrimitive(it)) }
+                    })
+                }
+                is RemoteCommand.UpdateScriptLine -> {
+                    put("type", "update_script_line")
+                    put("script", command.scriptId)
+                    put("line", command.lineId)
+                    put("at_ms", command.atMs)
+                    put("text", command.text)
+                    put("mentions", buildJsonArray {
+                        command.mentions.forEach { add(JsonPrimitive(it)) }
+                    })
+                }
+                is RemoteCommand.RemoveScriptLine -> {
+                    put("type", "remove_script_line")
+                    put("script", command.scriptId)
+                    put("line", command.lineId)
+                }
+            }
+        }
+
+    private fun encodeOverrides(overrides: ProjectOverrides): JsonObject =
+        buildJsonObject {
+            overrides.name?.let { put("name", it) }
+            overrides.color?.let { put("color", it) }
+            overrides.note?.let { put("note", it) }
+            overrides.gainDb?.let { put("gain_db", it) }
+            overrides.endAction?.let { put("end_action", it) }
+            overrides.fadeIn?.let {
+                put("in_ticks", it.durationMs * TICKS_PER_MS)
+                put("in_curve", FADE_CURVE_ORDINALS[it.curve] ?: 0)
+            }
+            overrides.fadeOut?.let {
+                put("out_ticks", it.durationMs * TICKS_PER_MS)
+                put("out_curve", FADE_CURVE_ORDINALS[it.curve] ?: 0)
+            }
+            overrides.cueInMs?.let { put("cue_in_ticks", it * TICKS_PER_MS) }
+            overrides.cueOutMs?.let { put("cue_out_ticks", it * TICKS_PER_MS) }
+            overrides.markers?.let { markers ->
+                put("markers", buildJsonArray {
+                    markers.forEach { marker ->
+                        add(buildJsonObject {
+                            put("name", marker.name)
+                            put("position_ticks", marker.positionMs * TICKS_PER_MS)
+                            put("action", MARKER_ACTION_ORDINALS[marker.action] ?: 0)
+                        })
+                    }
+                })
+            }
+            overrides.backingTrackId?.let { put("backing", it) }
+        }
 
     fun decode(text: String): ControlFrame? =
         try {
