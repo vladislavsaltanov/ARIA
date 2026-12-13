@@ -106,5 +106,5 @@ public sealed class RenameEntryHeadlessTests : IDisposable
         (center.EntryListBox.ContainerFromIndex(index) as Control)?
             .GetVisualDescendants()
             .OfType<TextBlock>()
-            .FirstOrDefault(block => block.Text is not null && block.Text.Contains("song") || block.Text is not null && block.Text.Contains("Моя песня") || block.Text is not null && block.Text.Contains("Через фокус"));
+            .FirstOrDefault(block => block.Text is { } t && (t.Contains("song") || t.Contains("Моя песня") || t.Contains("Через фокус")));
 }

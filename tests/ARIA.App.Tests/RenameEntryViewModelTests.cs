@@ -239,6 +239,52 @@ public sealed class RenameEntryViewModelTests
         }
     }
 
+    [Fact]
+    public void CommitRename_NameOnlyOverrideCleared_BecomesNull()
+    {
+        var (bus, _, vm) = Setup(TrackEntry(new ProjectOverrides(Name: "старое")));
+        using var _ = vm;
+
+        vm.BeginEntryRename(vm.Projects[0].Entries[0]);
+        vm.RenameDraft = "   ";
+        vm.CommitEntryRename();
+
+        Assert.Null(OverridesOf(bus, 0));
+        Assert.Equal("test", vm.Projects[0].Entries[0].DisplayName);
+    }
+
+    [Fact]
+    public void PendingRename_CommitsOnProjectChange()
+    {
+        var first = new Project(ProjectId.New(), "First", [TrackEntry()]);
+        var second = new Project(ProjectId.New(), "Second", []);
+        using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+        bus.Submit(new ClientId("setup"), 1, new LoadShow([TestTrack], [first, second], first.Id));
+        using var vm = new ProjectsViewModel(bus, () => [TestTrack]);
+
+        vm.BeginEntryRename(vm.Projects[0].Entries[0]);
+        vm.RenameDraft = "Переименован";
+        vm.SelectedProject = vm.Projects[1];
+
+        Assert.False(vm.IsRenamingEntry);
+        Assert.Equal("Переименован", OverridesOf(bus, 0)!.Name);
+    }
+
+    [Fact]
+    public void PendingRename_CommitsBeforeNoteEdit()
+    {
+        var (bus, _, vm) = Setup(TrackEntry(), NoteEntry("ремарка"));
+        using var _ = vm;
+
+        vm.BeginEntryRename(vm.Projects[0].Entries[0]);
+        vm.RenameDraft = "Мой трек";
+        vm.BeginNoteEdit(vm.Projects[0].Entries[1]);
+
+        Assert.False(vm.IsRenamingEntry);
+        Assert.True(vm.IsEditingNote);
+        Assert.Equal("Мой трек", OverridesOf(bus, 0)!.Name);
+    }
+
     private static string FolderProjectJson(string dir) =>
         File.ReadAllText(Aria.App.Services.ProjectFolder.ProjectPath(dir));
 
