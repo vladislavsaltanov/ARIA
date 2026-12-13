@@ -7,11 +7,13 @@ import aria.monitor.core.SettingsStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 interface OnboardingStore {
@@ -46,12 +48,16 @@ class AppFlowViewModel(
     val monitorStopped: StateFlow<Boolean> = stopped.asStateFlow()
     private val wanted = MutableStateFlow(false)
     val monitoringWanted: StateFlow<Boolean> = wanted.asStateFlow()
+    private val storedRole = MutableStateFlow<RemoteRole?>(null)
 
     @Volatile
     private var deliberate = false
     private var visible = true
     private var returningFromBackground = false
     private var armed = false
+    private var rolePending = false
+    private var armGeneration = 0
+    private var deferredArm: Job? = null
 
     init {
         viewModelScope.launch {
@@ -64,6 +70,11 @@ class AppFlowViewModel(
                     hadSession = true
                     armed = true
                     stopped.value = false
+                    if (monitoringGated()) {
+                        deliberate = true
+                        stopped.value = false
+                        stopServiceIfActive()
+                    }
                 } else if (hadSession) {
                     hadSession = false
                     armed = false
@@ -79,12 +90,19 @@ class AppFlowViewModel(
             }
         }
         viewModelScope.launch {
+            var previous: RemoteRole? = controlRole.value
             controlRole.collect { role ->
-                if (role == RemoteRole.Control && !wanted.value && armed) {
-                    armed = false
-                    deliberate = true
-                    stopped.value = false
-                    sessions.stop()
+                val transitioningToListen = role == RemoteRole.Listen && previous != RemoteRole.Listen
+                previous = role
+                if (monitoringGated()) {
+                    if (serviceActive()) {
+                        deliberate = true
+                        stopped.value = false
+                        stopServiceIfActive()
+                    }
+                } else if (transitioningToListen && current.value == Destination.Monitor && !serviceActive()) {
+                    deliberate = false
+                    rearm()
                 }
             }
         }
@@ -112,9 +130,11 @@ class AppFlowViewModel(
     fun setMonitoringWanted(enabled: Boolean) {
         wanted.value = enabled
         if (enabled) {
+            cancelDeferredArm()
             deliberate = false
             rearm()
         } else {
+            cancelDeferredArm()
             armed = false
             deliberate = true
             stopped.value = false
@@ -122,7 +142,21 @@ class AppFlowViewModel(
         }
     }
 
-    private fun monitoringGated() = controlRole.value == RemoteRole.Control && !wanted.value
+    private fun monitoringGated() = (controlRole.value ?: storedRole.value) == RemoteRole.Control && !wanted.value
+
+    private fun serviceActive() = armed || sessions.session.value != null
+
+    private fun stopServiceIfActive() {
+        if (serviceActive()) sessions.stop()
+        armed = false
+    }
+
+    private fun cancelDeferredArm() {
+        rolePending = false
+        armGeneration++
+        deferredArm?.cancel()
+        deferredArm = null
+    }
 
     private fun rearm() {
         if (current.value == Destination.Monitor) arm(null)
@@ -142,6 +176,8 @@ class AppFlowViewModel(
 
     fun forgetHost() {
         if (current.value != Destination.Monitor) return
+        cancelDeferredArm()
+        storedRole.value = null
         armed = false
         wanted.value = false
         deliberate = true
@@ -163,25 +199,35 @@ class AppFlowViewModel(
         if (current.value !is Destination.Pairing) return
         current.value = Destination.Monitor
         deliberate = false
-        appScope.launch {
+        cancelDeferredArm()
+        storedRole.value = null
+        rolePending = true
+        val generation = armGeneration
+        deferredArm = appScope.launch {
             settings.savePairing(pairing)
             onPairingChanged(pairing)
             notSaved.value = settings.loadPairing() != pairing
+            controlRole.first { it != null }
+            if (generation != armGeneration) return@launch
+            rolePending = false
             arm(pairing)
         }
     }
 
     private suspend fun afterOnboarding(): Destination {
         val pairing = settings.loadPairing() ?: return Destination.Pairing(canCancel = false)
+        storedRole.value = settings.loadPairingRole()
         onPairingChanged(pairing)
         arm(null)
         return Destination.Monitor
     }
 
     private fun arm(pairing: Pairing?) {
+        if (rolePending) return
         if (monitoringGated()) {
             armed = false
             stopped.value = false
+            stopServiceIfActive()
             return
         }
         armed = sessions.start(pairing)

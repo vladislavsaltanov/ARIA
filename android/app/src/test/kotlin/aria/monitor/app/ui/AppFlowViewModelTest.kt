@@ -115,7 +115,7 @@ private fun TestScope.flowOver(
     store: SettingsStore,
     onboarding: OnboardingStore,
     source: HeldSessionSource = HeldSessionSource(),
-    role: StateFlow<RemoteRole?> = MutableStateFlow(null),
+    role: StateFlow<RemoteRole?> = MutableStateFlow(RemoteRole.Listen),
     onPairingChanged: ((Pairing?) -> Unit)? = null,
 ): AppFlowViewModel {
     Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
@@ -708,22 +708,27 @@ class AppFlowViewModelTest {
     }
 
     @Test
-    fun controlRoleSkipsArmForReturningUserWhileMonitoringIsUnwanted() = runTest {
-        val store = RecordingStore().apply { pairing = SHOW_PAIRING }
+    fun storedControlRoleSkipsArmWhileLiveRoleIsStillNull() = runTest {
+        val store = RecordingStore().apply {
+            pairing = SHOW_PAIRING
+            pairingRole = RemoteRole.Control
+        }
         val source = HeldSessionSource()
-        val flow = flowOver(store, FakeOnboarding(done = true), source, role = MutableStateFlow(RemoteRole.Control))
+        val flow = flowOver(store, FakeOnboarding(done = true), source, role = MutableStateFlow<RemoteRole?>(null))
 
         assertEquals(Destination.Monitor, flow.destination.value)
         assertFalse(flow.monitoringWanted.value)
         assertTrue(source.starts.isEmpty())
+        assertEquals(0, source.stopCalls)
         assertFalse(flow.monitorStopped.value)
     }
 
     @Test
-    fun controlRoleSkipsArmAfterPairingWhileMonitoringIsUnwanted() = runTest {
+    fun freshPairingStartsNothingWhenControlRoleArrivesUnwanted() = runTest {
         val store = RecordingStore()
         val source = HeldSessionSource()
-        val flow = flowOver(store, FakeOnboarding(done = true), source, role = MutableStateFlow(RemoteRole.Control))
+        val role = MutableStateFlow<RemoteRole?>(null)
+        val flow = flowOver(store, FakeOnboarding(done = true), source, role = role)
 
         flow.paired(NEW_PAIRING)
         runCurrent()
@@ -732,12 +737,37 @@ class AppFlowViewModelTest {
         assertEquals(Destination.Monitor, flow.destination.value)
         assertTrue(source.starts.isEmpty())
         assertFalse(flow.monitorStopped.value)
+
+        role.value = RemoteRole.Control
+        runCurrent()
+
+        assertTrue(source.starts.isEmpty())
+        assertFalse(flow.monitorStopped.value)
+        assertFalse(flow.monitoringWanted.value)
     }
 
     @Test
-    fun controlRoleArrivingWhileTheServiceRunsStopsIt() = runTest {
-        val store = RecordingStore().apply { pairing = SHOW_PAIRING }
+    fun freshPairingDefersArmUntilListenRoleArrives() = runTest {
+        val store = RecordingStore()
         val source = HeldSessionSource()
+        val role = MutableStateFlow<RemoteRole?>(null)
+        val flow = flowOver(store, FakeOnboarding(done = true), source, role = role)
+
+        flow.paired(NEW_PAIRING)
+        runCurrent()
+        assertTrue(source.starts.isEmpty())
+
+        role.value = RemoteRole.Listen
+        runCurrent()
+
+        assertEquals(listOf<Pairing?>(NEW_PAIRING), source.starts.toList())
+        assertFalse(flow.monitorStopped.value)
+    }
+
+    @Test
+    fun controlRoleArrivingWhileTheServiceRunsStopsItAndStaysQuietAfterSettling() = runTest {
+        val store = RecordingStore().apply { pairing = SHOW_PAIRING }
+        val source = HeldSessionSource(ShowRig(this).session)
         val role = MutableStateFlow<RemoteRole?>(null)
         val flow = flowOver(store, FakeOnboarding(done = true), source, role = role)
         assertEquals(listOf<Pairing?>(null), source.starts.toList())
@@ -748,6 +778,72 @@ class AppFlowViewModelTest {
         assertEquals(1, source.stopCalls)
         assertFalse(flow.monitorStopped.value)
         assertFalse(flow.monitoringWanted.value)
+
+        source.hold(null)
+        source.reportStop(deliberate = true)
+        runCurrent()
+
+        assertEquals(1, source.stopCalls)
+        assertFalse(flow.monitorStopped.value)
+    }
+
+    @Test
+    fun listenRoleArrivingAfterAGatedSkipRearmsTheService() = runTest {
+        val store = RecordingStore().apply {
+            pairing = SHOW_PAIRING
+            pairingRole = RemoteRole.Control
+        }
+        val source = HeldSessionSource()
+        val role = MutableStateFlow<RemoteRole?>(null)
+        val flow = flowOver(store, FakeOnboarding(done = true), source, role = role)
+        assertTrue(source.starts.isEmpty())
+
+        role.value = RemoteRole.Listen
+        runCurrent()
+
+        assertEquals(listOf<Pairing?>(null), source.starts.toList())
+        assertFalse(flow.monitorStopped.value)
+    }
+
+    @Test
+    fun sessionArrivingWhileGatedStopsTheService() = runTest {
+        val store = RecordingStore().apply {
+            pairing = SHOW_PAIRING
+            pairingRole = RemoteRole.Control
+        }
+        val source = HeldSessionSource()
+        val flow = flowOver(store, FakeOnboarding(done = true), source, role = MutableStateFlow<RemoteRole?>(null))
+        assertTrue(source.starts.isEmpty())
+        assertEquals(0, source.stopCalls)
+
+        source.hold(ShowRig(this).session)
+        runCurrent()
+
+        assertEquals(1, source.stopCalls)
+        assertFalse(flow.monitorStopped.value)
+    }
+
+    @Test
+    fun enablingMonitoringSurvivesBackgroundAndResume() = runTest {
+        val store = RecordingStore().apply {
+            pairing = SHOW_PAIRING
+            pairingRole = RemoteRole.Control
+        }
+        val source = HeldSessionSource()
+        val flow = flowOver(store, FakeOnboarding(done = true), source, role = MutableStateFlow<RemoteRole?>(null))
+        assertTrue(source.starts.isEmpty())
+
+        flow.setMonitoringWanted(true)
+        runCurrent()
+        assertEquals(listOf<Pairing?>(null), source.starts.toList())
+
+        flow.onActivityStopped(changingConfigurations = false)
+        flow.resume()
+        runCurrent()
+
+        assertTrue(flow.monitoringWanted.value)
+        assertEquals(listOf<Pairing?>(null, null), source.starts.toList())
+        assertFalse(flow.monitorStopped.value)
     }
 
     @Test
