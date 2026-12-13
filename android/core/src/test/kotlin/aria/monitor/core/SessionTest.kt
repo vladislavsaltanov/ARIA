@@ -162,7 +162,7 @@ class SessionTest {
     }
 
     @Test
-    fun latencyChangeRepublishesPlanWithCompensatedTrimWithoutTimelineReset() = runTest {
+    fun latencyChangeRepublishesPlanWithSlewedTrimWithoutTimelineReset() = runTest {
         val rig = playing()
         rig.session.setTrim(100)
         runCurrent()
@@ -170,14 +170,38 @@ class SessionTest {
         val before = rig.engine.plans.last()
 
         rig.engine.latencyMs = 40.0
-        val published = rig.engine.plans.size
-        step(500)
-
-        assertTrue(rig.engine.plans.size > published)
+        var previousTrimUs = before.trimUs
+        var converged = false
+        repeat(60) {
+            val published = rig.engine.plans.size
+            step(250)
+            assertTrue(rig.engine.plans.size > published)
+            val plan = rig.engine.plans.last()
+            assertTrue(plan.trimUs >= previousTrimUs, "trimUs must not retreat while converging: ${plan.trimUs} < $previousTrimUs")
+            assertTrue(
+                plan.trimUs - previousTrimUs <= 4_000L,
+                "per-publish trimUs delta ${plan.trimUs - previousTrimUs} exceeds snap-safe slew",
+            )
+            previousTrimUs = plan.trimUs
+            if (kotlin.math.abs(plan.trimUs - 140_000L) <= 1_000L) converged = true
+        }
+        assertTrue(converged, "trimUs did not converge to compensated value")
         val plan = rig.engine.plans.last()
-        assertEquals(140_000L, plan.trimUs)
         assertEquals(before.voices, plan.voices)
         assertTrue(plan.generation > before.generation)
+    }
+
+    @Test
+    fun streamReopenAdoptsFreshLatencyImmediately() = runTest {
+        val rig = playing()
+        assertEquals(0L, rig.engine.plans.last().trimUs)
+
+        rig.engine.latencyMs = 200.0
+        rig.engine.reopen()
+        runCurrent()
+        step(500)
+
+        assertEquals(200_000L, rig.engine.plans.last().trimUs)
     }
 
     @Test
@@ -192,8 +216,13 @@ class SessionTest {
         val stats = rig.socket.sent("stats").last()
         assertEquals(100.0, stats.number("trimMs"))
         assertEquals(40.0, stats.number("outputLatencyMs"))
-        assertEquals(140_000L, rig.engine.plans.last().trimUs)
         assertEquals(100, rig.session.state.value.trimMs)
+        val partial = rig.engine.plans.last().trimUs
+        assertTrue(partial > 100_000L && partial < 140_000L, "compensation should still be slewing, got $partial")
+
+        step(8000)
+
+        assertTrue(kotlin.math.abs(rig.engine.plans.last().trimUs - 140_000L) <= 1_000L)
     }
 
     @Test
