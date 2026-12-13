@@ -88,11 +88,9 @@ class ControlSession(
         }
     }
 
-    fun stop() {
-        onControl {
-            halt()
-            mutableState.update { it.copy(link = ControlLink.Idle) }
-        }
+    fun stop(): Job = control.launch {
+        halt()
+        mutableState.update { it.copy(link = ControlLink.Idle) }
     }
 
     fun send(command: RemoteCommand): Boolean {
@@ -209,7 +207,7 @@ class ControlSession(
         oldSocket?.close()
     }
 
-    private suspend fun received(text: String) {
+    private suspend fun received(id: Long, text: String) {
         when (val frame = ControlCodec.decode(text)) {
             null -> Unit
             is ControlFrame.Snapshot -> {
@@ -223,7 +221,7 @@ class ControlSession(
                 }
                 if (!previewPushed) {
                     previewPushed = true
-                    pushPreview()
+                    pushPreview(id)
                 }
             }
             is ControlFrame.TransportUpdated -> mutableState.update { it.copy(transport = frame.state) }
@@ -242,8 +240,9 @@ class ControlSession(
         }
     }
 
-    private suspend fun pushPreview() {
+    private suspend fun pushPreview(id: Long) {
         val settings = previewSettings()
+        if (id != socketId) return
         send(RemoteCommand.SetPreviewGain(pctToGainDb(settings.gainPct)))
         send(RemoteCommand.SetPreviewMuted(settings.muted))
     }
@@ -252,7 +251,7 @@ class ControlSession(
         override fun onOpen() = whileCurrent { opened() }
 
         override fun onText(text: String) {
-            whileCurrent { received(text) }
+            whileCurrent { received(id, text) }
         }
 
         override fun onClosed(unauthorized: Boolean) = whileCurrent { connectionLost(unauthorized) }

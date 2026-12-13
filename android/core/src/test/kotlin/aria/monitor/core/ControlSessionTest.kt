@@ -2,7 +2,11 @@
 
 package aria.monitor.core
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -69,9 +73,13 @@ class ControlRig(scope: TestScope, var preview: PreviewSettings = PreviewSetting
 
     var previewCalls = 0
 
+    var previewSuspend: (suspend (Int) -> Unit)? = null
+
     val session = ControlSession(scope.backgroundScope, authenticator, transport, store) {
         previewCalls++
-        preview
+        val captured = preview
+        previewSuspend?.invoke(previewCalls)
+        captured
     }
 
     val socket: FakeControlSocket get() = transport.sockets.last()
@@ -416,5 +424,82 @@ class ControlSessionTest {
         assertEquals(ControlLink.Idle, rig.session.state.value.link)
         assertEquals(0, rig.authenticator.calls.size)
         assertTrue(rig.transport.sockets.isEmpty())
+    }
+
+    @Test
+    fun stalePreviewPushDoesNotFireOnNewConnectionAfterSuspension() = runTest {
+        val rig = ControlRig(this)
+        rig.authenticator.respond = { AuthResult.Ok("token-$it", RemoteRole.Control) }
+        val gate = CompletableDeferred<Unit>()
+        rig.previewSuspend = { call -> if (call == 1) gate.await() }
+
+        rig.session.start(SHOW_PAIRING)
+        runCurrent()
+        val firstSocket = rig.socket
+        firstSocket.open()
+        runCurrent()
+        assertEquals(ControlLink.Online, rig.session.state.value.link)
+
+        firstSocket.text(controlFixture("snapshot.json"))
+        runCurrent()
+        assertEquals(1, rig.previewCalls)
+        assertTrue(firstSocket.sentTexts.isEmpty())
+
+        rig.session.stop()
+        runCurrent()
+        assertTrue(firstSocket.closed)
+
+        rig.session.start(OTHER_PAIRING)
+        runCurrent()
+        val secondSocket = rig.socket
+        assertEquals(OTHER_PAIRING, secondSocket.pairing)
+        secondSocket.open()
+        runCurrent()
+        assertEquals(ControlLink.Online, rig.session.state.value.link)
+
+        rig.preview = PreviewSettings(muted = false, gainPct = 100.0)
+        secondSocket.text(controlFixture("snapshot.json"))
+        runCurrent()
+        assertEquals(2, rig.previewCalls)
+        assertEquals(listOf("set_preview_gain", "set_preview_muted"), secondSocket.commandTypes())
+        assertEquals(listOf(0.0), secondSocket.frames().take(1).map { it.command().getValue("gain_db").jsonPrimitive.double })
+        assertEquals(listOf(1L, 2L), secondSocket.frames().map { it.getValue("seq").jsonPrimitive.long })
+
+        gate.complete(Unit)
+        runCurrent()
+
+        assertTrue(firstSocket.sentTexts.isEmpty())
+        assertEquals(listOf("set_preview_gain", "set_preview_muted"), secondSocket.commandTypes())
+        assertEquals(listOf(0.0), secondSocket.frames().take(1).map { it.command().getValue("gain_db").jsonPrimitive.double })
+        assertEquals(listOf(false), secondSocket.frames().drop(1).map { it.command().getValue("muted").jsonPrimitive.boolean })
+        assertEquals(listOf(1L, 2L), secondSocket.frames().map { it.getValue("seq").jsonPrimitive.long })
+    }
+
+    @Test
+    fun stopJobJoinsHaltBeforeOwnerScopeCancelled() = runTest {
+        val ownerJob = Job()
+        val owner = CoroutineScope(StandardTestDispatcher(testScheduler) + ownerJob)
+        val clock = TestClock(testScheduler)
+        val authenticator = FakeAuthenticator(clock)
+        authenticator.respond = { AuthResult.Ok("token-$it", RemoteRole.Control) }
+        val transport = FakeControlTransport()
+        val session = ControlSession(owner, authenticator, transport, FakeStore()) { PreviewSettings() }
+
+        session.start(SHOW_PAIRING)
+        runCurrent()
+        val socket = transport.sockets.last()
+        socket.open()
+        runCurrent()
+        assertEquals(ControlLink.Online, session.state.value.link)
+        assertFalse(socket.closed)
+
+        val stopped: Any? = session.stop()
+        val stopJob = stopped as? Job ?: error("stop() must return the halt Job so the owner can join it before cancelling its scope")
+        stopJob.join()
+        ownerJob.cancel()
+        runCurrent()
+
+        assertTrue(socket.closed)
+        assertEquals(ControlLink.Idle, session.state.value.link)
     }
 }
