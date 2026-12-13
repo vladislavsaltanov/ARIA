@@ -21,16 +21,19 @@ import androidx.compose.ui.unit.dp
 private val SignalBarHeights = listOf(6.dp, 9.dp, 12.dp, 15.dp)
 private val SignalBarShape = RoundedCornerShape(1.dp)
 
-@Composable
-internal fun SignalBars(level: Int, modifier: Modifier = Modifier) {
-    val bars = level.coerceIn(0, 4)
-    val labelRes = when (bars) {
+internal fun qualityLabelRes(level: Int): Int =
+    when (level.coerceIn(0, 4)) {
         0 -> R.string.quality_none
         1 -> R.string.quality_weak
         2 -> R.string.quality_medium
         3 -> R.string.quality_good
         else -> R.string.quality_excellent
     }
+
+@Composable
+internal fun SignalBars(level: Int, modifier: Modifier = Modifier) {
+    val bars = level.coerceIn(0, 4)
+    val labelRes = qualityLabelRes(bars)
     val filled = when (bars) {
         0 -> StageColors.Fault
         1, 2 -> StageColors.Signal

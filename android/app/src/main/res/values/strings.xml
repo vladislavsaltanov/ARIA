@@ -95,6 +95,8 @@
     <string name="notification_pause">Пауза</string>
     <string name="notification_play">Играть</string>
     <string name="notification_next">Далее</string>
+    <string name="notification_lufs_format">LUFS %1$s</string>
+    <string name="notification_lufs_none">LUFS —</string>
     <string name="quality_none">нет связи</string>
     <string name="quality_weak">слабая</string>
     <string name="quality_medium">средняя</string>

@@ -2,6 +2,8 @@ package aria.monitor.app
 
 import aria.monitor.R
 import aria.monitor.app.ui.LinkStatus
+import aria.monitor.app.ui.StageColors
+import aria.monitor.app.ui.qualityLabelRes
 import aria.monitor.app.ui.textRes
 import aria.monitor.app.ui.toUi
 import aria.monitor.core.SAMPLE_RATE
@@ -10,6 +12,8 @@ import aria.monitor.core.SessionState
 import aria.monitor.core.VoiceTimeline
 import aria.monitor.core.frameAt
 import aria.monitor.core.formatClockMs
+import aria.monitor.core.monitorSignalLevel
+import androidx.compose.ui.graphics.toArgb
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -45,6 +49,7 @@ internal data class MonitorLiveInfo(
 internal data class MonitorTick(
     val status: LinkStatus,
     val live: MonitorLiveInfo,
+    val signalBars: Int = 0,
 )
 
 private val NO_LIVE = MonitorLiveInfo(trackTitle = null, elapsedMs = null, progressTotalMs = 1, progressMs = 0)
@@ -55,6 +60,7 @@ internal fun monitorTick(state: SessionState, hostNowUs: Double?): MonitorTick =
     MonitorTick(
         status = state.toUi().status,
         live = state.timeline?.let { timeline -> hostNowUs?.let { monitorLiveInfo(timeline, it) } } ?: NO_LIVE,
+        signalBars = monitorSignalLevel(state.link, state.uncertaintyUs),
     )
 
 private fun monitorLiveInfo(timeline: ServerMessage.Timeline, hostNowUs: Double): MonitorLiveInfo {
@@ -100,9 +106,27 @@ private fun ticker(minIntervalMs: Long): Flow<Unit> =
 
 internal fun Context.createMonitorChannel() {
     getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-        NotificationChannel(MONITOR_CHANNEL, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW),
+        NotificationChannel(MONITOR_CHANNEL, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW)
+            .apply { lockscreenVisibility = liveNotificationVisibility() },
     )
 }
+
+internal fun liveNotificationVisibility(): Int = Notification.VISIBILITY_PUBLIC
+
+internal data class PromotedStyleSpec(
+    val segmentColorArgb: Int,
+    val pointColorArgb: Int,
+    val trackerIconRes: Int,
+    val visibility: Int,
+)
+
+internal fun promotedStyleSpec(): PromotedStyleSpec =
+    PromotedStyleSpec(
+        segmentColorArgb = StageColors.Signal.toArgb(),
+        pointColorArgb = 0xFFFFFFFF.toInt(),
+        trackerIconRes = R.drawable.ic_progress_tracker,
+        visibility = Notification.VISIBILITY_PUBLIC,
+    )
 
 internal fun Context.promotedNotificationsAllowed(): Boolean =
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
@@ -112,18 +136,23 @@ internal fun Context.promotedNotificationsAllowed(): Boolean =
 internal fun Notification.Builder.promoteLive(
     progressTotalMs: Int,
     progressMs: Int,
+    progressPointMs: Int?,
     trackerIcon: Icon,
     shortCriticalText: String?,
 ) {
-    setStyle(
-        Notification.ProgressStyle()
-            .addProgressSegment(Notification.ProgressStyle.Segment(progressTotalMs.coerceAtLeast(1)))
-            .setProgress(progressMs.coerceAtLeast(0))
-            .setStyledByProgress(false)
-            .setProgressTrackerIcon(trackerIcon),
-    )
+    val spec = promotedStyleSpec()
+    val style = Notification.ProgressStyle()
+        .addProgressSegment(
+            Notification.ProgressStyle.Segment(progressTotalMs.coerceAtLeast(1)).setColor(spec.segmentColorArgb),
+        )
+        .setProgress(progressMs.coerceAtLeast(0))
+        .setStyledByProgress(false)
+        .setProgressTrackerIcon(trackerIcon)
+    progressPointMs?.let { position ->
+        style.addProgressPoint(Notification.ProgressStyle.Point(position).setColor(spec.pointColorArgb))
+    }
+    setStyle(style)
     shortCriticalText?.takeIf { it.length <= SHORT_CRITICAL_MAX_LENGTH }?.let { setShortCriticalText(it) }
-    setVisibility(Notification.VISIBILITY_PUBLIC)
     addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
 }
 
@@ -140,21 +169,31 @@ internal fun Context.monitorNotification(tick: MonitorTick, stop: Intent): Notif
         .setSmallIcon(android.R.drawable.ic_media_play)
         .setContentTitle(getString(R.string.app_name))
         .setContentText(text)
+        .setSubText(subText(tick))
         .setContentIntent(openApp())
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setShowWhen(false)
+        .setVisibility(liveNotificationVisibility())
         .setCategory(Notification.CATEGORY_SERVICE)
         .addAction(stopAction(stop))
     if (promoted) {
         builder.promoteLive(
             live.progressTotalMs,
             live.progressMs,
-            Icon.createWithResource(this, android.R.drawable.ic_media_play),
+            null,
+            Icon.createWithResource(this, promotedStyleSpec().trackerIconRes),
             elapsedText,
         )
     }
     return builder.build()
+}
+
+private fun Context.subText(tick: MonitorTick): String {
+    val status = statusText(tick.status)
+    if (tick.signalBars <= 0) return status
+    val quality = getString(R.string.quality_description, getString(qualityLabelRes(tick.signalBars)))
+    return "$status · $quality"
 }
 
 private fun Context.statusText(status: LinkStatus): String =

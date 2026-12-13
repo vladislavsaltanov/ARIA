@@ -1,6 +1,9 @@
 package aria.monitor.app
 
 import aria.monitor.R
+import aria.monitor.app.ui.controlSignalBars
+import aria.monitor.app.ui.lufsDisplay
+import aria.monitor.app.ui.qualityLabelRes
 import aria.monitor.app.ui.statusTitle
 import aria.monitor.app.ui.trackTotalEndMs
 import aria.monitor.core.ControlLink
@@ -35,28 +38,36 @@ internal data class ControlLiveContent(
     val nextTitle: String?,
     val progressTotalMs: Int,
     val progressMs: Int,
+    val progressPointMs: Int?,
     val shortCriticalText: String?,
     val playing: Boolean,
+    val lufsText: String?,
+    val signalLevel: Int,
 )
 
-internal fun controlLiveContent(state: ControlState): ControlLiveContent {
+internal fun controlLiveContent(state: ControlState, nowMs: Long = System.currentTimeMillis()): ControlLiveContent {
     val transport = state.transport
     val totalMs = trackTotalEndMs(transport?.current)
     val positionMs = state.positionMs
+    val cueInMs = transport?.current?.cueInMs
     return ControlLiveContent(
         title = statusTitle(transport?.status, positionMs),
         currentTitle = transport?.current?.displayName,
         nextTitle = transport?.next?.displayName,
         progressTotalMs = totalMs?.let { value -> minOf(value, Int.MAX_VALUE.toLong()) }?.toInt() ?: 1,
         progressMs = if (totalMs != null && positionMs != null) positionMs.coerceIn(0, totalMs).toInt() else 0,
+        progressPointMs = cueInMs?.takeIf { cueIn -> cueIn > 0 && totalMs != null && cueIn < totalMs }?.toInt(),
         shortCriticalText = positionMs?.let(::formatClockMs)?.takeIf { it.length <= SHORT_CRITICAL_MAX_LENGTH },
         playing = transport?.status == "Playing",
+        lufsText = state.lufs?.let { lufsDisplay(it).first },
+        signalLevel = controlSignalBars(state, nowMs),
     )
 }
 
 internal fun Context.createControlChannel() {
     getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-        NotificationChannel(CONTROL_CHANNEL, getString(R.string.notification_channel_control), NotificationManager.IMPORTANCE_LOW),
+        NotificationChannel(CONTROL_CHANNEL, getString(R.string.notification_channel_control), NotificationManager.IMPORTANCE_LOW)
+            .apply { lockscreenVisibility = liveNotificationVisibility() },
     )
 }
 
@@ -80,10 +91,12 @@ internal fun Context.controlNotification(content: ControlLiveContent): Notificat
         .setSmallIcon(android.R.drawable.ic_media_play)
         .setContentTitle(content.title)
         .setContentText(text)
+        .setSubText(subText(content))
         .setContentIntent(openApp())
         .setOngoing(true)
         .setOnlyAlertOnce(true)
         .setShowWhen(false)
+        .setVisibility(liveNotificationVisibility())
         .setCategory(Notification.CATEGORY_SERVICE)
         .addAction(toggleAction)
         .addAction(nextAction)
@@ -91,7 +104,8 @@ internal fun Context.controlNotification(content: ControlLiveContent): Notificat
         builder.promoteLive(
             content.progressTotalMs,
             content.progressMs,
-            Icon.createWithResource(this, android.R.drawable.ic_media_play),
+            content.progressPointMs,
+            Icon.createWithResource(this, promotedStyleSpec().trackerIconRes),
             content.shortCriticalText,
         )
     }
@@ -106,6 +120,14 @@ internal data class ControlActionIntentSpec(
 internal fun controlActionIntentSpec(action: String): ControlActionIntentSpec =
     ControlActionIntentSpec(targetClass = ControlActionReceiver::class.java.name, action = action)
 
+private fun Context.subText(content: ControlLiveContent): String {
+    val lufsPart = content.lufsText?.let { lufsText ->
+        getString(R.string.notification_lufs_format, getString(R.string.level_db, lufsText))
+    } ?: getString(R.string.notification_lufs_none)
+    val quality = getString(R.string.quality_description, getString(qualityLabelRes(content.signalLevel)))
+    return "$lufsPart · $quality"
+}
+
 private fun Context.controlActionIntent(action: String): Intent {
     val spec = controlActionIntentSpec(action)
     return Intent().setComponent(ComponentName(packageName, spec.targetClass)).setAction(spec.action)
@@ -116,7 +138,7 @@ internal fun startControlNotifications(context: Context, session: ControlSession
     appContext.createControlChannel()
     AppStores.scope.launch {
         session.state
-            .map { state -> controlLiveContent(state) to (state.link != ControlLink.Idle) }
+            .map { state -> controlLiveContent(state, System.currentTimeMillis()) to (state.link != ControlLink.Idle) }
             .distinctUntilChanged()
             .conflate()
             .transform { update ->

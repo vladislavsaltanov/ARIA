@@ -1,7 +1,12 @@
 package aria.monitor.app
 
+import aria.monitor.R
 import aria.monitor.app.ui.LinkStatus
+import aria.monitor.app.ui.StageColors
 import aria.monitor.app.ui.controlSignalBars
+import aria.monitor.app.ui.lufsDisplay
+import android.app.Notification
+import androidx.compose.ui.graphics.toArgb
 import aria.monitor.core.ControlLink
 import aria.monitor.core.ControlState
 import aria.monitor.core.DeckContent
@@ -126,14 +131,19 @@ class LiveNotificationTest {
         assertEquals(65_000L, tick.live.elapsedMs)
     }
 
-    private fun deck(name: String, durationMs: Long? = 200_000L, cueOutMs: Long? = null) = DeckContent(
+    private fun deck(
+        name: String,
+        durationMs: Long? = 200_000L,
+        cueOutMs: Long? = null,
+        cueInMs: Long? = null,
+    ) = DeckContent(
         entryId = "e1",
         trackId = "t1",
         displayName = name,
         color = null,
         endAction = "stop",
         durationMs = durationMs,
-        cueInMs = null,
+        cueInMs = cueInMs,
         cueOutMs = cueOutMs,
         grid = null,
         markers = emptyList(),
@@ -146,6 +156,7 @@ class LiveNotificationTest {
         current: DeckContent? = deck("Господин"),
         next: DeckContent? = deck("Финал"),
         link: ControlLink = ControlLink.Online,
+        lufs: Double? = null,
     ) = ControlState(
         link = link,
         role = null,
@@ -155,7 +166,7 @@ class LiveNotificationTest {
         mixer = null,
         positionMs = positionMs,
         remainingMs = 99_000L,
-        lufs = null,
+        lufs = lufs,
     )
 
     @Test
@@ -202,6 +213,55 @@ class LiveNotificationTest {
         val content = controlLiveContent(controlState(positionMs = 250_000L))
 
         assertEquals(200_000, content.progressMs)
+    }
+
+    @Test
+    fun controlContentLufsTextMatchesSoundTab() {
+        assertEquals("-12,3", controlLiveContent(controlState(lufs = -12.34)).lufsText)
+        assertEquals(lufsDisplay(-12.34).first, controlLiveContent(controlState(lufs = -12.34)).lufsText)
+        assertEquals(lufsDisplay(5.0).first, controlLiveContent(controlState(lufs = 5.0)).lufsText)
+        assertNull(controlLiveContent(controlState()).lufsText)
+    }
+
+    @Test
+    fun controlContentSignalLevelUsesEstimator() {
+        val steady = controlState().copy(
+            lastFrameAtMs = 0L,
+            lastPositionAtMs = 0L,
+            positionGapAvgMs = 100.0,
+            positionGapMaxMs = 120L,
+        )
+        assertEquals(4, controlLiveContent(steady, nowMs = 100L).signalLevel)
+        assertEquals(1, controlLiveContent(steady, nowMs = 10_000L).signalLevel)
+        assertEquals(0, controlLiveContent(controlState(link = ControlLink.Offline)).signalLevel)
+    }
+
+    @Test
+    fun controlContentCuePointMarksPlaybackStart() {
+        assertEquals(5_000, controlLiveContent(controlState(current = deck("Господин", cueInMs = 5_000L))).progressPointMs)
+        assertNull(controlLiveContent(controlState(current = deck("Господин", cueInMs = 0L))).progressPointMs)
+        assertNull(controlLiveContent(controlState(current = deck("Господин", cueInMs = 200_000L))).progressPointMs)
+        assertNull(controlLiveContent(controlState(current = deck("Господин", cueInMs = 250_000L))).progressPointMs)
+        assertNull(controlLiveContent(controlState()).progressPointMs)
+    }
+
+    @Test
+    fun promotedStyleUsesAppAmberSegmentAndCustomTracker() {
+        val spec = promotedStyleSpec()
+
+        assertEquals(0xFFE5A63B.toInt(), spec.segmentColorArgb)
+        assertEquals(StageColors.Signal.toArgb(), spec.segmentColorArgb)
+        assertEquals(0xFFFFFFFF.toInt(), spec.pointColorArgb)
+        assertEquals(R.drawable.ic_progress_tracker, spec.trackerIconRes)
+        assertEquals(Notification.VISIBILITY_PUBLIC, spec.visibility)
+        assertEquals(Notification.VISIBILITY_PUBLIC, liveNotificationVisibility())
+    }
+
+    @Test
+    fun monitorTickCarriesSignalBars() {
+        assertEquals(3, monitorTick(sessionState(), hostNowUs = null).signalBars)
+        assertEquals(0, monitorTick(sessionState(link = LinkState.Offline), hostNowUs = null).signalBars)
+        assertEquals(1, monitorTick(sessionState(link = LinkState.Syncing), hostNowUs = null).signalBars)
     }
 
     @Test
