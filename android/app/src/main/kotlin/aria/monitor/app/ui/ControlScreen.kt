@@ -108,10 +108,21 @@ fun ControlScreen(viewModel: ControlViewModel) {
                         ControlNow(control, send)
                     }
 
-                    ControlTab.Queue -> StubTab(R.string.subtab_queue)
+                    ControlTab.Queue -> Column(
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        ControlQueue(control, send)
+                    }
+
                     ControlTab.Projects -> StubTab(R.string.subtab_projects)
                     ControlTab.Script -> StubTab(R.string.subtab_script)
-                    ControlTab.Sound -> StubTab(R.string.subtab_sound)
+                    ControlTab.Sound -> Column(
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        ControlSound(control, ui.preview, send, viewModel::savePreview)
+                    }
                 }
             }
             Button(

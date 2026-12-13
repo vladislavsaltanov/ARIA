@@ -1,0 +1,238 @@
+package aria.monitor.app.ui
+
+import aria.monitor.R
+import aria.monitor.core.ControlLink
+import aria.monitor.core.ControlState
+import aria.monitor.core.PreviewSettings
+import aria.monitor.core.RemoteCommand
+import aria.monitor.core.formatDb
+import aria.monitor.core.gainDbToPct
+import aria.monitor.core.pctToGainDb
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import kotlin.math.floor
+import kotlin.math.min
+
+private const val GAIN_PCT_MIN = 0f
+private const val GAIN_PCT_MAX = 125f
+private const val GAIN_PCT_MIN_DB = 0.0
+private const val GAIN_PCT_MAX_DB = 125.0
+private const val GAIN_PCT_DEFAULT = 100.0
+private const val GAIN_PCT_STEPS = 124
+private const val LUFS_FLOOR_DB = -60.0
+private const val LUFS_SPAN_DB = 60.0
+private const val LUFS_HOT_DB = -18.0
+private const val NO_LUFS_VALUE = "—"
+private const val RATIO_MIN = 0f
+private const val RATIO_MAX = 1f
+
+private val SoundPanelShape = RoundedCornerShape(8.dp)
+private val SoundButtonShape = RoundedCornerShape(6.dp)
+
+internal fun lufsDisplay(value: Double?): Pair<String, Float> {
+    val raw = value ?: return NO_LUFS_VALUE to RATIO_MIN
+    val clamped = min(raw, 0.0)
+    val fraction = ((clamped - LUFS_FLOOR_DB) / LUFS_SPAN_DB).toFloat().coerceIn(RATIO_MIN, RATIO_MAX)
+    return formatDb(clamped) to fraction
+}
+
+internal fun masterGainCommands(muted: Boolean, pct: Double): List<RemoteCommand> {
+    val gain = RemoteCommand.SetMasterGain(pctToGainDb(pct))
+    return if (muted) listOf(RemoteCommand.SetMuted(false), gain) else listOf(gain)
+}
+
+@Composable
+internal fun ControlSound(
+    control: ControlState,
+    preview: PreviewSettings,
+    send: (RemoteCommand) -> Unit,
+    savePreview: (PreviewSettings) -> Unit,
+) {
+    val mixer = control.mixer
+    val online = control.link == ControlLink.Online
+    val masterEnabled = online && mixer != null
+    val (lufsText, lufsFraction) = lufsDisplay(control.lufs)
+    val lufsHot = control.lufs?.let { min(it, 0.0) > LUFS_HOT_DB } == true
+    val lufsValueText = if (control.lufs == null) lufsText else stringResource(R.string.level_db, lufsText)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SoundPanel {
+            GainRow(
+                labelRes = R.string.label_master,
+                valuePct = mixer?.let { gainDbToPct(it.masterGainDb) } ?: GAIN_PCT_DEFAULT,
+                muted = mixer?.muted ?: false,
+                enabled = masterEnabled,
+                descriptionRes = R.string.master_description,
+                onGain = { pct -> masterGainCommands(mixer?.muted ?: false, pct).forEach { send(it) } },
+                onMuteToggle = { mixer?.let { send(RemoteCommand.SetMuted(!it.muted)) } },
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.label_lufs), style = StageText.Label)
+                    Text(
+                        text = lufsValueText,
+                        style = StageText.Value,
+                        color = if (lufsHot) StageColors.Fault else StageColors.Foreground,
+                        maxLines = 1,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(12.dp)
+                        .background(StageColors.SurfaceHigh, RoundedCornerShape(2.dp)),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(lufsFraction)
+                            .height(12.dp)
+                            .background(if (lufsHot) StageColors.Fault else StageColors.Signal, RoundedCornerShape(2.dp)),
+                    )
+                }
+            }
+        }
+        SoundPanel {
+            GainRow(
+                labelRes = R.string.label_preview,
+                valuePct = preview.gainPct,
+                muted = preview.muted,
+                enabled = true,
+                descriptionRes = R.string.preview_description,
+                onGain = { pct -> savePreview(PreviewSettings(muted = preview.muted, gainPct = pct)) },
+                onMuteToggle = { savePreview(PreviewSettings(muted = !preview.muted, gainPct = preview.gainPct)) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun SoundPanel(content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(StageColors.Surface, SoundPanelShape)
+            .border(1.dp, StageColors.Line, SoundPanelShape)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun GainRow(
+    labelRes: Int,
+    valuePct: Double,
+    muted: Boolean,
+    enabled: Boolean,
+    descriptionRes: Int,
+    onGain: (Double) -> Unit,
+    onMuteToggle: () -> Unit,
+) {
+    var dragPct by remember { mutableStateOf<Float?>(null) }
+    val settled = valuePct.coerceIn(GAIN_PCT_MIN_DB, GAIN_PCT_MAX_DB)
+    val sliderValue = (dragPct?.toDouble() ?: settled).toFloat()
+    val shownPct = floor(sliderValue.toDouble() + 0.5).toInt()
+    val pctText = stringResource(R.string.sound_gain_percent, shownPct)
+    val description = stringResource(descriptionRes)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(labelRes), style = StageText.Label)
+            Text(
+                text = pctText,
+                style = StageText.Value,
+                color = if (muted) StageColors.Dim else StageColors.Foreground,
+                maxLines = 1,
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Slider(
+                value = sliderValue,
+                onValueChange = { dragPct = it.coerceIn(GAIN_PCT_MIN, GAIN_PCT_MAX) },
+                onValueChangeFinished = {
+                    val finished = dragPct
+                    dragPct = null
+                    if (finished != null) {
+                        onGain(floor(finished.toDouble() + 0.5).coerceIn(GAIN_PCT_MIN_DB, GAIN_PCT_MAX_DB))
+                    }
+                },
+                enabled = enabled,
+                valueRange = GAIN_PCT_MIN..GAIN_PCT_MAX,
+                steps = GAIN_PCT_STEPS,
+                colors = SliderDefaults.colors(
+                    thumbColor = StageColors.Signal,
+                    activeTrackColor = StageColors.Signal,
+                    inactiveTrackColor = StageColors.SurfaceHigh,
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .semantics {
+                        contentDescription = description
+                        stateDescription = pctText
+                    },
+            )
+            MuteButton(muted = muted, enabled = enabled, onClick = onMuteToggle)
+        }
+    }
+}
+
+@Composable
+private fun MuteButton(muted: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val stateText = stringResource(if (muted) R.string.sound_state_muted else R.string.sound_state_unmuted)
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = SoundButtonShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (muted) StageColors.SignalSoft else StageColors.SurfaceAlt,
+            contentColor = if (muted) StageColors.Signal else StageColors.Foreground,
+            disabledContainerColor = StageColors.SurfaceHigh,
+            disabledContentColor = StageColors.Dim,
+        ),
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .widthIn(min = 72.dp)
+            .semantics { stateDescription = stateText },
+    ) {
+        Text(stringResource(R.string.mute_button), style = StageText.Chip, maxLines = 1)
+    }
+}

@@ -130,4 +130,21 @@
     <string name="end_action_stop">Стоп</string>
     <string name="end_action_replay">Повтор</string>
     <string name="end_action_advance">Далее</string>
+    <string name="queue_empty">пусто</string>
+    <string name="queue_clear">ОЧИСТИТЬ</string>
+    <string name="queue_clear_title">Очистить очередь?</string>
+    <string name="queue_clear_body">В очереди не останется ни одного трека.</string>
+    <string name="queue_up_description">Выше в очереди</string>
+    <string name="queue_down_description">Ниже в очереди</string>
+    <string name="queue_remove_description">Убрать из очереди</string>
+    <string name="queue_playing">Сейчас играет</string>
+    <string name="label_master">МАСТЕР</string>
+    <string name="label_lufs">LUFS</string>
+    <string name="label_preview">ПРЕДПРОСЛУШКА</string>
+    <string name="sound_gain_percent">%1$d %%</string>
+    <string name="mute_button">MUTE</string>
+    <string name="master_description">Главный уровень</string>
+    <string name="preview_description">Уровень предпрослушки</string>
+    <string name="sound_state_muted">Заглушено</string>
+    <string name="sound_state_unmuted">Включено</string>
 </resources>

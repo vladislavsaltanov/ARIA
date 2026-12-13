@@ -20,7 +20,11 @@ import kotlinx.coroutines.launch
 
 private const val UI_STOP_TIMEOUT_MS = 5_000L
 
-data class ControlUiState(val control: ControlState, val effectiveRole: RemoteRole?)
+data class ControlUiState(
+    val control: ControlState,
+    val effectiveRole: RemoteRole?,
+    val preview: PreviewSettings = PreviewSettings(),
+)
 
 class ControlViewModel(
     private val session: ControlSession,
@@ -31,9 +35,11 @@ class ControlViewModel(
     private var loadedRole: RemoteRole? = null
     private var hasLoaded = false
     private var liveRoleSeen = false
+    private val savedPreview = MutableStateFlow(PreviewSettings())
+    private var previewSaved = false
 
-    val state: StateFlow<ControlUiState> = combine(session.state, savedRole) { control, saved ->
-        ControlUiState(control = control, effectiveRole = control.role ?: saved)
+    val state: StateFlow<ControlUiState> = combine(session.state, savedRole, savedPreview) { control, saved, preview ->
+        ControlUiState(control = control, effectiveRole = control.role ?: saved, preview = preview)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS),
@@ -41,6 +47,10 @@ class ControlViewModel(
     )
 
     init {
+        viewModelScope.launch {
+            val loaded = store.loadPreviewSettings()
+            if (!previewSaved) savedPreview.value = loaded
+        }
         viewModelScope.launch {
             val loaded = store.loadPairingRole()
             if (!liveRoleSeen) {
@@ -82,6 +92,8 @@ class ControlViewModel(
     fun send(command: RemoteCommand): Boolean = session.send(command)
 
     fun savePreview(settings: PreviewSettings) {
+        previewSaved = true
+        savedPreview.value = settings
         scope.launch {
             store.savePreviewSettings(settings)
             send(RemoteCommand.SetPreviewGain(pctToGainDb(settings.gainPct)))

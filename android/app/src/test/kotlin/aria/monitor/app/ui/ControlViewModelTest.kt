@@ -12,6 +12,7 @@ import aria.monitor.core.DeckContent
 import aria.monitor.core.MonitorSocket
 import aria.monitor.core.Pairing
 import aria.monitor.core.PreviewSettings
+import aria.monitor.core.QueueItem
 import aria.monitor.core.RemoteCommand
 import aria.monitor.core.RemoteRole
 import aria.monitor.core.SettingsStore
@@ -388,6 +389,84 @@ class ControlViewModelTest {
         assertEquals(null, bpmCommand("t1", "abc", null))
         assertEquals(null, bpmCommand("t1", "12o", null))
     }
+
+    @Test
+    fun isQueuePlayingPrefersEntryIdAndFallsBackToTrackId() {
+        val current = deck(trackId = "t1").copy(entryId = "e1")
+        assertTrue(isQueuePlaying(queueItem(trackId = "t9", entryId = "e1"), current))
+        assertFalse(isQueuePlaying(queueItem(trackId = "t1", entryId = "e2"), current))
+        assertTrue(isQueuePlaying(queueItem(trackId = "t1", entryId = null), current))
+        assertFalse(isQueuePlaying(queueItem(trackId = "t2", entryId = null), current))
+
+        val noEntry = deck(trackId = "t1").copy(entryId = null)
+        assertTrue(isQueuePlaying(queueItem(trackId = "t1", entryId = "e9"), noEntry))
+        assertFalse(isQueuePlaying(queueItem(trackId = "t2", entryId = "e9"), noEntry))
+        assertFalse(isQueuePlaying(queueItem(trackId = "t1", entryId = "e1"), null))
+    }
+
+    @Test
+    fun queueColorArgbParsesHexColors() {
+        assertEquals(0xFF22AA66L, queueColorArgb("#22aa66"))
+        assertEquals(0xFF3A7BD5L, queueColorArgb("#3A7BD5"))
+        assertEquals(0x8022AA66L, queueColorArgb("#8022aa66"))
+        assertEquals(null, queueColorArgb(null))
+        assertEquals(null, queueColorArgb("red"))
+        assertEquals(null, queueColorArgb("#12345"))
+    }
+
+    @Test
+    fun lufsDisplayMatchesWebClampAndFloor() {
+        assertEquals("—", lufsDisplay(null).first)
+        assertEquals(0f, lufsDisplay(null).second, 0.001f)
+        assertEquals("-70", lufsDisplay(-70.0).first)
+        assertEquals(0f, lufsDisplay(-70.0).second, 0.001f)
+        assertEquals("-60", lufsDisplay(-60.0).first)
+        assertEquals(0f, lufsDisplay(-60.0).second, 0.001f)
+        assertEquals("-18", lufsDisplay(-18.0).first)
+        assertEquals(0.7f, lufsDisplay(-18.0).second, 0.001f)
+        assertEquals("-10", lufsDisplay(-10.0).first)
+        assertEquals(0.8333f, lufsDisplay(-10.0).second, 0.001f)
+        assertEquals("-9,5", lufsDisplay(-9.5).first)
+        assertEquals(0.8417f, lufsDisplay(-9.5).second, 0.001f)
+        assertEquals("0", lufsDisplay(3.0).first)
+        assertEquals(1f, lufsDisplay(3.0).second, 0.001f)
+    }
+
+    @Test
+    fun masterGainCommandsUnmutesBeforeSettingGainWhenMuted() {
+        assertEquals(
+            listOf(RemoteCommand.SetMuted(false), RemoteCommand.SetMasterGain(-12.0)),
+            masterGainCommands(muted = true, pct = 50.0),
+        )
+        assertEquals(
+            listOf(RemoteCommand.SetMasterGain(-12.0)),
+            masterGainCommands(muted = false, pct = 50.0),
+        )
+        assertEquals(
+            listOf(RemoteCommand.SetMuted(false), RemoteCommand.SetMasterGain(-80.0)),
+            masterGainCommands(muted = true, pct = 0.0),
+        )
+        assertEquals(
+            listOf(RemoteCommand.SetMasterGain(0.0)),
+            masterGainCommands(muted = false, pct = 100.0),
+        )
+    }
+
+    @Test
+    fun previewComesFromTheStoreAndFollowsSavePreview() = runTest {
+        val rig = ControlRig(this)
+        rig.store.previewSettings = PreviewSettings(muted = true, gainPct = 50.0)
+        val viewModel = rig.viewModel()
+        runCurrent()
+
+        assertEquals(PreviewSettings(muted = true, gainPct = 50.0), viewModel.state.value.preview)
+
+        viewModel.savePreview(PreviewSettings(muted = false, gainPct = 75.0))
+        runCurrent()
+
+        assertEquals(PreviewSettings(muted = false, gainPct = 75.0), viewModel.state.value.preview)
+        assertEquals(PreviewSettings(muted = false, gainPct = 75.0), rig.store.previewSettings)
+    }
 }
 
 private fun deck(
@@ -408,6 +487,13 @@ private fun deck(
     grid = grid,
     markers = emptyList(),
     backingTrackId = null,
+)
+
+private fun queueItem(trackId: String, entryId: String?): QueueItem = QueueItem(
+    entryId = entryId,
+    trackId = trackId,
+    displayName = trackId,
+    color = null,
 )
 
 private fun transport(current: DeckContent? = null, next: DeckContent? = null): TransportState = TransportState(
