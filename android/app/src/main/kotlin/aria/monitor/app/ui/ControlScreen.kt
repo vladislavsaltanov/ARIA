@@ -2,7 +2,10 @@ package aria.monitor.app.ui
 
 import aria.monitor.R
 import aria.monitor.core.ControlLink
+import aria.monitor.core.ControlSignalInput
+import aria.monitor.core.ControlState
 import aria.monitor.core.RemoteCommand
+import aria.monitor.core.controlSignalLevel
 import aria.monitor.core.formatClockMs
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -32,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,6 +52,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 
 private enum class ControlTab(val titleRes: Int) {
     Now(R.string.subtab_now),
@@ -61,6 +66,7 @@ private enum class ControlTab(val titleRes: Int) {
 
 private val ControlButtonShape = RoundedCornerShape(6.dp)
 private const val MAX_CONTENT_WIDTH_DP = 520
+private const val SIGNAL_TICK_MS = 1_000L
 
 @Composable
 fun ControlScreen(
@@ -96,6 +102,13 @@ fun ControlScreen(
     }
     val online = control.link == ControlLink.Online
     val panicEnabled = online && control.transport?.status != "Panicked"
+    var signalNowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(SIGNAL_TICK_MS)
+            signalNowMs = System.currentTimeMillis()
+        }
+    }
     Box(Modifier.fillMaxSize().background(StageColors.Background)) {
         Column(
             modifier = Modifier
@@ -106,12 +119,17 @@ fun ControlScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(
                     text = statusTitle(control.transport?.status, control.positionMs),
                     style = StageText.Title,
                     modifier = Modifier.weight(1f),
                 )
+                SignalBars(controlSignalBars(control, signalNowMs))
                 ConnectionChip(control.link)
             }
             FlowRow(
@@ -336,6 +354,19 @@ fun ControlScreen(
             },
         )
     }
+}
+
+internal fun controlSignalBars(state: ControlState, nowMs: Long): Int {
+    val status = state.transport?.status
+    return controlSignalLevel(
+        ControlSignalInput(
+            link = state.link,
+            streamActive = status == "Playing" || status == "Paused",
+            msSinceLastFrame = state.lastFrameAtMs?.let { (nowMs - it).coerceAtLeast(0L) },
+            avgGapMs = state.positionGapAvgMs,
+            maxGapMs = state.positionGapMaxMs,
+        ),
+    )
 }
 
 internal fun statusTitle(status: String?, positionMs: Long?): String {

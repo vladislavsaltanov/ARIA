@@ -1,0 +1,123 @@
+package aria.monitor.app
+
+import aria.monitor.R
+import aria.monitor.app.ui.statusTitle
+import aria.monitor.app.ui.trackTotalEndMs
+import aria.monitor.core.ControlLink
+import aria.monitor.core.ControlSession
+import aria.monitor.core.ControlState
+import aria.monitor.core.formatClockMs
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.graphics.drawable.Icon
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.launch
+
+internal const val CONTROL_CHANNEL = "control"
+internal const val CONTROL_NOTIFICATION_ID = 3
+internal const val CONTROL_NOTIFICATION_INTERVAL_MS = 1000L
+
+internal const val CONTROL_ACTION_TOGGLE = "aria.monitor.action.CONTROL_TOGGLE"
+internal const val CONTROL_ACTION_NEXT = "aria.monitor.action.CONTROL_NEXT"
+
+internal data class ControlLiveContent(
+    val title: String,
+    val currentTitle: String?,
+    val nextTitle: String?,
+    val progressTotalMs: Int,
+    val progressMs: Int,
+    val shortCriticalText: String?,
+    val playing: Boolean,
+)
+
+internal fun controlLiveContent(state: ControlState): ControlLiveContent {
+    val transport = state.transport
+    val totalMs = trackTotalEndMs(transport?.current)
+    val positionMs = state.positionMs
+    return ControlLiveContent(
+        title = statusTitle(transport?.status, positionMs),
+        currentTitle = transport?.current?.displayName,
+        nextTitle = transport?.next?.displayName,
+        progressTotalMs = totalMs?.let { value -> minOf(value, Int.MAX_VALUE.toLong()) }?.toInt() ?: 1,
+        progressMs = if (totalMs != null && positionMs != null) positionMs.coerceIn(0, totalMs).toInt() else 0,
+        shortCriticalText = positionMs?.let(::formatClockMs)?.takeIf { it.length <= SHORT_CRITICAL_MAX_LENGTH },
+        playing = transport?.status == "Playing",
+    )
+}
+
+internal fun Context.createControlChannel() {
+    getSystemService(NotificationManager::class.java)?.createNotificationChannel(
+        NotificationChannel(CONTROL_CHANNEL, getString(R.string.notification_channel_control), NotificationManager.IMPORTANCE_LOW),
+    )
+}
+
+internal fun Context.controlNotification(content: ControlLiveContent): Notification {
+    val promoted = promotedNotificationsAllowed()
+    val text = buildString {
+        append(content.currentTitle ?: getString(R.string.title_none))
+        content.nextTitle?.let { append(" · ").append(getString(R.string.next_format, it)) }
+    }
+    val toggleAction = Notification.Action.Builder(
+        Icon.createWithResource(this, if (content.playing) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play),
+        getString(if (content.playing) R.string.notification_pause else R.string.notification_play),
+        PendingIntent.getBroadcast(this, 1, controlActionIntent(CONTROL_ACTION_TOGGLE), PendingIntent.FLAG_IMMUTABLE),
+    ).build()
+    val nextAction = Notification.Action.Builder(
+        Icon.createWithResource(this, android.R.drawable.ic_media_next),
+        getString(R.string.notification_next),
+        PendingIntent.getBroadcast(this, 2, controlActionIntent(CONTROL_ACTION_NEXT), PendingIntent.FLAG_IMMUTABLE),
+    ).build()
+    val builder = Notification.Builder(this, CONTROL_CHANNEL)
+        .setSmallIcon(android.R.drawable.ic_media_play)
+        .setContentTitle(content.title)
+        .setContentText(text)
+        .setContentIntent(openApp())
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setShowWhen(false)
+        .setCategory(Notification.CATEGORY_SERVICE)
+        .addAction(toggleAction)
+        .addAction(nextAction)
+    if (promoted) {
+        builder.promoteLive(
+            content.progressTotalMs,
+            content.progressMs,
+            Icon.createWithResource(this, android.R.drawable.ic_media_play),
+            content.shortCriticalText,
+        )
+    }
+    return builder.build()
+}
+
+private fun Context.controlActionIntent(action: String): Intent = Intent(action).setPackage(packageName)
+
+internal fun startControlNotifications(context: Context, session: ControlSession) {
+    val appContext = context.applicationContext
+    appContext.createControlChannel()
+    AppStores.scope.launch {
+        session.state
+            .map { state -> controlLiveContent(state) to (state.link != ControlLink.Idle) }
+            .distinctUntilChanged()
+            .conflate()
+            .transform { update ->
+                emit(update)
+                delay(CONTROL_NOTIFICATION_INTERVAL_MS)
+            }
+            .collect { (content, active) ->
+                val manager = appContext.getSystemService(NotificationManager::class.java) ?: return@collect
+                if (!active || !appContext.notificationsGranted()) {
+                    manager.cancel(CONTROL_NOTIFICATION_ID)
+                } else {
+                    manager.notify(CONTROL_NOTIFICATION_ID, appContext.controlNotification(content))
+                }
+            }
+    }
+}

@@ -50,7 +50,10 @@ internal object AppStores {
                 HttpAuthenticator(client, ActiveHost()),
                 OkHttpControlTransport(client),
                 store,
-            ) { store.loadPreviewSettings() }.also { control = it }
+            ) { store.loadPreviewSettings() }.also {
+                control = it
+                startControlNotifications(context, it)
+            }
         }
 
     @Synchronized

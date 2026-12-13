@@ -1,7 +1,6 @@
 package aria.monitor.app
 
 import aria.monitor.app.ui.LinkStatus
-import aria.monitor.app.ui.toUi
 import aria.monitor.core.Pairing
 import aria.monitor.core.Session
 import android.app.NotificationManager
@@ -68,10 +67,11 @@ class MonitorService : Service() {
         )
         createMonitorChannel()
         ui.launch {
-            instance.session.filterNotNull().first().state.notificationUpdates(NOTIFICATION_MIN_INTERVAL_MS).collect { status ->
+            val session = instance.session.filterNotNull().first()
+            session.state.notificationUpdates(NOTIFICATION_MIN_INTERVAL_MS) { session.hostNowUs() }.collect { tick ->
                 if (foreground && notificationsGranted()) {
                     getSystemService(NotificationManager::class.java)
-                        ?.notify(MONITOR_NOTIFICATION_ID, monitorNotification(status, stopIntent(this@MonitorService)))
+                        ?.notify(MONITOR_NOTIFICATION_ID, monitorNotification(tick, stopIntent(this@MonitorService)))
                 }
             }
         }
@@ -107,8 +107,10 @@ class MonitorService : Service() {
 
     private fun enterForeground(): Boolean {
         if (foreground) return true
-        val status = instance.session.value?.state?.value?.toUi()?.status ?: LinkStatus.Offline
-        val notification = monitorNotification(status, stopIntent(this))
+        val session = instance.session.value
+        val tick = session?.state?.value?.let { monitorTick(it, session.hostNowUs()) }
+            ?: MonitorTick(LinkStatus.Offline, fallbackLiveInfo())
+        val notification = monitorNotification(tick, stopIntent(this))
         try {
             if (Build.VERSION.SDK_INT >= TYPED_FOREGROUND_SDK) {
                 startForeground(MONITOR_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)

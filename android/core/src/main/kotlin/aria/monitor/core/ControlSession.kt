@@ -15,6 +15,8 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.random.Random
 
+private const val POSITION_GAP_WINDOW = 20
+
 private const val CLIENT_SUFFIX_LENGTH = 6
 private const val CLIENT_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789"
 
@@ -34,6 +36,9 @@ data class ControlState(
     val lufsPeakRight: Float? = null,
     val rejectedSignal: Long = 0,
     val pairingEpoch: Long = 0,
+    val lastFrameAtMs: Long? = null,
+    val positionGapAvgMs: Double? = null,
+    val positionGapMaxMs: Long? = null,
 )
 
 class ControlSession(
@@ -41,6 +46,7 @@ class ControlSession(
     private val authenticator: Authenticator,
     private val transport: ControlTransport,
     private val store: SettingsStore,
+    private val clockMs: () -> Long = { System.currentTimeMillis() },
     private val previewSettings: suspend () -> PreviewSettings,
 ) {
     private val control = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]) + controlSerial(scope))
@@ -79,6 +85,10 @@ class ControlSession(
     private var authJob: Job? = null
     private var reconnectDelayMs = LinkPolicy.RECONNECT_MIN_MS
     private var previewPushed = false
+
+    private var lastFrameAtMs: Long? = null
+    private var lastPositionAtMs: Long? = null
+    private val positionGaps = ArrayDeque<Long>()
 
     fun start(pairing: Pairing?) {
         onControl {
@@ -195,7 +205,17 @@ class ControlSession(
         synchronized(sendLock) { connected = true }
         reconnectDelayMs = LinkPolicy.RECONNECT_MIN_MS
         previewPushed = false
-        mutableState.update { it.copy(link = ControlLink.Online) }
+        lastFrameAtMs = null
+        lastPositionAtMs = null
+        positionGaps.clear()
+        mutableState.update {
+            it.copy(
+                link = ControlLink.Online,
+                lastFrameAtMs = null,
+                positionGapAvgMs = null,
+                positionGapMaxMs = null,
+            )
+        }
     }
 
     private fun connectionLost(unauthorized: Boolean) {
@@ -217,9 +237,33 @@ class ControlSession(
         oldSocket?.close()
     }
 
+    private fun recordFrame(positionFrame: Boolean) {
+        val now = clockMs()
+        lastFrameAtMs = now
+        if (positionFrame) {
+            val previous = lastPositionAtMs
+            if (previous != null) {
+                val gap = now - previous
+                if (gap > 0) {
+                    positionGaps.addLast(gap)
+                    if (positionGaps.size > POSITION_GAP_WINDOW) positionGaps.removeFirst()
+                }
+            }
+            lastPositionAtMs = now
+        }
+        mutableState.update {
+            it.copy(
+                lastFrameAtMs = lastFrameAtMs,
+                positionGapAvgMs = positionGaps.takeIf { gaps -> gaps.isNotEmpty() }?.average(),
+                positionGapMaxMs = positionGaps.maxOrNull(),
+            )
+        }
+    }
+
     private suspend fun received(id: Long, text: String) {
-        when (val frame = ControlCodec.decode(text)) {
-            null -> Unit
+        val frame = ControlCodec.decode(text) ?: return
+        recordFrame(frame is ControlFrame.Position)
+        when (frame) {
             is ControlFrame.Snapshot -> {
                 mutableState.update {
                     it.copy(

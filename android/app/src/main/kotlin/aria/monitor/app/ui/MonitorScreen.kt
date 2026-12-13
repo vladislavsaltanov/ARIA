@@ -171,6 +171,7 @@ private fun StatusRow(ui: MonitorUi, showPairingAction: Boolean, showRetryAction
             LinkStatus.NoAudio -> Chip(stringResource(R.string.status_no_audio), Tone.Alarm)
             is LinkStatus.Locked -> Chip(stringResource(R.string.status_locked, status.uncertaintyMs), Tone.Ok)
         }
+        SignalBars(ui.signalBars)
         if (ui.outputMissing) Chip(stringResource(R.string.badge_no_output), Tone.Alarm)
         if (ui.backingFallback) Chip(stringResource(R.string.badge_no_backing), Tone.Neutral)
         if (ui.needsPairing && showPairingAction) ActionChip(stringResource(R.string.pairing_action), controls::openPairing)

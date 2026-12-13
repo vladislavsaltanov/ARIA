@@ -600,4 +600,45 @@ class ControlSessionTest {
         assertEquals(101_000L, state.positionMs)
         assertEquals(64_000L, state.remainingMs)
     }
+
+    @Test
+    fun positionFramesFeedCadenceStatsAndReopenResetsThem() = runTest {
+        var now = 0L
+        val clock = TestClock(testScheduler)
+        val authenticator = FakeAuthenticator(clock)
+        authenticator.respond = { AuthResult.Ok("token-$it", RemoteRole.Control) }
+        val transport = FakeControlTransport()
+        val session = ControlSession(backgroundScope, authenticator, transport, FakeStore(), clockMs = { now }) {
+            PreviewSettings(muted = true, gainPct = 50.0)
+        }
+
+        session.start(SHOW_PAIRING)
+        runCurrent()
+        transport.sockets.last().open()
+        runCurrent()
+
+        now = 1_000L
+        transport.sockets.last().text(controlFixture("position.json"))
+        runCurrent()
+        assertEquals(1_000L, session.state.value.lastFrameAtMs)
+        assertEquals(null, session.state.value.positionGapAvgMs)
+
+        now = 1_100L
+        transport.sockets.last().text(controlFixture("position.json"))
+        runCurrent()
+        now = 1_350L
+        transport.sockets.last().text(controlFixture("position.json"))
+        runCurrent()
+        assertEquals(1_350L, session.state.value.lastFrameAtMs)
+        assertEquals(175.0, session.state.value.positionGapAvgMs)
+        assertEquals(250L, session.state.value.positionGapMaxMs)
+
+        session.start(SHOW_PAIRING)
+        runCurrent()
+        transport.sockets.last().open()
+        runCurrent()
+        assertEquals(null, session.state.value.lastFrameAtMs)
+        assertEquals(null, session.state.value.positionGapAvgMs)
+        assertEquals(null, session.state.value.positionGapMaxMs)
+    }
 }

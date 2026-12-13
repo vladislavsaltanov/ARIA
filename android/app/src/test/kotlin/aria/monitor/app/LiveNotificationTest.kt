@@ -1,0 +1,240 @@
+package aria.monitor.app
+
+import aria.monitor.app.ui.LinkStatus
+import aria.monitor.app.ui.controlSignalBars
+import aria.monitor.core.ControlLink
+import aria.monitor.core.ControlState
+import aria.monitor.core.DeckContent
+import aria.monitor.core.DeckTimeline
+import aria.monitor.core.Levels
+import aria.monitor.core.LinkState
+import aria.monitor.core.NextTimeline
+import aria.monitor.core.RemoteCommand
+import aria.monitor.core.ServerMessage
+import aria.monitor.core.SessionState
+import aria.monitor.core.TransportState
+import aria.monitor.core.VoiceTimeline
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+private const val RATE = 48000.0
+
+private fun voice(playing: Boolean = true, endFrame: Long? = 9_600_000L) = VoiceTimeline(
+    id = 1,
+    epoch = 1,
+    track = "track-1",
+    kind = "backing",
+    fallback = false,
+    gainDb = 0.0,
+    anchorUs = 0L,
+    anchorFrame = 0L,
+    playing = playing,
+    endFrame = endFrame,
+    fade = null,
+)
+
+private fun timeline(title: String? = "Господин", voices: List<VoiceTimeline> = listOf(voice())) =
+    ServerMessage.Timeline(
+        seq = 1,
+        rate = RATE,
+        voices = voices,
+        grid = null,
+        deck = DeckTimeline(status = "Playing", title = title, next = null),
+        test = null,
+    )
+
+private fun sessionState(link: LinkState = LinkState.Locked, tl: ServerMessage.Timeline? = timeline()) = SessionState(
+    link = link,
+    uncertaintyUs = 2_400,
+    timeline = tl,
+    levels = Levels(0.0, true, 0.0, true),
+    trimMs = 0,
+    outputOk = true,
+    testClick = false,
+    kicked = false,
+    needsPairing = false,
+    name = "",
+)
+
+class LiveNotificationTest {
+    @Test
+    fun monitorTickCarriesTrackPositionAndProgress() {
+        val tick = monitorTick(sessionState(), hostNowUs = 101_000_000.0)
+
+        assertEquals(LinkStatus.Locked("2,4"), tick.status)
+        assertEquals("Господин", tick.live.trackTitle)
+        assertEquals(101_000L, tick.live.elapsedMs)
+        assertEquals(200_000, tick.live.progressTotalMs)
+        assertEquals(101_000, tick.live.progressMs)
+    }
+
+    @Test
+    fun monitorTickWithoutTimelineFallsBack() {
+        val tick = monitorTick(sessionState(tl = null), hostNowUs = 101_000_000.0)
+
+        assertNull(tick.live.trackTitle)
+        assertNull(tick.live.elapsedMs)
+        assertEquals(1, tick.live.progressTotalMs)
+        assertEquals(0, tick.live.progressMs)
+    }
+
+    @Test
+    fun monitorTickWithoutHostClockFallsBack() {
+        val tick = monitorTick(sessionState(), hostNowUs = null)
+
+        assertNull(tick.live.elapsedMs)
+        assertEquals(1, tick.live.progressTotalMs)
+        assertEquals(0, tick.live.progressMs)
+    }
+
+    @Test
+    fun monitorTickPositionClampsToTrackEnd() {
+        val tick = monitorTick(sessionState(), hostNowUs = 500_000_000.0)
+
+        assertEquals(200_000, tick.live.progressMs)
+        assertEquals(200_000L, tick.live.elapsedMs)
+    }
+
+    @Test
+    fun monitorTickPausedVoiceKeepsAnchorPosition() {
+        val tl = timeline(voices = listOf(voice(playing = false, endFrame = 9_600_000L)))
+        val state = sessionState(tl = tl).copy(timeline = tl)
+        val paused = state.copy(
+            timeline = tl.copy(
+                voices = listOf(
+                    VoiceTimeline(
+                        id = 1, epoch = 1, track = "track-1", kind = "backing", fallback = false,
+                        gainDb = 0.0, anchorUs = 0L, anchorFrame = 4_800_000L, playing = false,
+                        endFrame = 9_600_000L, fade = null,
+                    ),
+                ),
+            ),
+        )
+
+        val tick = monitorTick(paused, hostNowUs = 300_000_000.0)
+
+        assertEquals(100_000L, tick.live.elapsedMs)
+    }
+
+    @Test
+    fun monitorTickUntitledDeckKeepsPositionWithoutTitle() {
+        val tick = monitorTick(sessionState(tl = timeline(title = null)), hostNowUs = 65_000_000.0)
+
+        assertNull(tick.live.trackTitle)
+        assertEquals(65_000L, tick.live.elapsedMs)
+    }
+
+    private fun deck(name: String, durationMs: Long? = 200_000L, cueOutMs: Long? = null) = DeckContent(
+        entryId = "e1",
+        trackId = "t1",
+        displayName = name,
+        color = null,
+        endAction = "stop",
+        durationMs = durationMs,
+        cueInMs = null,
+        cueOutMs = cueOutMs,
+        grid = null,
+        markers = emptyList(),
+        backingTrackId = null,
+    )
+
+    private fun controlState(
+        status: String? = "Playing",
+        positionMs: Long? = 101_000L,
+        current: DeckContent? = deck("Господин"),
+        next: DeckContent? = deck("Финал"),
+        link: ControlLink = ControlLink.Online,
+    ) = ControlState(
+        link = link,
+        role = null,
+        show = null,
+        transport = status?.let { TransportState(status = it, current = current, next = next, faulted = emptyList()) },
+        queue = emptyList(),
+        mixer = null,
+        positionMs = positionMs,
+        remainingMs = 99_000L,
+        lufs = null,
+    )
+
+    @Test
+    fun controlContentPlaying() {
+        val content = controlLiveContent(controlState())
+
+        assertEquals("Играет · 1:41", content.title)
+        assertEquals("Господин", content.currentTitle)
+        assertEquals("Финал", content.nextTitle)
+        assertEquals(200_000, content.progressTotalMs)
+        assertEquals(101_000, content.progressMs)
+        assertEquals("1:41", content.shortCriticalText)
+        assertTrue(content.playing)
+    }
+
+    @Test
+    fun controlContentPaused() {
+        val content = controlLiveContent(controlState(status = "Paused"))
+
+        assertEquals("Пауза · 1:41", content.title)
+        assertEquals(false, content.playing)
+        assertEquals("1:41", content.shortCriticalText)
+    }
+
+    @Test
+    fun controlContentStoppedHasNoPosition() {
+        val content = controlLiveContent(controlState(status = "Stopped", positionMs = null, current = null, next = null))
+
+        assertEquals("Стоп", content.title)
+        assertNull(content.shortCriticalText)
+        assertEquals(1, content.progressTotalMs)
+        assertEquals(0, content.progressMs)
+    }
+
+    @Test
+    fun controlContentCueOutDefinesTrackWindow() {
+        val content = controlLiveContent(controlState(current = deck("Господин", durationMs = 300_000L, cueOutMs = 180_000L)))
+
+        assertEquals(180_000, content.progressTotalMs)
+    }
+
+    @Test
+    fun controlContentPositionClampsToWindow() {
+        val content = controlLiveContent(controlState(positionMs = 250_000L))
+
+        assertEquals(200_000, content.progressMs)
+    }
+
+    @Test
+    fun controlToggleCommandDependsOnStatus() {
+        assertEquals(RemoteCommand.Pause, controlToggleCommand("Playing"))
+        assertEquals(RemoteCommand.Play, controlToggleCommand("Paused"))
+        assertEquals(RemoteCommand.Play, controlToggleCommand("Stopped"))
+        assertEquals(RemoteCommand.Play, controlToggleCommand(null))
+    }
+
+    @Test
+    fun controlSignalBarsDegradeWithSilenceWhilePlaying() {
+        val state = controlState().copy(lastFrameAtMs = 0L, positionGapAvgMs = 100.0, positionGapMaxMs = 120L)
+
+        assertEquals(4, controlSignalBars(state, nowMs = 100L))
+        assertEquals(2, controlSignalBars(state, nowMs = 2_500L))
+        assertEquals(1, controlSignalBars(state, nowMs = 10_000L))
+        assertEquals(0, controlSignalBars(state.copy(link = ControlLink.Offline), nowMs = 100L))
+    }
+
+    @Test
+    fun controlSignalBarsKeepCadenceWhileStopped() {
+        val state = controlState(status = "Stopped", positionMs = null, current = null, next = null)
+            .copy(lastFrameAtMs = 0L, positionGapAvgMs = 100.0, positionGapMaxMs = 120L)
+
+        assertEquals(4, controlSignalBars(state, nowMs = 60_000L))
+    }
+
+    @Test
+    fun controlActionMapping() {
+        assertEquals(RemoteCommand.Pause, controlCommandForAction(CONTROL_ACTION_TOGGLE, "Playing"))
+        assertEquals(RemoteCommand.Next, controlCommandForAction(CONTROL_ACTION_NEXT, "Playing"))
+        assertNull(controlCommandForAction("aria.monitor.action.OTHER", "Playing"))
+        assertNull(controlCommandForAction(null, "Playing"))
+    }
+}

@@ -52,7 +52,7 @@ class ServicePolicyTest {
     fun theNotificationFollowsTheDisplayedStatusOnly() = runTest {
         val states = MutableStateFlow(state(LinkState.Offline))
         val shown = mutableListOf<LinkStatus>()
-        val job = launch { states.notificationUpdates(MIN_INTERVAL_MS).collect { shown += it } }
+        val job = launch { states.notificationUpdates(MIN_INTERVAL_MS) { null }.collect { shown += it.status } }
         runCurrent()
 
         states.value = state(LinkState.Connecting)
@@ -70,7 +70,7 @@ class ServicePolicyTest {
     fun aFlickeringStatusIsPostedAtMostOncePerInterval() = runTest {
         val states = MutableStateFlow(state(LinkState.Locked, 1000))
         val shown = mutableListOf<LinkStatus>()
-        val job = launch { states.notificationUpdates(MIN_INTERVAL_MS).collect { shown += it } }
+        val job = launch { states.notificationUpdates(MIN_INTERVAL_MS) { null }.collect { shown += it.status } }
         runCurrent()
 
         repeat(16) { tick ->
@@ -88,7 +88,7 @@ class ServicePolicyTest {
     fun theNotificationShowsNoAudioWhileLinkedWithoutSound() = runTest {
         val states = MutableStateFlow(state(LinkState.Locked, 1000))
         val shown = mutableListOf<LinkStatus>()
-        val job = launch { states.notificationUpdates(MIN_INTERVAL_MS).collect { shown += it } }
+        val job = launch { states.notificationUpdates(MIN_INTERVAL_MS) { null }.collect { shown += it.status } }
         runCurrent()
 
         states.value = state(LinkState.Locked, 1000, audioOk = false)
