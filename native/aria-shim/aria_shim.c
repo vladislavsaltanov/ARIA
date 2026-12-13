@@ -770,9 +770,9 @@ static ma_decoding_backend_vtable g_aria_vorbis_backend_vtable =
 static const ma_decoding_backend_vtable* g_aria_vorbis_backends[] = { &g_aria_vorbis_backend_vtable };
 
 #define ARIA_CUBIC_PENDING_CAP 4096
-#define ARIA_CUBIC_TAPS_BEFORE 7
-#define ARIA_CUBIC_TAPS_AFTER 8
-#define ARIA_CUBIC_HIST_FRAMES 8
+#define ARIA_CUBIC_TAPS_BEFORE 32
+#define ARIA_CUBIC_TAPS_AFTER 32
+#define ARIA_CUBIC_HIST_FRAMES 32
 
 typedef struct
 {
@@ -787,7 +787,7 @@ typedef struct
 
 static double aria_cubic_weight(double x)
 {
-    const double halfWidth = 8.0;
+    const double halfWidth = 32.0;
     if (x <= -halfWidth || x >= halfWidth) return 0.0;
     double sinc;
     if (x < 1e-9 && x > -1e-9)
