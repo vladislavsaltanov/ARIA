@@ -181,8 +181,8 @@ class SessionTest {
             val plan = rig.engine.plans.last()
             assertTrue(plan.trimUs >= previousTrimUs, "trimUs must not retreat while converging: ${plan.trimUs} < $previousTrimUs")
             assertTrue(
-                plan.trimUs - previousTrimUs <= 5_000L,
-                "per-publish trimUs delta ${plan.trimUs - previousTrimUs} exceeds playback slew cap",
+                plan.trimUs - previousTrimUs <= 100L,
+                "per-publish trimUs delta ${plan.trimUs - previousTrimUs} exceeds playback slew cap 0.4ms/s at 250ms tick",
             )
             previousTrimUs = plan.trimUs
             if (kotlin.math.abs(plan.trimUs - 140_000L) <= 1_000L) converged = true
