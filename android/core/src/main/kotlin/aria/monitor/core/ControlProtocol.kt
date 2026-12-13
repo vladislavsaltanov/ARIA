@@ -324,11 +324,11 @@ object ControlCodec {
             overrides.endAction?.let { put("end_action", it) }
             overrides.fadeIn?.let {
                 put("in_ticks", it.durationMs * TICKS_PER_MS)
-                put("in_curve", FADE_CURVE_ORDINALS[it.curve] ?: 0)
+                put("in_curve", requireNotNull(FADE_CURVE_ORDINALS[it.curve]) { "unknown fade curve: ${it.curve}" })
             }
             overrides.fadeOut?.let {
                 put("out_ticks", it.durationMs * TICKS_PER_MS)
-                put("out_curve", FADE_CURVE_ORDINALS[it.curve] ?: 0)
+                put("out_curve", requireNotNull(FADE_CURVE_ORDINALS[it.curve]) { "unknown fade curve: ${it.curve}" })
             }
             overrides.cueInMs?.let { put("cue_in_ticks", it * TICKS_PER_MS) }
             overrides.cueOutMs?.let { put("cue_out_ticks", it * TICKS_PER_MS) }
@@ -338,7 +338,7 @@ object ControlCodec {
                         add(buildJsonObject {
                             put("name", marker.name)
                             put("position_ticks", marker.positionMs * TICKS_PER_MS)
-                            put("action", MARKER_ACTION_ORDINALS[marker.action] ?: 0)
+                            put("action", requireNotNull(MARKER_ACTION_ORDINALS[marker.action]) { "unknown marker action: ${marker.action}" })
                         })
                     }
                 })

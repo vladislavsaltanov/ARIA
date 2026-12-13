@@ -13,6 +13,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 private fun fixture(name: String): String = File("../../tests/fixtures/control/$name").readText()
@@ -634,6 +635,32 @@ class ControlCodecTest {
                 curve,
             )
         }
+    }
+
+    @Test
+    fun encodeUnknownMarkerActionThrows() {
+        val command = RemoteCommand.SetEntryOverrides(
+            entryId = "e1",
+            overrides = overrides(markers = listOf(MarkerDto(name = "m", positionMs = 1_000L, action = "Bounce"))),
+        )
+        val error = assertFailsWith<IllegalArgumentException> { ControlCodec.encode("c", 1L, command) }
+        assertTrue(error.message.orEmpty().contains("Bounce"))
+    }
+
+    @Test
+    fun encodeUnknownFadeCurveThrows() {
+        val fadeInCommand = RemoteCommand.SetEntryOverrides(
+            entryId = "e1",
+            overrides = overrides(fadeIn = FadeDto(durationMs = 100L, curve = "Wobbly")),
+        )
+        val fadeInError = assertFailsWith<IllegalArgumentException> { ControlCodec.encode("c", 1L, fadeInCommand) }
+        assertTrue(fadeInError.message.orEmpty().contains("Wobbly"))
+        val fadeOutCommand = RemoteCommand.SetEntryOverrides(
+            entryId = "e1",
+            overrides = overrides(fadeOut = FadeDto(durationMs = 100L, curve = "Wobbly")),
+        )
+        val fadeOutError = assertFailsWith<IllegalArgumentException> { ControlCodec.encode("c", 1L, fadeOutCommand) }
+        assertTrue(fadeOutError.message.orEmpty().contains("Wobbly"))
     }
 
     @Test
