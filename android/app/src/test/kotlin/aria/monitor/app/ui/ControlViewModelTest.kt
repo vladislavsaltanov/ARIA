@@ -450,6 +450,29 @@ class ControlViewModelTest {
     }
 
     @Test
+    fun seekBarRatioStaysAtPositionAcrossPauseTransition() {
+        val playingDeck = deck(trackId = "t-gospodin", cueInMs = 0, cueOutMs = null, durationMs = 165_000)
+        val expected = 101_000f / 165_000f
+        assertEquals(expected, seekBarRatio(playingDeck, 101_000, null), 0.0001f)
+
+        val pausedDeck = playingDeck.copy()
+        assertEquals(expected, seekBarRatio(pausedDeck, 101_000, null), 0.0001f)
+
+        assertEquals(0.25f, seekBarRatio(pausedDeck, 101_000, 0.25f), 0.0001f)
+        assertEquals(0f, seekBarRatio(null, 101_000, null), 0.0001f)
+        assertEquals(0f, seekBarRatio(playingDeck, null, null), 0.0001f)
+        assertEquals(1f, seekBarRatio(playingDeck, 999_000, null), 0.0001f)
+    }
+
+    @Test
+    fun seekRatioAtClampsTapPositionToWidth() {
+        assertEquals(0.5f, seekRatioAt(50f, 100f), 0.0001f)
+        assertEquals(0f, seekRatioAt(-10f, 100f), 0.0001f)
+        assertEquals(1f, seekRatioAt(150f, 100f), 0.0001f)
+        assertEquals(0f, seekRatioAt(50f, 0f), 0.0001f)
+    }
+
+    @Test
     fun bpmGridForPrefersCurrentThenNextThenDigest() {
         val currentGrid = BeatGridDto(bpm = 120.0, beatsPerBar = 4, firstBeatMs = 100)
         val nextGrid = BeatGridDto(bpm = 110.0, beatsPerBar = 3, firstBeatMs = 200)

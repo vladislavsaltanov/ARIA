@@ -556,4 +556,47 @@ class ControlSessionTest {
         assertTrue(socket.closed)
         assertEquals(ControlLink.Idle, session.state.value.link)
     }
+
+    @Test
+    fun pausedDeltaKeepsPositionAndDeckWindowInputs() = runTest {
+        val rig = online()
+        val deckJson =
+            """{"entryId":"e1","trackId":"t-gospodin","displayName":"Господин","color":null,"endAction":"Pause","duration":"00:02:45","cueIn":"00:00:00","cueOut":null,"grid":null,"markers":[],"backing":null}"""
+        val snapshot =
+            """{"event":"snapshot","show":{"version":1,"state":{}},"transport":{"version":1,"state":{"status":"Playing","current":$deckJson,"next":null,"faulted":[]}},"queue":{"version":1,"state":{"items":[]}},"mixer":{"version":1,"state":{"masterGainDb":0,"muted":false}}}"""
+        val position = """{"event":"position","deck":$deckJson,"filePositionMs":101000,"remainingMs":64000}"""
+        val pausedDelta =
+            """{"event":"delta","partition":"transport","version":2,"state":{"status":"Paused","current":$deckJson,"next":null,"faulted":[]}}"""
+
+        rig.socket.text(snapshot)
+        runCurrent()
+        var state = rig.session.state.value
+        assertEquals("Playing", state.transport?.status)
+        assertEquals(165_000L, state.transport?.current?.durationMs)
+        assertEquals(0L, state.transport?.current?.cueInMs)
+        assertEquals(null, state.transport?.current?.cueOutMs)
+
+        rig.socket.text(position)
+        runCurrent()
+        state = rig.session.state.value
+        assertEquals(101_000L, state.positionMs)
+        assertEquals(64_000L, state.remainingMs)
+
+        rig.socket.text(pausedDelta)
+        runCurrent()
+        state = rig.session.state.value
+        assertEquals("Paused", state.transport?.status)
+        assertEquals(101_000L, state.positionMs)
+        assertEquals(64_000L, state.remainingMs)
+        assertEquals(165_000L, state.transport?.current?.durationMs)
+        assertEquals(0L, state.transport?.current?.cueInMs)
+        assertEquals(null, state.transport?.current?.cueOutMs)
+
+        rig.socket.text(position)
+        runCurrent()
+        state = rig.session.state.value
+        assertEquals("Paused", state.transport?.status)
+        assertEquals(101_000L, state.positionMs)
+        assertEquals(64_000L, state.remainingMs)
+    }
 }

@@ -14,6 +14,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,9 +22,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,8 +35,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,16 +49,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.exp
@@ -76,6 +86,9 @@ private const val MAX_METER_ELAPSED_MS = 1000L
 
 private val NowPanelShape = RoundedCornerShape(8.dp)
 private val NowButtonShape = RoundedCornerShape(6.dp)
+private val SeekThumbSize = 16.dp
+private val SeekTrackHeight = 4.dp
+private val SeekTrackShape = RoundedCornerShape(2.dp)
 
 internal fun trackWindowMs(current: DeckContent?): Long? {
     val deck = current ?: return null
@@ -89,6 +102,19 @@ internal fun seekPositionMs(current: DeckContent?, ratio: Float): Long? {
     val windowMs = trackWindowMs(deck) ?: return null
     val clamped = ratio.coerceIn(RATIO_MIN, RATIO_MAX)
     return floor((deck.cueInMs ?: 0L).toDouble() + clamped.toDouble() * windowMs.toDouble() + 0.5).toLong()
+}
+
+internal fun seekBarRatio(current: DeckContent?, positionMs: Long?, dragRatio: Float?): Float {
+    dragRatio?.let { return it.coerceIn(RATIO_MIN, RATIO_MAX) }
+    val windowMs = trackWindowMs(current) ?: return RATIO_MIN
+    val position = positionMs ?: return RATIO_MIN
+    val cueInMs = current?.cueInMs ?: 0L
+    return ((position - cueInMs).toFloat() / windowMs.toFloat()).coerceIn(RATIO_MIN, RATIO_MAX)
+}
+
+internal fun seekRatioAt(xPx: Float, widthPx: Float): Float {
+    if (!xPx.isFinite() || !(widthPx > 0f)) return RATIO_MIN
+    return (xPx / widthPx).coerceIn(RATIO_MIN, RATIO_MAX)
 }
 
 internal fun bpmGridFor(trackId: String, transport: TransportState?, digest: List<TrackDigestEntry>): BeatGridDto? {
@@ -315,43 +341,94 @@ private fun NowPanel(content: @Composable () -> Unit) {
 @Composable
 private fun SeekBar(control: ControlState, current: DeckContent?, online: Boolean, send: (RemoteCommand) -> Unit) {
     val windowMs = trackWindowMs(current)
-    val cueInMs = current?.cueInMs ?: 0L
     var dragRatio by remember(current?.trackId) { mutableStateOf<Float?>(null) }
-    val positionMs = control.positionMs
-    val positionRatio = if (windowMs != null && positionMs != null) {
-        ((positionMs - cueInMs).toFloat() / windowMs.toFloat()).coerceIn(RATIO_MIN, RATIO_MAX)
-    } else {
-        RATIO_MIN
-    }
+    val enabled = online && windowMs != null && current != null
+    val ratio = seekBarRatio(current, control.positionMs, dragRatio)
     val previewMs = dragRatio?.let { seekPositionMs(current, it) }
     val elapsedText = formatClockMs(previewMs ?: control.positionMs)
     val remaining = control.remainingMs
     val remainingText = remaining?.let { "-" + formatClockMs(it) } ?: formatClockMs(null)
     val low = remaining != null && remaining > 0 && remaining <= LOW_REMAINING_MS
     val seekDescription = stringResource(R.string.now_seek_description)
+    val currentState by rememberUpdatedState(current)
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Slider(
-            value = dragRatio ?: positionRatio,
-            onValueChange = { dragRatio = it.coerceIn(RATIO_MIN, RATIO_MAX) },
-            onValueChangeFinished = {
-                val ratio = dragRatio
-                dragRatio = null
-                if (ratio != null) seekPositionMs(current, ratio)?.let { send(RemoteCommand.SeekTo(it)) }
-            },
-            enabled = online && windowMs != null && current != null,
-            colors = SliderDefaults.colors(
-                thumbColor = StageColors.Signal,
-                activeTrackColor = StageColors.Signal,
-                inactiveTrackColor = StageColors.SurfaceHigh,
-            ),
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
+                .alpha(if (enabled) 1f else DISABLED_ALPHA)
                 .semantics {
                     contentDescription = seekDescription
                     stateDescription = elapsedText
-                },
-        )
+                    progressBarRangeInfo = ProgressBarRangeInfo(ratio, RATIO_MIN..RATIO_MAX)
+                }
+                .then(
+                    if (enabled) {
+                        Modifier.pointerInput(current.trackId) {
+                            awaitPointerEventScope {
+                                while (true) {
+                                    val down = awaitPointerEvent(PointerEventPass.Initial)
+                                        .changes.firstOrNull { it.changedToDown() } ?: continue
+                                    down.consume()
+                                    val widthPx = size.width.toFloat()
+                                    fun ratioAt(xPx: Float): Float =
+                                        seekRatioAt(if (isRtl) widthPx - xPx else xPx, widthPx)
+                                    var ratioNow = ratioAt(down.position.x)
+                                    dragRatio = ratioNow
+                                    var released = false
+                                    var cancelled = false
+                                    while (!released && !cancelled) {
+                                        val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull()
+                                        when {
+                                            change == null -> cancelled = true
+                                            change.changedToUp() -> {
+                                                change.consume()
+                                                released = true
+                                            }
+                                            !change.pressed -> cancelled = true
+                                            else -> {
+                                                ratioNow = ratioAt(change.position.x)
+                                                dragRatio = ratioNow
+                                            }
+                                        }
+                                    }
+                                    dragRatio = null
+                                    if (released) {
+                                        seekPositionMs(currentState, ratioNow)?.let { send(RemoteCommand.SeekTo(it)) }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
+            val displayRatio = if (isRtl) RATIO_MAX - ratio else ratio
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .height(SeekTrackHeight)
+                    .background(StageColors.SurfaceHigh, SeekTrackShape),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .fillMaxWidth(displayRatio)
+                    .height(SeekTrackHeight)
+                    .background(StageColors.Signal, SeekTrackShape),
+            )
+            val thumbTravel = (maxWidth - SeekThumbSize).coerceAtLeast(0.dp)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .offset(x = thumbTravel * displayRatio)
+                    .size(SeekThumbSize)
+                    .background(StageColors.Signal, CircleShape),
+            )
+        }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(elapsedText, style = StageText.Meta)
             Column(horizontalAlignment = Alignment.End) {
