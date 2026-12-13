@@ -17,3 +17,7 @@ interface MonitorSocket {
 interface MonitorTransport {
     fun open(pairing: Pairing, token: String, listener: SocketListener): MonitorSocket
 }
+
+interface ControlTransport {
+    fun open(pairing: Pairing, token: String, listener: SocketListener): MonitorSocket
+}
