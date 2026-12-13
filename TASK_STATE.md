@@ -323,3 +323,23 @@ Fluent 12.1.3: шаблон Button биндит `VerticalContentAlignment` пр�
 1. **RED:** 4 теста в `ProjectSaveFileTests` — Folder- и File-ассоциация переписываются по смене gain 7.5 (poll ≤5 с, chooser не вызывается, статус пуст); без ассоциации — нет ни chooser, ни файлов; две быстрые смены коалесцируются в последнюю.
 2. **GREEN:** `_autosaveCts` per-project debounce в `ProjectsViewModel`; `Dispose` отменяет ожидающие автосейвы.
 3. **verify:** `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — 1476 зелёных (App.Tests 558).
+
+---
+
+## T15 — Переименование экземпляра трека в плейлисте (per-entry name override)
+
+**Статус:** done (2026-12-13). **Приоритет:** medium. **Область:** playlist entry rename.
+**Итог:** ПКМ по записи трека → «Переименовать» → inline-редактирование в строке; Enter/LostFocus коммитит `ProjectOverrides.Name`, Escape отменяет, пустой текст снимает override. Глобальное имя трека и другие записи не затрагиваются. Смена `Name` ассоциированного проекта триггерит T14-автосейв. Полный солюшен: 1491 тест зелёный (App.Tests 573, +12 новых), build 0 предупреждений.
+
+### Запрос
+Пользователь: переименовать конкретную запись в плейлисте из контекстного меню, не трогая имя трека глобально.
+
+### Факты
+- `ProjectOverrides.Name` уже существует и персистится везде (SQLite overrides, снапшот, экспортное поле `name`); отображение — через `DisplayName = Overrides?.Name ?? имя трека`. Менять модель не пришлось.
+- Паттерн для зеркалирования — inline-правка заметки (`_editingNote`/`NoteDraft`/`BeginNoteEdit`/`CommitNoteEdit`/`CancelNoteEdit`, NoteEditor TextBox); merge override — по образцу `SetEntryEndAction`/`SetEntryBacking` (fresh из снапшота, null при возврате к пустому `ProjectOverrides`).
+- Сериализатор экспорта (`PlaylistFormat.Options`) без relaxed escaping: кириллица пишется как `\uXXXX` — буквальный подстрочный assert на `"name": "Мой трек"` в JSON невозможен; проверяется экранированная форма + семантический импорт.
+
+### План (RED-GREEN)
+1. **RED:** `RenameEntryViewModelTests` (11 фактов: begin/draft, note no-op, commit с сохранением EndAction, пустой draft очищает Name, same-value без изменений, per-instance, cancel, CommitEntryRenameText, pending-commit по смене selection, export/import round-trip, autosave ассоциированной папки) + `RenameEntryHeadlessTests` (TextBox виден/TextBlock скрыт, Enter коммитит, Escape отменяет, LostFocus коммитит). Первый прогон — RED по отсутствию API.
+2. **GREEN:** `_renamingEntry`/`RenameDraft`/`BeginEntryRename`/`CommitEntryRename`/`CancelEntryRename`/`CommitEntryRenameText` в `ProjectsViewModel` (pending-commit на смене selection/project, перед note-edit, в AddNote/ToggleNoteExpanded); `EntryVm.IsRenaming` trailing param + `RenameTextVisible`; детект T14 расширен на смену `Overrides.Name` записи; меню «Переименовать» и `RenameEditor` в `PlaylistCenter.axaml`; хэндлеры в code-behind (Enter через `CommitEntryRenameText(entry, box.Text)`, Escape — cancel; `OnPanelPointerPressed` расширен на rename).
+3. **verify:** `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — 1491 зелёный.

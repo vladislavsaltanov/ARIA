@@ -271,6 +271,10 @@ public partial class ProjectCenter : UserControl
                 viewModel.BeginNoteEdit(entry);
                 return;
             }
+            if (entry.IsRenaming)
+            {
+                return;
+            }
             if (entry.IsFaulted)
             {
                 _ = ShowFaultDialog(entry);
@@ -285,6 +289,13 @@ public partial class ProjectCenter : UserControl
         if (sender is not Grid grid
             || grid.DataContext is not ProjectsViewModel.EntryVm entry
             || DataContext is not ProjectsViewModel viewModel)
+        {
+            return;
+        }
+        if (entry.IsRenaming
+            && e.Source is Visual renameSource
+            && (renameSource is TextBox { Name: "RenameEditor" }
+                || renameSource.GetVisualAncestors().OfType<TextBox>().Any(box => box.Name == "RenameEditor")))
         {
             return;
         }
@@ -325,6 +336,16 @@ public partial class ProjectCenter : UserControl
         }
     }
 
+    private void OnRenameEntryClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is MenuItem item
+            && item.DataContext is ProjectsViewModel.EntryVm entry
+            && DataContext is ProjectsViewModel viewModel)
+        {
+            viewModel.BeginEntryRename(entry);
+        }
+    }
+
     private void OnEntryListKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.F2)
@@ -341,18 +362,31 @@ public partial class ProjectCenter : UserControl
 
     private void OnPanelPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (DataContext is not ProjectsViewModel { IsEditingNote: true } viewModel)
+        if (DataContext is not ProjectsViewModel viewModel)
+        {
+            return;
+        }
+        var editingNote = viewModel.IsEditingNote;
+        var renamingEntry = viewModel.IsRenamingEntry;
+        if (!editingNote && !renamingEntry)
         {
             return;
         }
         var inEditor = e.Source is Visual source
-            && (source is TextBox { Name: "NoteEditor" }
-                || source.GetVisualAncestors().OfType<TextBox>().Any(box => box.Name == "NoteEditor"));
+            && (source is TextBox { Name: "NoteEditor" or "RenameEditor" }
+                || source.GetVisualAncestors().OfType<TextBox>().Any(box => box.Name is "NoteEditor" or "RenameEditor"));
         if (inEditor)
         {
             return;
         }
-        viewModel.CommitNoteEdit();
+        if (editingNote)
+        {
+            viewModel.CommitNoteEdit();
+        }
+        if (renamingEntry)
+        {
+            viewModel.CommitEntryRename();
+        }
     }
 
     private void OnNoteEditorAttached(object? sender, VisualTreeAttachmentEventArgs e)
@@ -393,6 +427,54 @@ public partial class ProjectCenter : UserControl
         if (DataContext is ProjectsViewModel viewModel)
         {
             viewModel.CommitNoteEdit();
+        }
+    }
+
+    private void OnRenameEditorAttached(object? sender, VisualTreeAttachmentEventArgs e)
+    {
+        if (sender is not TextBox editor)
+        {
+            return;
+        }
+        Dispatcher.UIThread.Post(() =>
+        {
+            editor.Focus();
+            editor.CaretIndex = editor.Text?.Length ?? 0;
+            editor.SelectAll();
+        });
+    }
+
+    private void OnRenameEditorKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (DataContext is not ProjectsViewModel viewModel)
+        {
+            return;
+        }
+        if (e.Key == Key.Escape)
+        {
+            viewModel.CancelEntryRename();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Enter && !e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        {
+            if (sender is TextBox { DataContext: ProjectsViewModel.EntryVm entry } editor)
+            {
+                viewModel.CommitEntryRenameText(entry, editor.Text ?? string.Empty);
+            }
+            else
+            {
+                viewModel.CommitEntryRename();
+            }
+            e.Handled = true;
+        }
+    }
+
+    private void OnRenameEditorLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is ProjectsViewModel viewModel)
+        {
+            viewModel.CommitEntryRename();
         }
     }
 

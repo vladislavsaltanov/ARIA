@@ -54,6 +54,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     private readonly IDisposable _subscription;
     private readonly HashSet<EntryId> _expandedNotes = [];
     private EntryId? _editingNote;
+    private EntryId? _renamingEntry;
     private (ProjectId Project, int Index)? _pendingSelect;
     private ShowState? _lastShow;
     private TrackId? _linkedTrackId;
@@ -80,6 +81,9 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private string noteDraft = string.Empty;
+
+    [ObservableProperty]
+    private string renameDraft = string.Empty;
 
     [ObservableProperty]
     private string centerSearchText = string.Empty;
@@ -1613,6 +1617,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     public void AddNote(ProjectVm project, EntryVm? anchor = null)
     {
         CommitNoteEdit();
+        CommitEntryRename();
         var at = anchor is { } entry && project.Entries.Contains(entry) ? project.Entries.IndexOf(entry) : (int?)null;
         _pendingSelect = (project.Id, at ?? project.Entries.Count);
         Submit(new AddNoteEntry(project.Id, "Заметка", at));
@@ -1633,6 +1638,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             return;
         }
         CommitNoteEdit();
+        CommitEntryRename();
         if (!_expandedNotes.Remove(entry.Id))
         {
             _expandedNotes.Add(entry.Id);
@@ -1652,6 +1658,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             return;
         }
+        CommitEntryRename();
         CommitNoteEdit();
         _editingNote = entry.Id;
         NoteDraft = entry.Note ?? string.Empty;
@@ -1693,6 +1700,76 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         }
         NoteDraft = text;
         CommitNoteEdit();
+    }
+
+    public bool IsRenamingEntry => _renamingEntry is not null;
+
+    public void BeginEntryRename(EntryVm entry)
+    {
+        if (entry.IsNote)
+        {
+            return;
+        }
+        if (_renamingEntry == entry.Id)
+        {
+            return;
+        }
+        CommitEntryRename();
+        CommitNoteEdit();
+        _renamingEntry = entry.Id;
+        RenameDraft = SelectedProject?.Entries.FirstOrDefault(e => e.Id == entry.Id)?.DisplayName ?? entry.DisplayName;
+        RebuildRows();
+    }
+
+    public void CancelEntryRename()
+    {
+        if (_renamingEntry is null)
+        {
+            return;
+        }
+        _renamingEntry = null;
+        RenameDraft = string.Empty;
+        RebuildRows();
+    }
+
+    public void CommitEntryRename()
+    {
+        if (_renamingEntry is not { } id)
+        {
+            return;
+        }
+        var draft = RenameDraft;
+        _renamingEntry = null;
+        RenameDraft = string.Empty;
+        RebuildRows();
+        var trimmed = draft.Trim();
+        string? newName = trimmed.Length == 0 ? null : trimmed;
+        var fresh = (_bus.Snapshot().Show.Projects.SelectMany(p => p.Entries).FirstOrDefault(e => e.Id == id)?.Content as TrackContent)?.Overrides;
+        if (fresh?.Name == newName)
+        {
+            return;
+        }
+        ProjectOverrides? merged;
+        if (fresh is { } current)
+        {
+            var next = current with { Name = newName };
+            merged = next == new ProjectOverrides() ? null : next;
+        }
+        else
+        {
+            merged = new ProjectOverrides(Name: newName);
+        }
+        Submit(new SetEntryOverrides(id, merged));
+    }
+
+    public void CommitEntryRenameText(EntryVm entry, string text)
+    {
+        if (entry.IsNote || _renamingEntry != entry.Id)
+        {
+            return;
+        }
+        RenameDraft = text;
+        CommitEntryRename();
     }
 
     private void RebuildRows()
@@ -1902,7 +1979,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             expandedHash ^= id.GetHashCode();
         }
-        sb.Append('|').Append(faultedHash).Append('|').Append(expandedHash).Append('|').Append(_editingNote).Append('|').Append(_linkedTrackId).Append('|').Append(_currentEntryId).Append('|').Append(_rowSettings);
+        sb.Append('|').Append(faultedHash).Append('|').Append(expandedHash).Append('|').Append(_editingNote).Append('|').Append(_renamingEntry).Append('|').Append(_linkedTrackId).Append('|').Append(_currentEntryId).Append('|').Append(_rowSettings);
         return sb.ToString();
     }
 
@@ -1923,6 +2000,23 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         }
     }
 
+    private static bool EntryNameChanged(Project previous, Project current)
+    {
+        foreach (var entry in current.Entries)
+        {
+            if (entry.Content is not TrackContent content)
+            {
+                continue;
+            }
+            var previousEntry = previous.Entries.FirstOrDefault(e => e.Id == entry.Id);
+            if (previousEntry?.Content is TrackContent previousContent && previousContent.Overrides?.Name != content.Overrides?.Name)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void RebuildCore(ShowState state, ImmutableArray<Track> tracks, bool full)
     {
         var previous = _lastShow;
@@ -1936,18 +2030,18 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                 {
                     continue;
                 }
-                var found = false;
+                Project? matchedPrevious = null;
                 ProjectSettings? previousSettings = null;
                 foreach (var previousProject in previous.Projects)
                 {
                     if (previousProject.Id == project.Id)
                     {
                         previousSettings = previousProject.Settings;
-                        found = true;
+                        matchedPrevious = previousProject;
                         break;
                     }
                 }
-                if (found && !object.Equals(previousSettings, project.Settings))
+                if (matchedPrevious is not null && (!object.Equals(previousSettings, project.Settings) || EntryNameChanged(matchedPrevious, project)))
                 {
                     ScheduleProjectAutosave(project.Id);
                 }
@@ -2047,7 +2141,8 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                     effectiveEndAction,
                     false,
                     false,
-                    false));
+                    false,
+                    _renamingEntry == entry.Id));
             }
             Projects.Add(projectVm);
         }
@@ -2100,6 +2195,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         if (!_syncingSelection && !_rebuilding)
         {
             CommitNoteEdit();
+            CommitEntryRename();
         }
         RefreshVisible();
         RefreshCenterHeader();
@@ -2120,6 +2216,10 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         if (!_syncingSelection && !_rebuilding && _editingNote is { } editing && value?.Id != editing)
         {
             CommitNoteEdit();
+        }
+        if (!_syncingSelection && !_rebuilding && _renamingEntry is { } renaming && value?.Id != renaming)
+        {
+            CommitEntryRename();
         }
     }
 
@@ -2255,8 +2355,11 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         EndAction EffectiveEndAction = EndAction.Advance,
         bool IsNote = false,
         bool IsExpanded = false,
-        bool IsEditing = false)
+        bool IsEditing = false,
+        bool IsRenaming = false)
     {
+        public bool RenameTextVisible => !IsNote && !IsRenaming;
+
         public bool NoteCollapsed => IsNote && !IsExpanded && !IsEditing;
 
         public bool NoteTextVisible => IsNote && !IsEditing;

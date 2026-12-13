@@ -224,6 +224,7 @@
                   <MenuItem Header="Вставить заметку" Click="OnAddNoteClick"/>
                   <MenuItem Header="Править" Click="OnEditNoteClick" IsVisible="{Binding IsNote}"/>
                   <MenuItem Header="В очередь" Click="OnEnqueueClick" IsVisible="{Binding !IsNote}"/>
+                  <MenuItem Header="Переименовать" Click="OnRenameEntryClick" IsVisible="{Binding !IsNote}"/>
                   <MenuItem Header="Действие в конце" SubmenuOpened="OnEndActionMenuOpened" IsVisible="{Binding !IsNote}">
                     <MenuItem Header="Наследовать" Tag="inherit" ToggleType="Radio" GroupName="EndAction" Click="OnEndActionClick"/>
                     <MenuItem Header="Пауза" Tag="pause" ToggleType="Radio" GroupName="EndAction" Click="OnEndActionClick"/>
@@ -245,7 +246,7 @@
                               Foreground="{StaticResource BrushSignal}" IsVisible="{Binding IsLinked}"/>
                   </Panel>
                   <TextBlock Grid.Column="1" Text="{Binding RowText}" FontSize="13" VerticalAlignment="Center" Margin="8,0,0,0"
-                             TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsNote}"/>
+                             TextTrimming="CharacterEllipsis" IsVisible="{Binding RenameTextVisible}"/>
                   <TextBlock Grid.Column="1" Text="{Binding Note}" FontSize="13" FontStyle="Italic" VerticalAlignment="Center" Margin="8,0,0,0"
                              Foreground="{StaticResource BrushDim}" TextTrimming="CharacterEllipsis" IsVisible="{Binding NoteTextVisible}"/>
                   <TextBox Grid.Column="1" x:Name="NoteEditor"
@@ -258,6 +259,16 @@
                            VerticalContentAlignment="Center"
                            KeyDown="OnNoteEditorKeyDown" LostFocus="OnNoteEditorLostFocus"
                            AttachedToVisualTree="OnNoteEditorAttached"/>
+                  <TextBox Grid.Column="1" x:Name="RenameEditor"
+                           Text="{Binding $parent[ListBox].DataContext.RenameDraft, Mode=TwoWay}"
+                           AcceptsReturn="False" TextWrapping="NoWrap"
+                           IsVisible="{Binding IsRenaming}"
+                           FontSize="13" Foreground="{StaticResource BrushFg}"
+                           Background="Transparent" BorderBrush="{StaticResource BrushSignal}" BorderThickness="0,0,0,1"
+                           Margin="0,0,12,0" Padding="8,6,8,6" MinHeight="44"
+                           VerticalContentAlignment="Center"
+                           KeyDown="OnRenameEditorKeyDown" LostFocus="OnRenameEditorLostFocus"
+                           AttachedToVisualTree="OnRenameEditorAttached"/>
                   <Border Grid.Column="2" Classes="badge" HorizontalAlignment="Right"
                           IsVisible="{Binding HasEndActionOverride}" ToolTip.Tip="{Binding EndActionTip}">
                     <TextBlock Text="{Binding EndActionBadge}"/>
