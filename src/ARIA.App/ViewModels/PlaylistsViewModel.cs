@@ -466,6 +466,38 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         await ImportAudioFilesAsync(folders);
     }
 
+    [RelayCommand]
+    private async Task ImportProjectFolderAsync()
+    {
+        var folders = await (_folderPicker ?? PickProjectFolderAsync)();
+        if (folders.Count == 0)
+        {
+            return;
+        }
+        var dir = folders[0];
+        if (!ProjectFolder.HasProject(dir))
+        {
+            SetTransientStatus("папка проекта не открылась");
+            return;
+        }
+        await OpenDroppedFolderAsync(dir);
+    }
+
+    private async Task<IReadOnlyList<string>> PickProjectFolderAsync()
+    {
+        var topLevel = _topLevel?.Invoke();
+        if (topLevel is null)
+        {
+            return [];
+        }
+        var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Импорт папки проекта",
+            AllowMultiple = false,
+        });
+        return [.. folders.Select(folder => folder.Path.LocalPath)];
+    }
+
     private async Task<IReadOnlyList<string>> PickAudioFolderAsync()
     {
         var topLevel = _topLevel?.Invoke();
@@ -657,6 +689,11 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         var known = Projects.FirstOrDefault(pr => string.Equals(GetProjectDirectory(pr.Id), folder, StringComparison.OrdinalIgnoreCase));
         if (known is not null)
         {
+            if (known.IsActive)
+            {
+                SetTransientStatus("Проект уже открыт");
+                return;
+            }
             Submit(new SetActiveProject(known.Id));
             return;
         }
@@ -1368,7 +1405,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         _subscription.Dispose();
     }
 
-    private void SetTransientStatus(string text)
+    internal void SetTransientStatus(string text)
     {
         ProjectIoStatus = text;
         _statusClear?.Cancel();

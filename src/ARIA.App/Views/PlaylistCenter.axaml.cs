@@ -79,8 +79,8 @@ public partial class ProjectCenter : UserControl
         {
             listed += $"\n…и ещё {report.MissingFiles.Length - MaxListedMissing}";
         }
-        var find = new Button { Content = "Найти файлы…" };
-        var dismiss = new Button { Content = "Понятно" };
+        var find = new Button { Content = "Найти файлы…", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
+        var dismiss = new Button { Content = "Понятно", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
         var dialog = new Window
         {
             Title = "Не хватает файлов",
@@ -164,8 +164,8 @@ public partial class ProjectCenter : UserControl
         {
             return false;
         }
-        var remove = new Button { Content = "Удалить" };
-        var cancel = new Button { Content = "Отмена" };
+        var remove = new Button { Content = "Удалить", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
+        var cancel = new Button { Content = "Отмена", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
         var dialog = new Window
         {
             Title = $"Закрыть проект «{project.Name}»?",
@@ -209,7 +209,7 @@ public partial class ProjectCenter : UserControl
         {
             return;
         }
-        var ok = new Button { Content = "OK", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };
+        var ok = new Button { Content = "OK", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right, VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
         var dialog = new Window
         {
             Title = title,
@@ -452,9 +452,9 @@ public partial class ProjectCenter : UserControl
         };
         if (missing)
         {
-            var find = new Button { Content = "Найти…" };
-            var remove = new Button { Content = "Убрать из проекта" };
-            var ignore = new Button { Content = "Игнорировать" };
+            var find = new Button { Content = "Найти…", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            var remove = new Button { Content = "Убрать из проекта", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
+            var ignore = new Button { Content = "Игнорировать", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
             global::Aria.App.App.AttachToolTipDismiss(dialog);
         find.Click += (_, _) => dialog.Close("find");
             remove.Click += (_, _) => dialog.Close("remove");
@@ -465,7 +465,7 @@ public partial class ProjectCenter : UserControl
         }
         else
         {
-            var ok = new Button { Content = "OK" };
+            var ok = new Button { Content = "OK", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
             ok.Click += (_, _) => dialog.Close("ignore");
             buttons.Children.Add(ok);
         }
@@ -655,26 +655,35 @@ public partial class ProjectCenter : UserControl
         {
             return;
         }
-        if (viewModel.AudioImport is null && App.Host is { } host)
+        try
         {
-            viewModel.AudioImport = host.ImportTracksAsync;
-        }
-        var files = e.DataTransfer.TryGetFiles();
-        if (files is null)
-        {
-            return;
-        }
-        var paths = new List<string>();
-        foreach (var file in files)
-        {
-            if (file.TryGetLocalPath() is { } path)
+            if (viewModel.AudioImport is null && App.Host is { } host)
             {
-                paths.Add(path);
+                viewModel.AudioImport = host.ImportTracksAsync;
+            }
+            var files = e.DataTransfer.TryGetFiles();
+            if (files is null)
+            {
+                return;
+            }
+            var paths = new List<string>();
+            foreach (var file in files)
+            {
+                var path = file.TryGetLocalPath()
+                    ?? (file.Path.IsAbsoluteUri && file.Path.Scheme == "file" ? file.Path.LocalPath : null);
+                if (path is not null)
+                {
+                    paths.Add(path);
+                }
+            }
+            if (paths.Count > 0)
+            {
+                await viewModel.ImportAudioFilesAsync(paths);
             }
         }
-        if (paths.Count > 0)
+        catch (Exception ex)
         {
-            await viewModel.ImportAudioFilesAsync(paths);
+            viewModel.SetTransientStatus($"не удалось импортировать: {ex.Message}");
         }
         ResetDragState();
     }

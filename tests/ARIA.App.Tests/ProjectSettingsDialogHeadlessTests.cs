@@ -27,10 +27,21 @@ public sealed class ProjectSettingsDialogHeadlessTests
             var dialog = new ProjectSettingsDialog(vm);
             dialog.Show();
 
+            var tabs = dialog.FindControl<TabControl>("ProjectSettingsTabs");
+            Assert.NotNull(tabs);
+            Assert.Equal(["Переход", "Нормализация", "Эквалайзер", "Проект"],
+                tabs!.Items.OfType<TabItem>().Select(tab => tab.Header?.ToString()));
+
+            tabs.SelectedIndex = 0;
+            dialog.UpdateLayout();
+            Assert.NotNull(dialog.FindControl<ComboBox>("DefaultEndActionBox"));
+
+            tabs.SelectedIndex = 3;
+            dialog.UpdateLayout();
+            Assert.NotNull(dialog.FindControl<CheckBox>("CountNotesCheck"));
+
             var saveButton = dialog.FindControl<Button>("SaveProjectSettingsButton");
             Assert.NotNull(saveButton);
-            Assert.NotNull(dialog.FindControl<CheckBox>("CountNotesCheck"));
-            Assert.NotNull(dialog.FindControl<ComboBox>("DefaultEndActionBox"));
 
             saveButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var command = Assert.IsType<Aria.Core.Commands.SetProjectSettings>(Assert.Single(submitted));

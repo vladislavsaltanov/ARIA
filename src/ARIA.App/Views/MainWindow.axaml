@@ -76,7 +76,7 @@
           </Grid>
         </Border>
       </SplitView.Pane>
-      <Grid x:Name="ContentGrid" ColumnDefinitions="260,*,300">
+      <Grid x:Name="ContentGrid" ColumnDefinitions="260,*,0">
       <Border Grid.Column="0" BorderBrush="{StaticResource BrushLine}" BorderThickness="0,0,1,0">
         <Grid RowDefinitions="*,Auto,Auto">
           <views:RailProjects Grid.Row="0" x:Name="RailProjects" />
@@ -92,7 +92,7 @@
         </Grid>
       </Border>
       <views:ProjectCenter Grid.Column="1" x:Name="ProjectCenter" />
-      <views:QueueColumn Grid.Column="2" x:Name="QueueColumn" />
+      <views:QueueColumn Grid.Column="2" x:Name="QueueColumn" IsVisible="False" />
       </Grid>
     </SplitView>
     <views:TransportBar x:Name="TransportBar" Grid.Row="2" Height="120" Margin="-20,12,-20,0" />

@@ -21,26 +21,35 @@ public partial class RailProjects : UserControl
         {
             return;
         }
-        if (viewModel.AudioImport is null && App.Host is { } host)
+        try
         {
-            viewModel.AudioImport = host.ImportTracksAsync;
-        }
-        var files = e.DataTransfer.TryGetFiles();
-        if (files is null)
-        {
-            return;
-        }
-        var paths = new List<string>();
-        foreach (var file in files)
-        {
-            if (file.TryGetLocalPath() is { } path)
+            if (viewModel.AudioImport is null && App.Host is { } host)
             {
-                paths.Add(path);
+                viewModel.AudioImport = host.ImportTracksAsync;
+            }
+            var files = e.DataTransfer.TryGetFiles();
+            if (files is null)
+            {
+                return;
+            }
+            var paths = new List<string>();
+            foreach (var file in files)
+            {
+                var path = file.TryGetLocalPath()
+                    ?? (file.Path.IsAbsoluteUri && file.Path.Scheme == "file" ? file.Path.LocalPath : null);
+                if (path is not null)
+                {
+                    paths.Add(path);
+                }
+            }
+            if (paths.Count > 0)
+            {
+                await viewModel.ImportDroppedPathsAsync(paths);
             }
         }
-        if (paths.Count > 0)
+        catch (Exception ex)
         {
-            await viewModel.ImportDroppedPathsAsync(paths);
+            viewModel.SetTransientStatus($"не удалось импортировать: {ex.Message}");
         }
     }
 

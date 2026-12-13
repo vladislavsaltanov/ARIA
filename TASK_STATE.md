@@ -226,3 +226,55 @@ SurfaceHi/SurfaceAlt; переход 300 мс ease-out на появление, 
   Коммиты: `a5dc0b7` (T1–T3), `1a58975` (T4–T5), `9831191` (T6), T7 (`718c24e`), T8 — ждёт коммита.
 - Реализация: T1 и T3 — `PlaylistsViewModel.cs`; T2 — `PlaylistCenter.axaml` (+ DESIGN.md).
   Визуальную проверку T2 в живом приложении не делали — только headless-контракт (стоит кликнуть строки глазами).
+
+---
+
+## T9 — Импорт папки проекта drag-and-drop молча не работает; нет кнопок в рельсе проектов
+
+**Статус:** in_progress (2026-12-13, после ветки project-settings). **Приоритет:** high. **Область:** rail-projects / import.
+
+### Симптом
+Перенос папки с проектом (содержит `.aria/` и `audio/`) в поле проектов — ничего не происходит. В рельсе проектов нет кнопок импорта/экспорта/сохранения.
+
+### Факты из кода
+- Drop-обработчик на Grid рельсы есть (`RailPlaylists.axaml:45`, `OnRailDropped`), путь папки ведёт в `ImportDroppedPathsAsync` → `OpenDroppedFolderAsync` → `OpenProjectFolderAsync` (аудио-импорт `<dir>/audio` с барьером шины в хосте подтверждён).
+- Тихие выходы: уже известный проект той же папки → только `SetActiveProject`; `TryGetLocalPath()==null` → молчаливый return; `active` уже активен → визуально ничего.
+- Команды импорта/экспорта есть только в меню центра плейлиста (`PlaylistCenter.axaml`), в рельсе — лишь «+».
+
+### План (RED-GREEN)
+1. **RED:** VM-тест drop папки-упаковки (аудио не зарегистрировано, fake audioImport регистрирует как хост) → проект создан и активен; тест уже-известной папки → статус «уже открыт», не тишина.
+2. **GREEN:** извлечение путей через `file.Path.LocalPath` fallback; drop-обработчики также на ListBox; try/catch в async-void хендлерах со статусом; известные-папки — статус; новые кнопки в шапке рельсы (Импорт: файл/ZIP/папка — новая команда с folder picker; Экспорт: файл/ZIP/в папку) через flyout-меню на существующих командах.
+3. **verify:** `dotnet test tests/ARIA.App.Tests` (+ полный солюшен).
+
+---
+
+## T10 — Текст кнопки «OK» съезжает вверх
+
+**Статус:** in_progress. **Приоритет:** low. **Область:** dialogs.
+
+### Факты
+OK-кнопки создаются кодом без выравнивания содержимого: `PlaylistCenter.axaml.cs` `ShowInfoDialog` (~212) и `ShowFaultDialog` (~468), `ScriptPanel.axaml.cs` (~116). Тот же класс дефекта, что T8.
+
+### План
+`VerticalContentAlignment = Center` на всех трёх кнопках; headless-assert на выставленное свойство/центрирование текста в одном из существующих dialog-тестов.
+
+---
+
+## T11 — Панель «Очередь» открыта по умолчанию
+
+**Статус:** in_progress. **Приоритет:** low. **Область:** main-window layout.
+
+### Факты
+`MainWindow.axaml`: `ContentGrid ColumnDefinitions="260,*,300"`, `QueueColumn` без `IsVisible=False` — закрытое состояние (`SetQueueOpen(false)`: колонка 0 + hidden) никто не выставляет при старте.
+
+### План
+Начальное состояние axaml = закрыто (`IsVisible="False"`, колонки `260,*,0`); кнопка «Очередь» открывает как раньше. Headless/VM-тест начального состояния, если есть harness окна; иначе assert на axaml-свойства через headless-сессию.
+
+---
+
+## T12 — Настройки проекта: вкладки вместо одной простыни
+
+**Статус:** in_progress. **Приоритет:** medium. **Область:** project-settings dialog.
+
+### План
+`ProjectSettingsDialog.axaml` → `TabControl`: «Переход» (EndAction + Smoothing), «Нормализация» (enabled + LUFS), «Эквалайзер» (own + 7 слайдеров), «Проект» (gain offset + нумерация заметок); Save/Cancel вне вкладок. VM и биндинги без изменений; headless-тест обновить под выбор вкладок.
