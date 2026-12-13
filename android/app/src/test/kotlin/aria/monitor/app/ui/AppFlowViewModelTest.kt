@@ -3,6 +3,8 @@
 package aria.monitor.app.ui
 
 import aria.monitor.core.Pairing
+import aria.monitor.core.PreviewSettings
+import aria.monitor.core.RemoteRole
 import aria.monitor.core.Settings
 import aria.monitor.core.SettingsStore
 import androidx.lifecycle.viewModelScope
@@ -38,6 +40,12 @@ private class OrderedStore(private val journal: MutableList<String>, private val
     @Volatile
     var pairing: Pairing? = null
 
+    @Volatile
+    var pairingRole: RemoteRole? = null
+
+    @Volatile
+    var previewSettings: PreviewSettings = PreviewSettings()
+
     override suspend fun load(): Settings = Settings.sanitized()
 
     override suspend fun save(settings: Settings) = Unit
@@ -48,6 +56,19 @@ private class OrderedStore(private val journal: MutableList<String>, private val
         delay(saveTakesMs)
         journal += "save:${pairing?.identifier}"
         this.pairing = pairing
+        pairingRole = null
+    }
+
+    override suspend fun loadPairingRole(): RemoteRole? = pairingRole
+
+    override suspend fun savePairingRole(role: RemoteRole?) {
+        pairingRole = role
+    }
+
+    override suspend fun loadPreviewSettings(): PreviewSettings = previewSettings
+
+    override suspend fun savePreviewSettings(settings: PreviewSettings) {
+        previewSettings = settings
     }
 }
 
@@ -56,6 +77,12 @@ private class ForgetfulStore : SettingsStore {
     var keeps = false
     private var pairing: Pairing? = null
 
+    @Volatile
+    var pairingRole: RemoteRole? = null
+
+    @Volatile
+    var previewSettings: PreviewSettings = PreviewSettings()
+
     override suspend fun load(): Settings = Settings.sanitized()
 
     override suspend fun save(settings: Settings) = Unit
@@ -63,7 +90,22 @@ private class ForgetfulStore : SettingsStore {
     override suspend fun loadPairing(): Pairing? = pairing
 
     override suspend fun savePairing(pairing: Pairing?) {
-        if (keeps) this.pairing = pairing
+        if (keeps) {
+            this.pairing = pairing
+            pairingRole = null
+        }
+    }
+
+    override suspend fun loadPairingRole(): RemoteRole? = pairingRole
+
+    override suspend fun savePairingRole(role: RemoteRole?) {
+        pairingRole = role
+    }
+
+    override suspend fun loadPreviewSettings(): PreviewSettings = previewSettings
+
+    override suspend fun savePreviewSettings(settings: PreviewSettings) {
+        previewSettings = settings
     }
 }
 

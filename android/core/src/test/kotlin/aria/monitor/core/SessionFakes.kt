@@ -103,6 +103,12 @@ class FakeStore : SettingsStore {
     var pairing: Pairing? = null
 
     @Volatile
+    var pairingRole: RemoteRole? = null
+
+    @Volatile
+    var previewSettings: PreviewSettings = PreviewSettings()
+
+    @Volatile
     var loadGate: CompletableDeferred<Unit>? = null
 
     val saved = CopyOnWriteArrayList<Settings>()
@@ -123,6 +129,19 @@ class FakeStore : SettingsStore {
     override suspend fun savePairing(pairing: Pairing?) {
         savedPairings += pairing
         this.pairing = pairing
+        pairingRole = null
+    }
+
+    override suspend fun loadPairingRole(): RemoteRole? = pairingRole
+
+    override suspend fun savePairingRole(role: RemoteRole?) {
+        pairingRole = role
+    }
+
+    override suspend fun loadPreviewSettings(): PreviewSettings = previewSettings
+
+    override suspend fun savePreviewSettings(settings: PreviewSettings) {
+        previewSettings = settings
     }
 }
 
