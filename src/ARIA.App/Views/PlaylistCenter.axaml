@@ -203,6 +203,7 @@
             <MenuItem Header="Проект (.aria-project.json)…" Command="{Binding ImportProjectCommand}"/>
             <MenuItem Header="Проект из ZIP (.aria.zip)…" Command="{Binding ImportZipCommand}"/>
           </MenuItem>
+          <MenuItem Header="Сохранить проект" Command="{Binding SaveProjectFileCommand}" InputGesture="Ctrl+S"/>
           <MenuItem Header="Экспорт">
             <MenuItem Header="Проект (.aria-project.json)" Command="{Binding ExportProjectCommand}"/>
             <MenuItem Header="ZIP со звуком (.aria.zip)" Command="{Binding ExportZipCommand}"/>
