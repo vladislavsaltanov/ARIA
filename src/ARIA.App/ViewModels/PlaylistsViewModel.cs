@@ -66,6 +66,9 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     private readonly TimeSpan _transientStatusTtl;
     private CancellationTokenSource? _statusClear;
     private readonly Dictionary<ProjectId, CancellationTokenSource> _autosaveCts = [];
+    private readonly Dictionary<ProjectId, Task> _autosaveTasks = [];
+    private readonly object _projectFilesGate = new();
+    private bool _disposed;
 
     private sealed record ProjectFileLinkDto(string Kind, string Path);
 
@@ -424,7 +427,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             SetTransientStatus("нет проекта для сохранения");
             return;
         }
-        if (_projectFiles.TryGetValue(target.Id, out var link) && ParentExists(link))
+        if (TryGetProjectFile(target.Id, out var link) && ParentExists(link))
         {
             try
             {
@@ -483,20 +486,34 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     private void ScheduleProjectAutosave(ProjectId id)
     {
+        if (_disposed)
+        {
+            return;
+        }
         if (_autosaveCts.TryGetValue(id, out var existing))
         {
             existing.Cancel();
-            existing.Dispose();
         }
         var cts = new CancellationTokenSource();
         _autosaveCts[id] = cts;
-        _ = AutosaveAfterDelayAsync(id, cts);
+        var previous = _autosaveTasks.TryGetValue(id, out var previousTask) ? previousTask : null;
+        _autosaveTasks[id] = RunAfterAsync(previous, id, cts);
     }
 
-    private async Task AutosaveAfterDelayAsync(ProjectId id, CancellationTokenSource cts)
+    private async Task RunAfterAsync(Task? previous, ProjectId id, CancellationTokenSource cts)
     {
         try
         {
+            if (previous is not null)
+            {
+                try
+                {
+                    await previous;
+                }
+                catch (Exception)
+                {
+                }
+            }
             try
             {
                 await Task.Delay(500, cts.Token);
@@ -505,7 +522,11 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             {
                 return;
             }
-            if (!_projectFiles.TryGetValue(id, out var link) || !ParentExists(link))
+            if (_disposed)
+            {
+                return;
+            }
+            if (!TryGetProjectFile(id, out var link) || !ParentExists(link))
             {
                 return;
             }
@@ -520,7 +541,8 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             }
             catch (Exception e)
             {
-                SetTransientStatus($"автосохранение не удалось: {e.Message}");
+                var text = $"автосохранение не удалось: {e.Message}";
+                Post(() => SetTransientStatus(text));
             }
         }
         finally
@@ -528,7 +550,9 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             if (_autosaveCts.TryGetValue(id, out var current) && ReferenceEquals(current, cts))
             {
                 _autosaveCts.Remove(id);
+                _autosaveTasks.Remove(id);
             }
+            cts.Dispose();
         }
     }
 
@@ -550,9 +574,20 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         return string.IsNullOrWhiteSpace(name) ? target.Name : name;
     }
 
+    private bool TryGetProjectFile(ProjectId id, out (ProjectSaveKind Kind, string Path) link)
+    {
+        lock (_projectFilesGate)
+        {
+            return _projectFiles.TryGetValue(id, out link);
+        }
+    }
+
     private void RecordProjectFile(ProjectId id, ProjectSaveKind kind, string path)
     {
-        _projectFiles[id] = (kind, path);
+        lock (_projectFilesGate)
+        {
+            _projectFiles[id] = (kind, path);
+        }
         SaveProjectFiles();
     }
 
@@ -569,18 +604,24 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             {
                 return;
             }
-            foreach (var (key, dto) in loaded)
+            lock (_projectFilesGate)
             {
-                if (!Guid.TryParse(key, out var guid) || dto is null || string.IsNullOrWhiteSpace(dto.Path) || !KindFromName(dto.Kind, out var kind))
+                foreach (var (key, dto) in loaded)
                 {
-                    continue;
+                    if (!Guid.TryParse(key, out var guid) || dto is null || string.IsNullOrWhiteSpace(dto.Path) || !KindFromName(dto.Kind, out var kind))
+                    {
+                        continue;
+                    }
+                    _projectFiles[new ProjectId(guid)] = (kind, dto.Path);
                 }
-                _projectFiles[new ProjectId(guid)] = (kind, dto.Path);
             }
         }
         catch (Exception)
         {
-            _projectFiles.Clear();
+            lock (_projectFilesGate)
+            {
+                _projectFiles.Clear();
+            }
         }
     }
 
@@ -601,19 +642,24 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             {
                 known = null;
             }
-            if (known is not null)
+            Dictionary<ProjectId, (ProjectSaveKind Kind, string Path)> copy;
+            lock (_projectFilesGate)
             {
-                foreach (var id in _projectFiles.Keys.Where(id => !known.Contains(id)).ToList())
+                if (known is not null)
                 {
-                    _projectFiles.Remove(id);
+                    foreach (var id in _projectFiles.Keys.Where(id => !known.Contains(id)).ToList())
+                    {
+                        _projectFiles.Remove(id);
+                    }
                 }
+                copy = new Dictionary<ProjectId, (ProjectSaveKind Kind, string Path)>(_projectFiles);
             }
             var directory = Path.GetDirectoryName(_projectFilesPath);
             if (!string.IsNullOrEmpty(directory))
             {
                 Directory.CreateDirectory(directory);
             }
-            var dto = _projectFiles.ToDictionary(
+            var dto = copy.ToDictionary(
                 pair => pair.Key.Value.ToString(),
                 pair => new ProjectFileLinkDto(KindName(pair.Value.Kind), pair.Value.Path));
             File.WriteAllText(_projectFilesPath, JsonSerializer.Serialize(dto));
@@ -1684,14 +1730,15 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
         _statusClear?.Cancel();
         _statusClear?.Dispose();
         foreach (var cts in _autosaveCts.Values)
         {
             cts.Cancel();
-            cts.Dispose();
         }
         _autosaveCts.Clear();
+        _autosaveTasks.Clear();
         _subscription.Dispose();
     }
 
@@ -1885,20 +1932,22 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             foreach (var project in state.Projects)
             {
-                if (!_projectFiles.ContainsKey(project.Id))
+                if (!TryGetProjectFile(project.Id, out _))
                 {
                     continue;
                 }
+                var found = false;
                 ProjectSettings? previousSettings = null;
                 foreach (var previousProject in previous.Projects)
                 {
                     if (previousProject.Id == project.Id)
                     {
                         previousSettings = previousProject.Settings;
+                        found = true;
                         break;
                     }
                 }
-                if (!object.Equals(previousSettings, project.Settings))
+                if (found && !object.Equals(previousSettings, project.Settings))
                 {
                     ScheduleProjectAutosave(project.Id);
                 }

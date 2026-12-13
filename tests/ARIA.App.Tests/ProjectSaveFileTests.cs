@@ -93,6 +93,14 @@ public sealed class ProjectSaveFileTests
     private static string FolderProjectJson(string dir) =>
         File.ReadAllText(Aria.App.Services.ProjectFolder.ProjectPath(dir));
 
+    private static string ZipProjectJson(string zipPath)
+    {
+        using var archive = System.IO.Compression.ZipFile.OpenRead(zipPath);
+        var entry = Assert.Single(archive.Entries, e => e.FullName.EndsWith("project.json"));
+        using var reader = new StreamReader(entry.Open());
+        return reader.ReadToEnd();
+    }
+
     private static async Task PollUntilAsync(Func<bool> condition)
     {
         var deadline = Environment.TickCount64 + 5000;
@@ -104,6 +112,10 @@ public sealed class ProjectSaveFileTests
                 done = condition();
             }
             catch (IOException)
+            {
+                done = false;
+            }
+            catch (InvalidDataException)
             {
                 done = false;
             }
@@ -509,6 +521,136 @@ public sealed class ProjectSaveFileTests
             await PollUntilAsync(() => FolderProjectJson(dir).Contains("\"gainOffsetDb\": 7.5"));
 
             Assert.Equal(0, chooserCalls);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task FirstAppearance_WithSettings_DoesNotRewriteSourceFolder()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        try
+        {
+            var wav = TestWav.Write(Path.Combine(root, "src"), "song.wav");
+            var track = new Track(TrackId.New(), wav, "song", TimeSpan.FromMinutes(1), new TrackDefaults());
+            var projectId = ProjectId.New();
+            var project = new Project(projectId, "FirstAppearance", [new ProjectEntry(EntryId.New(), new TrackContent(track.Id))], FullSettings());
+            var mapPath = Path.Combine(root, "project-files.json");
+            var dir = Path.Combine(root, "package");
+
+            using (var bus1 = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline))
+            {
+                bus1.Submit(new ClientId("setup"), 1, new LoadShow([track], [project], projectId));
+                using var vm1 = new ProjectsViewModel(bus1, () => [track], projectFilesPath: mapPath);
+                vm1.SaveProjectToFolder(dir, vm1.SelectedProject!);
+            }
+            var projectJsonPath = Aria.App.Services.ProjectFolder.ProjectPath(dir);
+            var bytesBefore = File.ReadAllBytes(projectJsonPath);
+            var mtimeBefore = File.GetLastWriteTimeUtc(projectJsonPath);
+            Assert.Contains("\"gainOffsetDb\": -3.5", FolderProjectJson(dir));
+
+            using var bus2 = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            bus2.Submit(new ClientId("setup"), 1, new LoadShow([track], [], null));
+            var chooserCalls = 0;
+            using var vm2 = new ProjectsViewModel(
+                bus2,
+                () => [track],
+                saveKindPicker: () =>
+                {
+                    chooserCalls++;
+                    return Task.FromResult<ProjectSaveKind?>(ProjectSaveKind.File);
+                },
+                projectFilesPath: mapPath);
+            bus2.Submit(new ClientId("setup"), 2, new LoadShow([track], [project], projectId));
+            await Task.Delay(700);
+
+            Assert.Equal(0, chooserCalls);
+            Assert.Equal(bytesBefore, File.ReadAllBytes(projectJsonPath));
+            Assert.Equal(mtimeBefore, File.GetLastWriteTimeUtc(projectJsonPath));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task SettingsChange_DuringAutosaveWrite_SerializesToLatestContent()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        try
+        {
+            var tracks = new List<Track>();
+            var entries = new List<ProjectEntry>();
+            for (var i = 0; i < 40; i++)
+            {
+                var wav = TestWav.Write(Path.Combine(root, "src"), $"song{i}.wav", 44100, 5);
+                var track = new Track(TrackId.New(), wav, $"song{i}", TimeSpan.FromMinutes(1), new TrackDefaults());
+                tracks.Add(track);
+                entries.Add(new ProjectEntry(EntryId.New(), new TrackContent(track.Id)));
+            }
+            var project = new Project(ProjectId.New(), "AutosaveSerial", [.. entries], FullSettings());
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            bus.Submit(new ClientId("setup"), 1, new LoadShow([.. tracks], [project], project.Id));
+            var chooserCalls = 0;
+            using var vm = new ProjectsViewModel(
+                bus,
+                () => [.. tracks],
+                saveKindPicker: () =>
+                {
+                    chooserCalls++;
+                    return Task.FromResult<ProjectSaveKind?>(ProjectSaveKind.File);
+                });
+            var dir = Path.Combine(root, "package");
+            vm.SaveProjectToFolder(dir, vm.SelectedProject!);
+            Assert.DoesNotContain("\"gainOffsetDb\": 9.5", FolderProjectJson(dir));
+
+            SubmitSettings(bus, project.Id, FullSettings() with { GainOffsetDb = 7.5 }, 1000);
+            await Task.Delay(650);
+            SubmitSettings(bus, project.Id, FullSettings() with { GainOffsetDb = 9.5 }, 1001);
+            await PollUntilAsync(() => FolderProjectJson(dir).Contains("\"gainOffsetDb\": 9.5"));
+
+            Assert.Equal(0, chooserCalls);
+            Assert.DoesNotContain("автосохранение не удалось", vm.ProjectIoStatus);
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task SettingsChange_AutosavesAssociatedZip()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        try
+        {
+            var wav = TestWav.Write(Path.Combine(root, "src"), "song.wav");
+            var track = new Track(TrackId.New(), wav, "song", TimeSpan.FromMinutes(1), new TrackDefaults());
+            var project = new Project(ProjectId.New(), "AutosaveZip", [new ProjectEntry(EntryId.New(), new TrackContent(track.Id))], FullSettings());
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            bus.Submit(new ClientId("setup"), 1, new LoadShow([track], [project], project.Id));
+            var chooserCalls = 0;
+            using var vm = new ProjectsViewModel(
+                bus,
+                () => [track],
+                saveKindPicker: () =>
+                {
+                    chooserCalls++;
+                    return Task.FromResult<ProjectSaveKind?>(ProjectSaveKind.File);
+                });
+            var zipPath = Path.Combine(root, "project.aria.zip");
+            vm.ExportZipToFile(zipPath, vm.SelectedProject!);
+            Assert.Contains("\"gainOffsetDb\": -3.5", ZipProjectJson(zipPath));
+
+            SubmitSettings(bus, project.Id, FullSettings() with { GainOffsetDb = 7.5 });
+            await PollUntilAsync(() => ZipProjectJson(zipPath).Contains("\"gainOffsetDb\": 7.5"));
+
+            Assert.Equal(0, chooserCalls);
+            Assert.Equal(string.Empty, vm.ProjectIoStatus);
         }
         finally
         {
