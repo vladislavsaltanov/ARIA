@@ -15,7 +15,7 @@ object PairingLink {
         } catch (malformed: Exception) {
             return null
         }
-        if (!"http".equals(uri.scheme, ignoreCase = true) || uri.rawPath != "/monitor") return null
+        if (!"http".equals(uri.scheme, ignoreCase = true) || !(uri.rawPath == "/monitor" || uri.rawPath == "/")) return null
         val host = uri.host?.takeIf { it.isNotEmpty() } ?: return null
         val port = if (uri.port == -1) DEFAULT_HTTP_PORT else uri.port
         if (port !in 1..65535) return null

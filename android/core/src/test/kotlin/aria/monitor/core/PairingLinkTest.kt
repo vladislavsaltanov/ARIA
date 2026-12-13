@@ -14,8 +14,12 @@ class PairingLinkTest {
     }
 
     @Test
-    fun parseRejectsControlQr() {
-        assertNull(PairingLink.parse("http://192.168.1.10:5000/?id=abc&key=xyz"))
+    fun parseAcceptsControlQr() {
+        assertEquals(
+            Pairing("192.168.1.10", 5000, "abc", "xyz"),
+            PairingLink.parse("http://192.168.1.10:5000/?id=abc&key=xyz"),
+        )
+        assertNull(PairingLink.parse("http://192.168.1.10:5000/?id=abc"))
         assertNull(PairingLink.parse("http://192.168.1.10:5000/?id=abc&password=xyz"))
     }
 

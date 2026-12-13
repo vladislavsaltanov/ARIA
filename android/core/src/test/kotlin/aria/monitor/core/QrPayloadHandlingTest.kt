@@ -25,13 +25,13 @@ class QrPayloadHandlingTest {
         assertNull(pairingFromScan("hello"))
         assertNull(pairingFromScan("https://example.com/"))
         assertNull(pairingFromScan("WIFI:T:WPA;S:studio;P:secret;;"))
-        assertNull(pairingFromScan("http://192.168.1.10:5000/?id=abc&key=xyz"))
         assertNull(pairingFromScan("mailto:someone@example.com"))
     }
 
     @Test
     fun validLinkIsAPairing() {
         assertEquals(EXPECTED, pairingFromScan(VALID))
+        assertEquals(EXPECTED, pairingFromScan("http://192.168.1.10:5000/?id=abc&key=xyz"))
     }
 
     @Test
