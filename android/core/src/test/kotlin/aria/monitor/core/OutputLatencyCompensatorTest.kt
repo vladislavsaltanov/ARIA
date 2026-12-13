@@ -37,11 +37,13 @@ class OutputLatencyCompensatorTest {
 
     private fun assertSawtoothStaysSnapSafe(trueMs: Double, burstMs: Double, phaseOffsetMs: Double, horizonSteps: Int = 240) {
         val compensator = OutputLatencyCompensator()
-        var applied = compensator.sample(sawtoothRaw(trueMs, burstMs, phaseOffsetMs, 0), 0.0)
+        var applied = 0.0
+        repeat(4) { index -> applied = compensator.sample(sawtoothRaw(trueMs, burstMs, phaseOffsetMs, index), index * DT_MS) }
+        assertTrue(applied > 0.0, "seed phase should produce a positive seed, got $applied")
         var previous = applied
         var errorMs = 0.0
         repeat(horizonSteps) { index ->
-            val step = index + 1
+            val step = index + 4
             applied = compensator.sample(sawtoothRaw(trueMs, burstMs, phaseOffsetMs, step), step * DT_MS)
             errorMs = rendererErrorAfterStep(errorMs, applied - previous, DT_MS)
             assertTrue(abs(errorMs) <= 5.0, "renderer error $errorMs at step $step")
@@ -58,14 +60,17 @@ class OutputLatencyCompensatorTest {
         assertEquals(0.0, compensator.sample(0.0, DT_MS))
         assertEquals(0.0, compensator.sample(0.0, 2 * DT_MS))
 
-        var applied = compensator.sample(50.0, 3 * DT_MS)
-        assertEquals(50.0, applied)
+        assertEquals(0.0, compensator.sample(50.0, 3 * DT_MS))
+        assertEquals(0.0, compensator.sample(60.0, 4 * DT_MS))
+        assertEquals(0.0, compensator.sample(70.0, 5 * DT_MS))
+        var applied = compensator.sample(40.0, 6 * DT_MS)
+        assertEquals(40.0, applied)
         var previous = applied
         var errorMs = 0.0
         repeat(400) { index ->
             val step = index + 1
             val raw = sawtoothRaw(trueMs = 40.0, burstMs = 40.0, phaseOffsetMs = 10.0, index = step)
-            applied = compensator.sample(raw, (3 + step) * DT_MS)
+            applied = compensator.sample(raw, (6 + step) * DT_MS)
             errorMs = rendererErrorAfterStep(errorMs, applied - previous, DT_MS)
             assertTrue(abs(errorMs) <= 5.0, "renderer error $errorMs at step $step")
             assertTrue(abs(applied - previous) <= 5.0 + 1e-9, "applied step ${applied - previous} at $step exceeds adoption bound")
@@ -77,12 +82,14 @@ class OutputLatencyCompensatorTest {
     @Test
     fun zeroDropoutSamplesDoNotDragAppliedLatency() {
         val compensator = OutputLatencyCompensator()
-        var applied = compensator.sample(40.0, 0.0)
+        var applied = 0.0
+        repeat(4) { index -> applied = compensator.sample(40.0, index * DT_MS) }
+        assertEquals(40.0, applied)
         var previous = applied
         var minimum = applied
         repeat(56) { index ->
             val raw = if ((index + 1) % 16 == 0) 0.0 else 40.0
-            applied = compensator.sample(raw, (index + 1) * DT_MS)
+            applied = compensator.sample(raw, (index + 4) * DT_MS)
             assertTrue(abs(applied - previous) <= 0.4 * DT_MS / 1000.0 + 1e-9, "step ${applied - previous} at $index")
             minimum = minOf(minimum, applied)
             previous = applied
@@ -137,11 +144,13 @@ class OutputLatencyCompensatorTest {
     @Test
     fun nonFiniteSamplesHoldAppliedValue() {
         val compensator = OutputLatencyCompensator()
-        assertEquals(50.0, compensator.sample(50.0, 0.0))
-        repeat(20) { index -> compensator.sample(50.0, (index + 1) * DT_MS) }
-        assertEquals(50.0, compensator.sample(Double.NaN, 21 * DT_MS))
-        assertEquals(50.0, compensator.sample(Double.POSITIVE_INFINITY, 22 * DT_MS))
-        assertEquals(50.0, compensator.sample(Double.NEGATIVE_INFINITY, 23 * DT_MS))
+        var applied = 0.0
+        repeat(4) { index -> applied = compensator.sample(50.0, index * DT_MS) }
+        assertEquals(50.0, applied)
+        repeat(20) { index -> compensator.sample(50.0, (index + 4) * DT_MS) }
+        assertEquals(50.0, compensator.sample(Double.NaN, 24 * DT_MS))
+        assertEquals(50.0, compensator.sample(Double.POSITIVE_INFINITY, 25 * DT_MS))
+        assertEquals(50.0, compensator.sample(Double.NEGATIVE_INFINITY, 26 * DT_MS))
     }
 
     @Test

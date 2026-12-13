@@ -11,6 +11,8 @@ private const val LOCK_IN_MS = 2_000.0
 private const val ADOPT_MAX_JUMP_MS = 5.0
 private const val ZERO_GUARD_THRESHOLD_MS = 5.0
 private const val ZERO_STREAK_RESEED = 8
+private const val SEED_SAMPLES = 4
+private const val SEED_COLLECT_MS = 1_000.0
 private const val MIN_COMPENSATION_MS = 0.0
 private const val MAX_COMPENSATION_MS = 500.0
 private const val MILLIS_PER_SECOND = 1000.0
@@ -22,6 +24,10 @@ class OutputLatencyCompensator {
     private var adopted = false
     private var lastSampleAtMs = 0.0
     private var zeroStreak = 0
+    private var candidateMin = Double.POSITIVE_INFINITY
+    private var candidateCount = 0
+    private var firstCandidateAtMs = 0.0
+    private var reopenSeed = false
     private val recent = ArrayDeque<Pair<Double, Double>>()
 
     fun sample(rawMs: Double, nowMs: Double): Double {
@@ -40,7 +46,19 @@ class OutputLatencyCompensator {
                 if (clamped > 0.0) zeroStreak = 0
                 if (estimate == null) {
                     if (clamped == 0.0) return 0.0
-                    seed(clamped, nowMs)
+                    if (reopenSeed) {
+                        seed(clamped, nowMs)
+                        return appliedMs ?: 0.0
+                    }
+                    if (candidateCount == 0) firstCandidateAtMs = nowMs
+                    candidateMin = min(candidateMin, clamped)
+                    candidateCount++
+                    if (candidateCount >= SEED_SAMPLES || nowMs - firstCandidateAtMs >= SEED_COLLECT_MS) {
+                        val seeded = candidateMin
+                        candidateCount = 0
+                        candidateMin = Double.POSITIVE_INFINITY
+                        seed(seeded, nowMs)
+                    }
                     return appliedMs ?: 0.0
                 }
                 recent.addLast(clamped to nowMs)
@@ -55,6 +73,9 @@ class OutputLatencyCompensator {
         appliedMs = null
         adopted = false
         zeroStreak = 0
+        candidateMin = Double.POSITIVE_INFINITY
+        candidateCount = 0
+        reopenSeed = true
         recent.clear()
     }
 
@@ -64,6 +85,7 @@ class OutputLatencyCompensator {
         seedAtMs = nowMs
         adopted = false
         zeroStreak = 0
+        reopenSeed = false
         recent.clear()
         recent.addLast(value to nowMs)
     }
