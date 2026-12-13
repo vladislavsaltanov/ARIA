@@ -1,5 +1,6 @@
 package aria.monitor.app.ui
 
+import aria.monitor.core.ControlLink
 import aria.monitor.core.ControlSession
 import aria.monitor.core.ControlState
 import aria.monitor.core.PreviewSettings
@@ -8,13 +9,12 @@ import aria.monitor.core.RemoteRole
 import aria.monitor.core.SettingsStore
 import aria.monitor.core.pctToGainDb
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -28,21 +28,54 @@ class ControlViewModel(
     private val scope: CoroutineScope,
 ) : ViewModel() {
     private val savedRole = MutableStateFlow<RemoteRole?>(null)
+    private var loadedRole: RemoteRole? = null
+    private var hasLoaded = false
+    private var liveRoleSeen = false
 
     val state: StateFlow<ControlUiState> = combine(session.state, savedRole) { control, saved ->
         ControlUiState(control = control, effectiveRole = control.role ?: saved)
     }.stateIn(
-        scope,
+        viewModelScope,
         SharingStarted.WhileSubscribed(UI_STOP_TIMEOUT_MS),
         ControlUiState(control = session.state.value, effectiveRole = session.state.value.role),
     )
 
     init {
-        scope.launch {
-            savedRole.value = store.loadPairingRole()
+        viewModelScope.launch {
+            val loaded = store.loadPairingRole()
+            if (!liveRoleSeen) {
+                loadedRole = loaded
+                hasLoaded = true
+                val current = session.state.value
+                if (current.role == null && current.link != ControlLink.Idle) {
+                    savedRole.value = loaded
+                }
+            }
         }
-        scope.launch {
-            session.state.map { it.role }.filterNotNull().collect { savedRole.value = it }
+        viewModelScope.launch {
+            var previousLink: ControlLink? = null
+            session.state.collect { control ->
+                val enteredIdle =
+                    control.link == ControlLink.Idle && previousLink != null && previousLink != ControlLink.Idle
+                previousLink = control.link
+                val live = control.role
+                when {
+                    live != null -> {
+                        liveRoleSeen = true
+                        loadedRole = live
+                        hasLoaded = true
+                        savedRole.value = live
+                    }
+
+                    enteredIdle -> {
+                        loadedRole = null
+                        hasLoaded = false
+                        savedRole.value = null
+                    }
+
+                    hasLoaded -> savedRole.value = loadedRole
+                }
+            }
         }
     }
 
