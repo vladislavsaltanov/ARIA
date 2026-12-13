@@ -99,6 +99,22 @@ class NormalizeSettingsTest {
     }
 
     @Test
+    fun retainedNormalizeTargetHoldsFinishedValueUntilSnapshotCatchesUp() {
+        assertEquals(-14.0, retainedDisplayPct(externalPct = -16.0, retainedPct = -14.0), 0.001)
+        assertEquals(false, shouldClearRetained(externalPct = -16.0, retainedPct = -14.0, retainedOriginPct = -16.0))
+        assertEquals(true, shouldClearRetained(externalPct = -14.0, retainedPct = -14.0, retainedOriginPct = -16.0))
+        assertEquals(-14.0, retainedDisplayPct(externalPct = -14.0, retainedPct = -14.0), 0.001)
+    }
+
+    @Test
+    fun retainedNormalizeTargetYieldsWhenSnapshotMovesToANewValue() {
+        assertEquals(-14.5, retainedDisplayPct(externalPct = -16.0, retainedPct = -14.5), 0.001)
+        assertEquals(false, shouldClearRetained(externalPct = -15.5, retainedPct = -14.5, retainedOriginPct = -16.0))
+        assertEquals(true, shouldClearRetained(externalPct = -10.0, retainedPct = -14.5, retainedOriginPct = -16.0))
+        assertEquals(-11.0, retainedDisplayPct(externalPct = -11.0, retainedPct = null), 0.001)
+    }
+
+    @Test
     fun normalizeSettingsCommandCarriesBothOwnValues() {
         assertEquals(
             RemoteCommand.SetNormalizeSettings(projectId = "p1", enabled = null, targetLufs = null),

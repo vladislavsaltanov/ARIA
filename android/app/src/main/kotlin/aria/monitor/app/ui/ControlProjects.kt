@@ -129,6 +129,9 @@ internal fun projectHeaderAction(active: Boolean): ProjectHeaderAction =
 
 internal fun showTemporaryBanner(active: Boolean, open: Boolean): Boolean = open && !active
 
+internal fun openProjectIdAfterActivation(openProjectId: String?, activatedProjectId: String): String? =
+    if (openProjectId == activatedProjectId) null else openProjectId
+
 @Composable
 internal fun ControlProjects(
     control: ControlState,
@@ -192,7 +195,12 @@ internal fun ControlProjects(
                         if (openProjectId == project.id) openProjectId = null
                         overridesEntryId = null
                     },
-                    onActivate = { send(RemoteCommand.SetActiveProject(project.id)) },
+                    onActivate = {
+                        send(RemoteCommand.SetActiveProject(project.id))
+                        val wasOpen = openProjectId == project.id
+                        openProjectId = openProjectIdAfterActivation(openProjectId, project.id)
+                        if (wasOpen) overridesEntryId = null
+                    },
                     onRenameStart = {
                         renameTargetId = project.id
                         renameText = project.name

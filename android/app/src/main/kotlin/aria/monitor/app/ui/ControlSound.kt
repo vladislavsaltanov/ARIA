@@ -226,6 +226,15 @@ private fun NormalizePanel(control: ControlState, send: (RemoteCommand) -> Unit)
     val settings = project?.settings
     val effective = effectiveNormalize(settings, control.mixer?.global)
     var dragTarget by remember(project?.id) { mutableStateOf<Float?>(null) }
+    var retainedTarget by remember(project?.id) { mutableStateOf<Double?>(null) }
+    var retainedOriginTarget by remember(project?.id) { mutableStateOf<Double?>(null) }
+    LaunchedEffect(project?.id, settings?.targetLufs) {
+        val own = settings?.targetLufs
+        if (own == null || shouldClearRetained(own, retainedTarget, retainedOriginTarget)) {
+            retainedTarget = null
+            retainedOriginTarget = null
+        }
+    }
     SoundPanel {
         if (project == null) {
             Text(stringResource(R.string.normalize_title), style = StageText.Label)
@@ -239,12 +248,13 @@ private fun NormalizePanel(control: ControlState, send: (RemoteCommand) -> Unit)
             val choice = normalizeEnabledChoice(settings?.enabled)
             val ownTarget = settings?.targetLufs != null
             val effectiveTarget = clampNormalizeTarget(effective.targetLufs)
-            val sliderTarget = dragTarget?.toDouble()?.let(::clampNormalizeTarget) ?: effectiveTarget
+            val sliderTarget = dragTarget?.toDouble()?.let(::clampNormalizeTarget)
+                ?: clampNormalizeTarget(retainedDisplayPct(effectiveTarget, retainedTarget))
             val targetValueText = "${formatDb(sliderTarget)} LUFS"
             val effectiveText = stringResource(
                 R.string.normalize_effective_format,
                 stringResource(if (effective.enabled) R.string.normalize_choice_on else R.string.normalize_choice_off),
-                formatDb(effectiveTarget),
+                formatDb(sliderTarget),
             )
             val targetDescription = stringResource(R.string.normalize_target_description)
             val sliderStateText = formatDb(sliderTarget)
@@ -334,6 +344,8 @@ private fun NormalizePanel(control: ControlState, send: (RemoteCommand) -> Unit)
                         val finished = dragTarget
                         dragTarget = null
                         if (finished != null) {
+                            retainedTarget = clampNormalizeTarget(finished.toDouble())
+                            retainedOriginTarget = effectiveTarget
                             send(
                                 normalizeSettingsCommand(
                                     projectId = project.id,

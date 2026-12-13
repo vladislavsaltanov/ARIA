@@ -98,6 +98,13 @@ class CurrentProjectTest {
         assertFalse(showTemporaryBanner(active = true, open = false))
     }
 
+    @Test
+    fun activationClearsTheOpenProjectOnlyWhenItIsTheActivatedOne() {
+        assertEquals(null, openProjectIdAfterActivation(openProjectId = "p1", activatedProjectId = "p1"))
+        assertEquals("p2", openProjectIdAfterActivation(openProjectId = "p2", activatedProjectId = "p1"))
+        assertEquals(null, openProjectIdAfterActivation(openProjectId = null, activatedProjectId = "p1"))
+    }
+
     private fun show(activeId: String?, projects: List<Project>): ShowState = ShowState(
         projects = projects,
         activeId = activeId,
