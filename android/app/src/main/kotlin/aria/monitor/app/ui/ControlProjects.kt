@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -132,47 +133,49 @@ internal fun ControlProjects(control: ControlState, send: (RemoteCommand) -> Uni
     val digest = show?.trackDigest.orEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         projects.forEach { project ->
-            ProjectCard(
-                project = project,
-                active = show?.activeId == project.id,
-                open = openProjectId == project.id,
-                digest = digest,
-                enabled = online,
-                renaming = renameTargetId == project.id,
-                renameText = renameText,
-                deleting = deleteTargetId == project.id,
-                overridesEntryId = overridesEntryId,
-                onToggleOpen = {
-                    openProjectId = if (openProjectId == project.id) null else project.id
-                    overridesEntryId = null
-                },
-                onActivate = { send(RemoteCommand.SetActiveProject(project.id)) },
-                onRenameStart = {
-                    renameTargetId = project.id
-                    renameText = project.name
-                },
-                onRenameTextChange = { renameText = it },
-                onRenameConfirm = {
-                    val name = renameText.trim()
-                    if (name.isNotEmpty() && name != project.name) {
-                        send(RemoteCommand.RenameProject(project.id, name))
-                    }
-                    renameTargetId = null
-                },
-                onRenameCancel = { renameTargetId = null },
-                onDeleteStart = { deleteTargetId = project.id },
-                onDeleteConfirm = {
-                    send(RemoteCommand.DeleteProject(project.id))
-                    deleteTargetId = null
-                    if (openProjectId == project.id) openProjectId = null
-                    overridesEntryId = null
-                },
-                onDeleteCancel = { deleteTargetId = null },
-                onToggleEditor = { entryId ->
-                    overridesEntryId = if (overridesEntryId == entryId) null else entryId
-                },
-                send = send,
-            )
+            key(project.id) {
+                ProjectCard(
+                    project = project,
+                    active = show?.activeId == project.id,
+                    open = openProjectId == project.id,
+                    digest = digest,
+                    enabled = online,
+                    renaming = renameTargetId == project.id,
+                    renameText = renameText,
+                    deleting = deleteTargetId == project.id,
+                    overridesEntryId = overridesEntryId,
+                    onToggleOpen = {
+                        openProjectId = if (openProjectId == project.id) null else project.id
+                        overridesEntryId = null
+                    },
+                    onActivate = { send(RemoteCommand.SetActiveProject(project.id)) },
+                    onRenameStart = {
+                        renameTargetId = project.id
+                        renameText = project.name
+                    },
+                    onRenameTextChange = { renameText = it },
+                    onRenameConfirm = {
+                        val name = renameText.trim()
+                        if (name.isNotEmpty() && name != project.name) {
+                            send(RemoteCommand.RenameProject(project.id, name))
+                        }
+                        renameTargetId = null
+                    },
+                    onRenameCancel = { renameTargetId = null },
+                    onDeleteStart = { deleteTargetId = project.id },
+                    onDeleteConfirm = {
+                        send(RemoteCommand.DeleteProject(project.id))
+                        deleteTargetId = null
+                        if (openProjectId == project.id) openProjectId = null
+                        overridesEntryId = null
+                    },
+                    onDeleteCancel = { deleteTargetId = null },
+                    onToggleEditor = { entryId ->
+                        overridesEntryId = if (overridesEntryId == entryId) null else entryId
+                    },
+                    send = send,
+                )
+            }
         }
         if (creatingProject) {
             Row(
@@ -458,16 +461,18 @@ private fun ProjectBody(
             )
         }
         project.entries.forEachIndexed { index, entry ->
-            EntryRow(
-                entry = entry,
-                index = index,
-                count = project.entries.size,
-                digest = digest,
-                enabled = enabled,
-                editorOpen = entry.id == overridesEntryId,
-                onToggleEditor = { onToggleEditor(entry.id) },
-                send = send,
-            )
+            key(entry.id) {
+                EntryRow(
+                    entry = entry,
+                    index = index,
+                    count = project.entries.size,
+                    digest = digest,
+                    enabled = enabled,
+                    editorOpen = entry.id == overridesEntryId,
+                    onToggleEditor = { onToggleEditor(entry.id) },
+                    send = send,
+                )
+            }
         }
         AddEntryRow(projectId = project.id, digest = digest, enabled = enabled, send = send)
     }
