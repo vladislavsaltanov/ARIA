@@ -46,7 +46,7 @@ internal sealed class TrackAudioDto
     public double GainDb { get; set; }
     public double Pan { get; set; }
     public EqDto? Eq { get; set; }
-    public bool NormalizeEnabled { get; set; }
+    public bool? NormalizeEnabled { get; set; }
     public double? MeasuredLufs { get; set; }
     public double? NormalizeTargetLufs { get; set; }
 }
@@ -111,6 +111,44 @@ internal static class AudioMapper
                     : new LufsMeterZones(dto.MeterZones.GreenDb, dto.MeterZones.YellowDb, dto.MeterZones.RedDb),
                 dto.NormalizeEnabled);
 
+    public static ProjectSettingsDto? ToDto(ProjectSettings? settings) =>
+        settings is null
+            ? null
+            : new ProjectSettingsDto
+            {
+                DefaultEndAction = settings.DefaultEndAction is null ? null : (int)settings.DefaultEndAction,
+                SmoothingEnabled = settings.SmoothingEnabled,
+                ManualCrossfadeMs = settings.ManualCrossfade is null ? null : (long)settings.ManualCrossfade.Value.TotalMilliseconds,
+                AutoCrossfadeMs = settings.AutoCrossfade is null ? null : (long)settings.AutoCrossfade.Value.TotalMilliseconds,
+                StartFadeMs = settings.StartFade is null ? null : (long)settings.StartFade.Value.TotalMilliseconds,
+                StopFadeMs = settings.StopFade is null ? null : (long)settings.StopFade.Value.TotalMilliseconds,
+                SeekFadeMs = settings.SeekFade is null ? null : (long)settings.SeekFade.Value.TotalMilliseconds,
+                MarkerFadeMs = settings.MarkerFade is null ? null : (long)settings.MarkerFade.Value.TotalMilliseconds,
+                NormalizeEnabled = settings.NormalizeEnabled,
+                NormalizeTargetLufs = settings.NormalizeTargetLufs,
+                Eq = settings.Eq is null ? null : ToDto(settings.Eq),
+                GainOffsetDb = settings.GainOffsetDb,
+                CountNotesInNumbering = settings.CountNotesInNumbering,
+            };
+
+    public static ProjectSettings? ToDomain(ProjectSettingsDto? dto) =>
+        dto is null
+            ? null
+            : new ProjectSettings(
+                DefaultEndAction: dto.DefaultEndAction is null ? null : (EndAction)dto.DefaultEndAction,
+                SmoothingEnabled: dto.SmoothingEnabled,
+                ManualCrossfade: dto.ManualCrossfadeMs is null ? null : TimeSpan.FromMilliseconds(dto.ManualCrossfadeMs.Value),
+                AutoCrossfade: dto.AutoCrossfadeMs is null ? null : TimeSpan.FromMilliseconds(dto.AutoCrossfadeMs.Value),
+                StartFade: dto.StartFadeMs is null ? null : TimeSpan.FromMilliseconds(dto.StartFadeMs.Value),
+                StopFade: dto.StopFadeMs is null ? null : TimeSpan.FromMilliseconds(dto.StopFadeMs.Value),
+                SeekFade: dto.SeekFadeMs is null ? null : TimeSpan.FromMilliseconds(dto.SeekFadeMs.Value),
+                MarkerFade: dto.MarkerFadeMs is null ? null : TimeSpan.FromMilliseconds(dto.MarkerFadeMs.Value),
+                NormalizeEnabled: dto.NormalizeEnabled,
+                NormalizeTargetLufs: dto.NormalizeTargetLufs,
+                Eq: dto.Eq is null ? null : ToDomain(dto.Eq),
+                GainOffsetDb: dto.GainOffsetDb,
+                CountNotesInNumbering: dto.CountNotesInNumbering);
+
     private static EqDto ToDto(AudioEq eq) => new()
     {
         Bands = [.. eq.Bands.Select(b => new EqBandDto { FrequencyHz = b.FrequencyHz, GainDb = b.GainDb, Q = b.Q })],
@@ -118,11 +156,11 @@ internal static class AudioMapper
 
     private static AudioEq ToDomain(EqDto? dto)
     {
-        if (dto?.Bands.Count != 7)
+        if (dto?.Bands is not { Count: 7 } bands || bands.Any(b => b is null))
         {
             return AudioEq.Flat;
         }
-        return new AudioEq([.. dto.Bands.Select(b => new EqBand(b.FrequencyHz, b.GainDb, b.Q))]);
+        return new AudioEq([.. bands.Select(b => new EqBand(b.FrequencyHz, b.GainDb, b.Q))]);
     }
 }
 
@@ -171,11 +209,29 @@ internal sealed class EntryDto
     public string? Text { get; set; }
 }
 
+internal sealed class ProjectSettingsDto
+{
+    public int? DefaultEndAction { get; set; }
+    public bool? SmoothingEnabled { get; set; }
+    public long? ManualCrossfadeMs { get; set; }
+    public long? AutoCrossfadeMs { get; set; }
+    public long? StartFadeMs { get; set; }
+    public long? StopFadeMs { get; set; }
+    public long? SeekFadeMs { get; set; }
+    public long? MarkerFadeMs { get; set; }
+    public bool? NormalizeEnabled { get; set; }
+    public double? NormalizeTargetLufs { get; set; }
+    public EqDto? Eq { get; set; }
+    public double? GainOffsetDb { get; set; }
+    public bool CountNotesInNumbering { get; set; }
+}
+
 internal sealed class ProjectDto
 {
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public List<EntryDto> Entries { get; set; } = [];
+    public ProjectSettingsDto? Settings { get; set; }
 }
 
 internal static class TrackMapper
@@ -293,12 +349,14 @@ internal static class ProjectMapper
         Id = project.Id.Value,
         Name = project.Name,
         Entries = [.. project.Entries.Select(ToDto)],
+        Settings = AudioMapper.ToDto(project.Settings),
     };
 
     public static Project ToDomain(ProjectDto dto) => new(
         new ProjectId(dto.Id),
         dto.Name,
-        [.. dto.Entries.Select(ToDomain).OfType<ProjectEntry>()]);
+        [.. dto.Entries.Select(ToDomain).OfType<ProjectEntry>()],
+        AudioMapper.ToDomain(dto.Settings));
 }
 
 internal static class ScriptMapper

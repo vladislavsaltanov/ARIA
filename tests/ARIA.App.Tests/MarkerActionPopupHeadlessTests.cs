@@ -52,9 +52,10 @@ public sealed class MarkerActionPopupHeadlessTests
             await Task.Delay(650);
             var content = lane.Header.ActionPopupContent;
             Assert.NotNull(content);
-            var button = content!.GetVisualDescendants().OfType<Button>()
-                .FirstOrDefault(b => (string?)b.Content == "Пауза");
+            var buttons = content!.GetVisualDescendants().OfType<Button>().ToList();
+            var button = buttons.FirstOrDefault(b => b.Content is string text && text == "Пауза");
             Assert.NotNull(button);
+            Assert.Contains(buttons, b => b.Content is PathIcon);
             Assert.Equal(ThemeVariant.Dark, button.ActualThemeVariant);
             return 0;
         }, CancellationToken.None);

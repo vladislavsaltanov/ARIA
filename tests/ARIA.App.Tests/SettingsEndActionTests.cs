@@ -89,6 +89,33 @@ public sealed class SettingsEndActionTests : IDisposable
     }
 
     [Fact]
+    public void TooltipsEnabled_DefaultsToTrue()
+    {
+        using var bus = NewBus();
+        using var viewModel = NewSettings(bus);
+
+        Assert.True(viewModel.Playback.TooltipsEnabled);
+    }
+
+    [Fact]
+    public void TooltipsEnabled_Change_PersistsAndNotifies()
+    {
+        using var bus = NewBus();
+        AppSettings? applied = null;
+        using var viewModel = new SettingsViewModel(
+            bus,
+            new HotkeyService(HotkeyConfig.Default, _ => { }),
+            Path.Combine(Path.GetTempPath(), $"aria-hk-{Guid.NewGuid():N}.json"),
+            new AppSettingsStore(_path),
+            s => applied = s);
+
+        viewModel.Playback.TooltipsEnabled = false;
+
+        Assert.False(new AppSettingsStore(_path).Load().TooltipsEnabled);
+        Assert.False(applied?.TooltipsEnabled);
+    }
+
+    [Fact]
     public void MeterSmoothing_LegacyFileWithoutField_FallsBackToDefault()
     {
         File.WriteAllText(_path, """{"useFileName":false,"rowFormat":"{name}","smoothing":null}""");

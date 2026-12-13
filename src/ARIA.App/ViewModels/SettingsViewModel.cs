@@ -54,13 +54,23 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         Hotkeys = new HotkeysSectionVm(hotkeys, hotkeysPath);
         Engine = new EngineSectionVm(Submit, SnapshotSettings, SaveSettings);
         Clock = new ClockSectionVm(Submit);
-        Audio = new AudioSectionVm(Submit, () => _bus.Snapshot().Show.ActiveId, outputs, sync);
+        Audio = new AudioSectionVm(
+            Submit,
+            () => _bus.Snapshot().Show.ActiveId,
+            outputs,
+            sync,
+            projectSettings: () =>
+            {
+                var snapshot = _bus.Snapshot();
+                return snapshot.Show.Projects.FirstOrDefault(p => p.Id == snapshot.Show.ActiveId)?.Settings;
+            },
+            globalNormalizeEnabled: () => _bus.Snapshot().Mixer.EffectiveGlobal.NormalizeEnabled);
         Monitors = new MonitorsSectionVm(monitorControl ?? NullMonitorControl.Instance, sync);
         _subscription = bus.Subscribe(Apply);
         var settings = settingsStore.Load();
         Logging = new LogSectionVm(SnapshotSettings, SaveSettings, settings.LogLevel, settings.LogEnabled, logPath ?? string.Empty, loggingApplied);
         RowFormat = new RowFormatSectionVm(SnapshotSettings, SaveSettings, rowSettingsApplied, settings.UseFileName, settings.RowFormat);
-        Playback = new PlaybackSectionVm(Submit, SnapshotSettings, SaveSettings, settings.DefaultEndAction, settings.MeterSmoothing, rowSettingsApplied);
+        Playback = new PlaybackSectionVm(Submit, SnapshotSettings, SaveSettings, settings.DefaultEndAction, settings.MeterSmoothing, rowSettingsApplied, settings.TooltipsEnabled);
         Engine.ApplyMixer(bus.Snapshot().Mixer);
         Audio.ApplyMixer(bus.Snapshot().Mixer);
         Engine.ApplySmoothing(settings.Smoothing);

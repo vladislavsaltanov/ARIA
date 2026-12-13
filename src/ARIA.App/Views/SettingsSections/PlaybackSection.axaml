@@ -7,7 +7,7 @@
   <Border Classes="section" x:DataType="vms:PlaybackSectionVm" DataContext="{Binding Playback}">
     <StackPanel>
       <TextBlock Text="Воспроизведение" Classes="sectionTitle"/>
-      <Grid ColumnDefinitions="140,*" Margin="0,0,0,4">
+      <Grid ColumnDefinitions="120,*">
         <TextBlock Text="после конца трека" Classes="fieldLabel"/>
         <ComboBox Grid.Column="1" x:Name="EndActionBox" SelectedIndex="{Binding DefaultEndActionIndex, Mode=TwoWay}"
                   MinHeight="30" MinWidth="160" HorizontalAlignment="Left">
@@ -18,13 +18,15 @@
         </ComboBox>
       </Grid>
       <CheckBox x:Name="MeterSmoothingCheck" Content="сглаживание индикаторов" IsChecked="{Binding MeterSmoothingEnabled}"
-                Margin="0,10,0,0"/>
-      <Grid ColumnDefinitions="140,*,Auto" IsEnabled="{Binding MeterSmoothingEnabled}" Margin="0,8,0,0">
+                Margin="0,12,0,0"/>
+      <Grid ColumnDefinitions="120,*,Auto" IsEnabled="{Binding MeterSmoothingEnabled}" Margin="0,8,0,0">
         <TextBlock Text="время спада" Classes="fieldLabel"/>
         <Slider x:Name="MeterSmoothingSlider" Grid.Column="1" Minimum="0" Maximum="1000" Value="{Binding MeterSmoothingReleaseMs, Mode=TwoWay}"
                 VerticalAlignment="Center" Margin="14,0"/>
-        <TextBlock Grid.Column="2" Text="{Binding MeterSmoothingReleaseMs, StringFormat={}{0:0} мс}" Classes="value" Width="60"/>
+        <TextBlock Grid.Column="2" Text="{Binding MeterSmoothingReleaseMs, StringFormat={}{0:0} мс}" Classes="value" Width="64"/>
       </Grid>
+      <CheckBox x:Name="TooltipsCheck" Content="подсказки при наведении" IsChecked="{Binding TooltipsEnabled}"
+                Margin="0,12,0,0"/>
     </StackPanel>
   </Border>
 </UserControl>

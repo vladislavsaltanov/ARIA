@@ -128,6 +128,7 @@ public sealed class AudioSettingsVmTests : IDisposable
         var submitted = new List<Command>();
         var id = ProjectId.New();
         var section = new AudioSectionVm(submitted.Add, () => id);
+        section.ApplyMixer(new MixerState(0, false, TimeSpan.FromMilliseconds(100), Smoothing.Default, GlobalAudioSettings.Default with { NormalizeEnabled = true }));
 
         section.MeasureProjectCommand.Execute(null);
 

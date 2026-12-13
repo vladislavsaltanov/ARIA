@@ -25,6 +25,7 @@ public partial class SettingsDialog : Window
             DataContext = settings;
         }
         BuildSections(remote);
+        global::Aria.App.App.AttachToolTipDismiss(this);
         AddHandler(InputElement.KeyDownEvent, OnDialogKeyDown, RoutingStrategies.Tunnel);
     }
 

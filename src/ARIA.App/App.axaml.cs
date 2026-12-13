@@ -2,9 +2,13 @@ namespace Aria.App;
 
 using System.Net;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Aria.App.Services;
 using Aria.App.ViewModels;
 using Aria.App.Views;
@@ -19,6 +23,55 @@ public partial class App : Application
 
     private static RemoteAnnouncer? _announcer;
     private static RemoteCredentialsStore? _credentials;
+    private static readonly Dictionary<Control, Point?> TipAnchors = [];
+    private static readonly HashSet<Control> SuppressedTips = [];
+
+    internal static bool TooltipsEnabled { get; private set; } = true;
+
+    static App()
+    {
+        ToolTip.ToolTipOpeningEvent.AddClassHandler<Control>((control, e) =>
+        {
+            if (e is CancelRoutedEventArgs cancelled
+                && (!TooltipsEnabled
+                    || SuppressedTips.Contains(control)
+                    || TopLevel.GetTopLevel(control) is WindowBase window && !window.IsActive))
+            {
+                cancelled.Cancel = true;
+            }
+            else if (!TipAnchors.ContainsKey(control))
+            {
+                TipAnchors[control] = null;
+            }
+        });
+        InputElement.PointerExitedEvent.AddClassHandler<Control>((control, _) =>
+        {
+            SuppressedTips.Remove(control);
+            TipAnchors.Remove(control);
+        });
+    }
+
+    internal static void SetTooltipsEnabled(bool enabled)
+    {
+        TooltipsEnabled = enabled;
+        if (enabled)
+        {
+            return;
+        }
+
+        foreach (var control in TipAnchors.Keys.ToList())
+        {
+            ToolTip.SetIsOpen(control, false);
+        }
+
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            foreach (var window in desktop.Windows)
+            {
+                HideOpenTooltips(window);
+            }
+        }
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -71,6 +124,61 @@ public partial class App : Application
         }
     }
 
+    internal static void AttachToolTipDismiss(Window window)
+    {
+        window.Deactivated += (_, _) => HideOpenTooltips(window);
+        window.AddHandler(
+            InputElement.PointerPressedEvent,
+            (_, _) => HideOpenTooltips(window),
+            RoutingStrategies.Tunnel);
+        window.AddHandler(
+            InputElement.PointerMovedEvent,
+            (_, e) => OnTipPointerMoved(window, e.GetPosition(window)),
+            RoutingStrategies.Tunnel);
+    }
+
+    private static void OnTipPointerMoved(Window window, Point position)
+    {
+        foreach (var (control, anchor) in TipAnchors.ToList())
+        {
+            if (TopLevel.GetTopLevel(control) != window)
+            {
+                continue;
+            }
+
+            if (anchor is null)
+            {
+                TipAnchors[control] = position;
+                continue;
+            }
+
+            var dx = position.X - anchor.Value.X;
+            var dy = position.Y - anchor.Value.Y;
+            if (dx * dx + dy * dy > 36.0)
+            {
+                SuppressedTips.Add(control);
+                ToolTip.SetIsOpen(control, false);
+            }
+        }
+    }
+
+    internal static void HideOpenTooltips(Window window)
+    {
+        foreach (var control in window.GetVisualDescendants().OfType<Control>().ToList())
+        {
+            if (ToolTip.GetIsOpen(control))
+            {
+                SuppressedTips.Add(control);
+                ToolTip.SetIsOpen(control, false);
+            }
+        }
+
+        foreach (var control in TipAnchors.Keys.Where(c => TopLevel.GetTopLevel(c) == window).ToList())
+        {
+            TipAnchors.Remove(control);
+        }
+    }
+
     private static void OnUiUnhandledException(object? sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Host?.ReportUiFault(e.Exception);
@@ -100,6 +208,7 @@ public partial class App : Application
                 },
             },
         };
+        AttachToolTipDismiss(window);
         close.Click += (_, _) => window.Close();
         window.Closed += (_, _) => desktop.Shutdown(1);
         desktop.MainWindow = window;
@@ -116,13 +225,13 @@ public partial class App : Application
         var thumbs = new WaveformThumbs(host.Waveforms!);
         var settingsStore = host.SettingsStore;
         var rowSettings = settingsStore.Load();
+        SetTooltipsEnabled(rowSettings.TooltipsEnabled);
         var transport = new TransportViewModel(host.Bus, host.Monitor, sync, host.Meters, () => host.Tracks, rowSettings);
-        ScriptPanelViewModel? scripts = null;
-        var projects = new ProjectsViewModel(host.Bus, () => host.Tracks, thumbs, rowSettings, sync, topLevel: () => desktop.MainWindow, audioImport: host.ImportTracksAsync, trackAudio: host.GetTrackAudio, scriptExporter: pid => scripts!.ExportProjectScripts(pid), playingPosition: id => host.Monitor.Latest is { } position && position.Deck.TrackId == id ? position.FilePosition : null);
+        var projects = new ProjectsViewModel(host.Bus, () => host.Tracks, thumbs, rowSettings, sync, topLevel: () => desktop.MainWindow, audioImport: host.ImportTracksAsync, trackAudio: host.GetTrackAudio, playingPosition: id => host.Monitor.Latest is { } position && position.Deck.TrackId == id ? position.FilePosition : null, projectFilesPath: Path.Combine(dataDirectory, "project-files.json"));
         projects.TrackRelink = (id, path) => host.RelinkTrackAsync(id, path);
         var queue = new QueueViewModel(host.Bus, sync);
         var remote = new RemotePanelViewModel(sync);
-        scripts = new ScriptPanelViewModel(host.Bus, () => host.Tracks, sync, topLevel: () => desktop.MainWindow, projectDirSource: projects.GetProjectDirectory);
+        var scripts = new ScriptPanelViewModel(host.Bus, () => host.Tracks, sync, topLevel: () => desktop.MainWindow, projectDirSource: projects.GetProjectDirectory);
         MainWindow? window = null;
         var hotkeys = new HotkeyService(
             HotkeyConfig.Load(Path.Combine(dataDirectory, "hotkeys.json")),
@@ -142,6 +251,7 @@ public partial class App : Application
             {
                 projects.UpdateRowSettings(updated);
                 transport.UpdateRowSettings(updated);
+                SetTooltipsEnabled(updated.TooltipsEnabled);
             },
             sync,
             host.Outputs,
@@ -243,6 +353,7 @@ public partial class App : Application
                 },
             },
         };
+        AttachToolTipDismiss(notice);
         ok.Click += (_, _) => notice.Close();
         notice.Show(owner);
         return notice;

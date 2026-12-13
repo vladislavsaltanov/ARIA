@@ -14,8 +14,9 @@ public sealed partial class PlaybackSectionVm : ObservableObject
     private EndAction _defaultEndAction;
     private bool _meterSmoothingEnabled;
     private int _meterSmoothingReleaseMs;
+    private bool _tooltipsEnabled;
 
-    public PlaybackSectionVm(Action<Command> submit, Func<AppSettings> snapshot, Action<AppSettings> save, EndAction initial, MeterSmoothing? smoothing = null, Action<AppSettings>? applied = null)
+    public PlaybackSectionVm(Action<Command> submit, Func<AppSettings> snapshot, Action<AppSettings> save, EndAction initial, MeterSmoothing? smoothing = null, Action<AppSettings>? applied = null, bool tooltipsEnabled = true)
     {
         _submit = submit;
         _snapshot = snapshot;
@@ -25,6 +26,7 @@ public sealed partial class PlaybackSectionVm : ObservableObject
         _meterSmoothingEnabled = effective.Enabled;
         _meterSmoothingReleaseMs = effective.ReleaseMs;
         _applied = applied;
+        _tooltipsEnabled = tooltipsEnabled;
     }
 
     public int DefaultEndActionIndex
@@ -77,6 +79,25 @@ public sealed partial class PlaybackSectionVm : ObservableObject
                 SaveMeterSmoothing();
             }
         }
+    }
+
+    public bool TooltipsEnabled
+    {
+        get => _tooltipsEnabled;
+        set
+        {
+            if (SetProperty(ref _tooltipsEnabled, value))
+            {
+                SaveTooltipsEnabled();
+            }
+        }
+    }
+
+    private void SaveTooltipsEnabled()
+    {
+        var settings = _snapshot() with { TooltipsEnabled = _tooltipsEnabled };
+        _save(settings);
+        _applied?.Invoke(settings);
     }
 
     private void SaveMeterSmoothing()

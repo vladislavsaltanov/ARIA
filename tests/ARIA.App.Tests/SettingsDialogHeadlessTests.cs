@@ -11,6 +11,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.VisualTree;
 
 [Collection("headless")]
@@ -155,6 +156,53 @@ public sealed class SettingsDialogHeadlessTests : IDisposable
             nav.SelectedIndex = 2;
             Assert.True(hotkeys.IsVisible);
             Assert.False(engine.IsVisible);
+
+            dialog.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task NavItems_SelectedPaintedOthersTransparentOnHover()
+    {
+        await _session.Dispatch(async () =>
+        {
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            using var settings = NewSettings(bus);
+            var dialog = new SettingsDialog(settings, new ViewModels.RemotePanelViewModel());
+            dialog.Show();
+
+            var nav = dialog.FindControl<ListBox>("SectionNav");
+            Assert.NotNull(nav);
+            nav.UpdateLayout();
+
+            ContentPresenter PresenterOf(int index)
+            {
+                var item = Assert.IsType<ListBoxItem>(nav.ContainerFromIndex(index));
+                Assert.Equal(4, item.Margin.Bottom);
+                return item.GetVisualDescendants().OfType<ContentPresenter>()
+                    .First(p => p.Name == "PART_ContentPresenter");
+            }
+
+            Color BackgroundOf(int index)
+            {
+                var brush = Assert.IsAssignableFrom<ISolidColorBrush>(PresenterOf(index).Background);
+                return brush.Color;
+            }
+
+            nav.SelectedIndex = 1;
+            await Task.Delay(350);
+            nav.UpdateLayout();
+            Assert.Equal(Color.Parse("#FF1F1F1F"), BackgroundOf(1));
+            Assert.Equal(Colors.Transparent, BackgroundOf(0));
+
+            var hoverItem = Assert.IsType<ListBoxItem>(nav.ContainerFromIndex(2));
+            var point = hoverItem.TranslatePoint(
+                new Point(hoverItem.Bounds.Width / 2, hoverItem.Bounds.Height / 2), dialog)!.Value;
+            dialog.MouseMove(point);
+            await Task.Delay(350);
+
+            Assert.Equal(Colors.Transparent, BackgroundOf(2));
 
             dialog.Close();
             return 0;

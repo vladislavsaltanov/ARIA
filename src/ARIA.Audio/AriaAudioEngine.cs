@@ -234,7 +234,7 @@ public sealed class AriaAudioEngine : IAudioEngine, IOutputStampSource, IDisposa
     {
         var resolved = audio ?? TrackAudioSettings.Default;
         var global = Volatile.Read(ref _globalAudio);
-        if (global is null || !global.NormalizeEnabled || !resolved.NormalizeEnabled || resolved.MeasuredLufs is not { } measured)
+        if (global is null || !global.NormalizeEnabled || resolved.NormalizeEnabled != true || resolved.MeasuredLufs is not { } measured)
         {
             return resolved;
         }

@@ -226,3 +226,120 @@ SurfaceHi/SurfaceAlt; переход 300 мс ease-out на появление, 
   Коммиты: `a5dc0b7` (T1–T3), `1a58975` (T4–T5), `9831191` (T6), T7 (`718c24e`), T8 — ждёт коммита.
 - Реализация: T1 и T3 — `PlaylistsViewModel.cs`; T2 — `PlaylistCenter.axaml` (+ DESIGN.md).
   Визуальную проверку T2 в живом приложении не делали — только headless-контракт (стоит кликнуть строки глазами).
+
+---
+
+## T9 — Импорт папки проекта drag-and-drop молча не работает; нет кнопок в рельсе проектов
+
+**Статус:** done (2026-12-13, коммит `544721c`). **Приоритет:** high. **Область:** rail-projects / import.
+
+### Симптом
+Перенос папки с проектом (содержит `.aria/` и `audio/`) в поле проектов — ничего не происходит. В рельсе проектов нет кнопок импорта/экспорта/сохранения.
+
+### Факты из кода
+- Drop-обработчик на Grid рельсы есть (`RailPlaylists.axaml:45`, `OnRailDropped`), путь папки ведёт в `ImportDroppedPathsAsync` → `OpenDroppedFolderAsync` → `OpenProjectFolderAsync` (аудио-импорт `<dir>/audio` с барьером шины в хосте подтверждён).
+- Тихие выходы: уже известный проект той же папки → только `SetActiveProject`; `TryGetLocalPath()==null` → молчаливый return; `active` уже активен → визуально ничего.
+- Команды импорта/экспорта есть только в меню центра плейлиста (`PlaylistCenter.axaml`), в рельсе — лишь «+».
+
+### План (RED-GREEN)
+1. **RED:** VM-тест drop папки-упаковки (аудио не зарегистрировано, fake audioImport регистрирует как хост) → проект создан и активен; тест уже-известной папки → статус «уже открыт», не тишина.
+2. **GREEN:** извлечение путей через `file.Path.LocalPath` fallback; drop-обработчики также на ListBox; try/catch в async-void хендлерах со статусом; известные-папки — статус; новые кнопки в шапке рельсы (Импорт: файл/ZIP/папка — новая команда с folder picker; Экспорт: файл/ZIP/в папку) через flyout-меню на существующих командах.
+3. **verify:** `dotnet test tests/ARIA.App.Tests` (+ полный солюшен).
+
+---
+
+## T10 — Текст кнопки «OK» съезжает вверх
+
+**Статус:** done (2026-12-13, коммит `544721c`). **Приоритет:** low. **Область:** dialogs.
+
+### Факты
+OK-кнопки создаются кодом без выравнивания содержимого: `PlaylistCenter.axaml.cs` `ShowInfoDialog` (~212) и `ShowFaultDialog` (~468), `ScriptPanel.axaml.cs` (~116).
+
+### RCA (уточнена ревью)
+Fluent 12.1.3: шаблон Button биндит `VerticalContentAlignment` презентера на свойство контрола, а дефолт свойства — `Stretch` (enum 0), сеттера в теме нет; глобальный стиль (`App.axaml:104-112`) задаёт только MinHeight/Padding. Итог: TextBlock растянут на внутреннюю высоту (28px), глифы сверху (~5px вверх). Это НЕ padding-асимметрия T8 (у Button padding уже `12,0`). Утверждение фикс-репорта «дефолт уже Center» опровергнуто исходниками Fluent 12.1.3 — вероятно, проба была после фикса. Явный `Center` в коде — настоящий фикс, а не no-op.
+
+### План
+`VerticalContentAlignment = Center` на всех код-созданных кнопках диалогов (PlaylistCenter info/fault/missing/delete-confirm, ScriptPanel import-failed/delete-confirm); headless-контракт в `DialogButtonAlignmentHeadlessTests`. Follow-up (minor ревью): замер центрирования по границам в стиле T8 и покрытие fault/ScriptPanel кнопок тестом.
+
+---
+
+## T11 — Панель «Очередь» открыта по умолчанию
+
+**Статус:** done (2026-12-13, коммит `544721c`). **Приоритет:** low. **Область:** main-window layout.
+
+### Факты
+`MainWindow.axaml`: `ContentGrid ColumnDefinitions="260,*,300"`, `QueueColumn` без `IsVisible=False` — закрытое состояние (`SetQueueOpen(false)`: колонка 0 + hidden) никто не выставляет при старте.
+
+### План
+Начальное состояние axaml = закрыто (`IsVisible="False"`, колонки `260,*,0`); кнопка «Очередь» открывает как раньше. Headless/VM-тест начального состояния, если есть harness окна; иначе assert на axaml-свойства через headless-сессию.
+
+---
+
+## T12 — Настройки проекта: вкладки вместо одной простыни
+
+**Статус:** done (2026-12-13, коммит `544721c`). **Приоритет:** medium. **Область:** project-settings dialog.
+
+### План
+`ProjectSettingsDialog.axaml` → `TabControl`: «Переход» (EndAction + Smoothing), «Нормализация» (enabled + LUFS), «Эквалайзер» (own + 7 слайдеров), «Проект» (gain offset + нумерация заметок); Save/Cancel вне вкладок. VM и биндинги без изменений; headless-тест обновить под выбор вкладок.
+
+---
+
+## T13 — Обычный экспорт теряет настройки; нет Ctrl+S «сохранить в текущий файл проекта»
+
+**Статус:** done (2026-12-13). **Приоритет:** high. **Область:** project file association / save.
+**Итог:** обычный экспорт уже нёс settings (шаг 0 зелёный); добавлены карта ассоциаций `project-files.json`, `SaveProjectFileCommand` (Ctrl/Cmd+S, chooser без ассоциации), меню «Сохранить проект»; 1469 тестов солюшена зелёные (без оставленного untracked repro-теста).
+
+### Симптом
+Пользователь: настройки внутри проекта не сохраняются при обычном экспорте/импорте; ZIP не нужен — нужен обычный экспорт, и Ctrl+S: сохранить в текущий файл проекта, а если проект не сохранён — предложить варианты сохранения.
+
+### Факты
+- Экспорт от 03:32 (`Desktop/ффж/.aria/project.json`, v4) не содержит `settings` — на тот момент настройки ещё не были сохранены (сейв в 03:58 в базу попал). Сквозные тесты диалог→экспорт→импорт (папка и ZIP) зелёные; обычный файловый экспорт покрыт только форматным тестом — добавить VM-уровневый.
+- Ассоциации проект↔файл нет: `_projectDirs` только in-memory и только про папки; одиночный файл запоминает лишь директорию.
+
+### План (RED-GREEN)
+1. **RED:** тест обычного экспорта (FinishExportAsync) содержит settings и round-trip через ImportDocumentAsync; тесты SaveProjectFile (ассоциация папки перезаписывает файл; без ассоциации — chooser; ассоциация переживает новый VM через файл карты).
+2. **GREEN:** карта ассоциаций в VM (`project-files.json` рядом с settings.json: file/zip/folder по GUID проекта), запись при экспорте/импорте всех трёх видов, `SaveProjectFileCommand`, chooser-диалог при отсутствии ассоциации, Ctrl/Cmd+S в MainWindow (не в текстовых полях), пункт меню сохранения.
+3. **verify:** полный `dotnet test ARIA.slnx`.
+
+### Итог T9–T12 (2026-12-13, коммит `544721c`, ревью одобрено)
+Все четыре пункта закрыты одним коммитом `fix(app): folder drop import, rail buttons, queue default, dialog tabs` (1460 passed). Follow-up minors ревью: замер центрирования T10 по границам; assert вкладок 1–2 в headless; статус в `OpenDroppedFolderAsync` при null-открытии (узкая ветка); визуальная проверка в живом приложении (drag из Finder, иконки рельсы, вид вкладок) — headless это не покрывает.
+
+---
+
+## T14 — Автосохранение ассоциированного файла проекта при изменении настроек
+
+**Статус:** done (2026-12-13). **Приоритет:** medium. **Область:** project file association / autosave.
+**Итог:** при изменении `ProjectSettings` ассоциированного проекта файл перезаписывается автоматически (debounce 500 мс на проект, успех молча, ошибка — транзиентный статус); без ассоциации — ничего; Ctrl+S без изменений. Полный солюшен: 1476 тестов зелёные, build 0 предупреждений.
+
+### Запрос
+Пользователь: если проект уже был сохранён в файл/папку/ZIP, изменения настроек должны сами попадать в этот файл — без ручного Ctrl+S.
+
+### Факты
+- Детект в `RebuildCore` до fast-path по BuildKey: предыдущее состояние (`_lastShow`) vs текущее, равенство настроек через `object.Equals` (та же ссылка у неизменённого состояния; свежий `Build()` диалога считается изменением — одна запись на Save).
+- Ядро прямой записи вынесено из `SaveProjectFileAsync` в `WriteProjectFileAsync` (Folder/File/Zip, те же Task.Run/WriteAllTextAsync); Ctrl+S сохраняет прежнее поведение и статусы.
+- `CommandBus` дедуплицирует (client, seq): тесту быстрых последовательных сабмитов нужны разные seq — helper `SubmitSettings` получил параметр `seq` (default 1000).
+
+### План (RED-GREEN)
+1. **RED:** 4 теста в `ProjectSaveFileTests` — Folder- и File-ассоциация переписываются по смене gain 7.5 (poll ≤5 с, chooser не вызывается, статус пуст); без ассоциации — нет ни chooser, ни файлов; две быстрые смены коалесцируются в последнюю.
+2. **GREEN:** `_autosaveCts` per-project debounce в `ProjectsViewModel`; `Dispose` отменяет ожидающие автосейвы.
+3. **verify:** `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — 1476 зелёных (App.Tests 558).
+
+---
+
+## T15 — Переименование экземпляра трека в плейлисте (per-entry name override)
+
+**Статус:** done (2026-12-13). **Приоритет:** medium. **Область:** playlist entry rename.
+**Итог:** ПКМ по записи трека → «Переименовать» → inline-редактирование в строке; Enter/LostFocus коммитит `ProjectOverrides.Name`, Escape отменяет, пустой текст снимает override. Глобальное имя трека и другие записи не затрагиваются. Смена `Name` ассоциированного проекта триггерит T14-автосейв. Полный солюшен: 1491 тест зелёный (App.Tests 573, +12 новых), build 0 предупреждений.
+
+### Запрос
+Пользователь: переименовать конкретную запись в плейлисте из контекстного меню, не трогая имя трека глобально.
+
+### Факты
+- `ProjectOverrides.Name` уже существует и персистится везде (SQLite overrides, снапшот, экспортное поле `name`); отображение — через `DisplayName = Overrides?.Name ?? имя трека`. Менять модель не пришлось.
+- Паттерн для зеркалирования — inline-правка заметки (`_editingNote`/`NoteDraft`/`BeginNoteEdit`/`CommitNoteEdit`/`CancelNoteEdit`, NoteEditor TextBox); merge override — по образцу `SetEntryEndAction`/`SetEntryBacking` (fresh из снапшота, null при возврате к пустому `ProjectOverrides`).
+- Сериализатор экспорта (`PlaylistFormat.Options`) без relaxed escaping: кириллица пишется как `\uXXXX` — буквальный подстрочный assert на `"name": "Мой трек"` в JSON невозможен; проверяется экранированная форма + семантический импорт.
+
+### План (RED-GREEN)
+1. **RED:** `RenameEntryViewModelTests` (11 фактов: begin/draft, note no-op, commit с сохранением EndAction, пустой draft очищает Name, same-value без изменений, per-instance, cancel, CommitEntryRenameText, pending-commit по смене selection, export/import round-trip, autosave ассоциированной папки) + `RenameEntryHeadlessTests` (TextBox виден/TextBlock скрыт, Enter коммитит, Escape отменяет, LostFocus коммитит). Первый прогон — RED по отсутствию API.
+2. **GREEN:** `_renamingEntry`/`RenameDraft`/`BeginEntryRename`/`CommitEntryRename`/`CancelEntryRename`/`CommitEntryRenameText` в `ProjectsViewModel` (pending-commit на смене selection/project, перед note-edit, в AddNote/ToggleNoteExpanded); `EntryVm.IsRenaming` trailing param + `RenameTextVisible`; детект T14 расширен на смену `Overrides.Name` записи; меню «Переименовать» и `RenameEditor` в `PlaylistCenter.axaml`; хэндлеры в code-behind (Enter через `CommitEntryRenameText(entry, box.Text)`, Escape — cancel; `OnPanelPointerPressed` расширен на rename).
+3. **verify:** `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — 1491 зелёный.

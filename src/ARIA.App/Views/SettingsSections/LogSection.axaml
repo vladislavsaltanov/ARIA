@@ -7,9 +7,8 @@
   <Border Classes="section" x:DataType="vms:LogSectionVm" DataContext="{Binding Logging}">
     <StackPanel>
       <TextBlock Text="Журнал" Classes="sectionTitle"/>
-      <CheckBox x:Name="LogEnabledCheck" Content="вести журнал" IsChecked="{Binding LogEnabled, Mode=TwoWay}"
-                Margin="0,0,0,6"/>
-      <Grid ColumnDefinitions="140,*" IsEnabled="{Binding LogEnabled}">
+      <CheckBox x:Name="LogEnabledCheck" Content="вести журнал" IsChecked="{Binding LogEnabled, Mode=TwoWay}"/>
+      <Grid ColumnDefinitions="120,*" IsEnabled="{Binding LogEnabled}" Margin="0,8,0,0">
         <TextBlock Text="уровень" Classes="fieldLabel"/>
         <ComboBox Grid.Column="1" x:Name="LogLevelBox" SelectedIndex="{Binding LogLevelIndex, Mode=TwoWay}"
                   MinHeight="30" MinWidth="160" HorizontalAlignment="Left">
@@ -23,7 +22,7 @@
                  FontSize="11" Foreground="{StaticResource BrushDim}" Margin="0,12,0,0" TextWrapping="Wrap"/>
       <Button x:Name="ShowLogButton" Classes="action" Content="Показать файл" Click="OpenFolder_Click"
               Margin="0,12,0,0" HorizontalAlignment="Left"/>
-      <TextBlock Text="Переменная ARIA_LOG_LEVEL перекрывает настройку." Classes="hint" Margin="0,10,0,0"/>
+      <TextBlock Text="Переменная ARIA_LOG_LEVEL перекрывает настройку." Classes="hint" Margin="0,12,0,0"/>
     </StackPanel>
   </Border>
 </UserControl>

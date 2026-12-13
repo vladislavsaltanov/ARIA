@@ -151,6 +151,124 @@ public sealed class SnapshotDurabilityTests : IDisposable
         Assert.Equal(2, library.Upserts);
     }
 
+    [Fact]
+    public void ProjectSettings_RoundTripThroughSnapshot()
+    {
+        var track = TestFactory.Track("snap");
+        var settings = FullSettings();
+        var project = TestFactory.Project("Main", TestFactory.Entry(track)) with { Settings = settings };
+        var document = new ShowDocument([track], [project], project.Id, [], 0, TimeSpan.FromMilliseconds(100), TimeSpan.Zero, false, [], DateTimeOffset.UtcNow);
+        using (var store = new JsonSnapshotStore(ShowPath))
+        {
+            store.Save(document);
+        }
+
+        using (var store = new JsonSnapshotStore(ShowPath))
+        {
+            var loaded = store.LoadLatest();
+
+            Assert.NotNull(loaded);
+            AssertSettingsEqual(settings, Assert.Single(loaded.Projects).Settings);
+        }
+    }
+
+    [Fact]
+    public void ProjectSettings_NullSurvivesAsNull_NotEmpty()
+    {
+        var track = TestFactory.Track("snap");
+        var project = TestFactory.Project("Main", TestFactory.Entry(track));
+        Assert.Null(project.Settings);
+        var document = new ShowDocument([track], [project], project.Id, [], 0, TimeSpan.FromMilliseconds(100), TimeSpan.Zero, false, [], DateTimeOffset.UtcNow);
+        using (var store = new JsonSnapshotStore(ShowPath))
+        {
+            store.Save(document);
+        }
+
+        using (var store = new JsonSnapshotStore(ShowPath))
+        {
+            Assert.Null(Assert.Single(store.LoadLatest()!.Projects).Settings);
+        }
+    }
+
+    [Fact]
+    public void ProjectSettings_EmptySurvivesAsNonNullThroughSnapshot()
+    {
+        var track = TestFactory.Track("snap");
+        var project = TestFactory.Project("Main", TestFactory.Entry(track)) with { Settings = ProjectSettings.Empty };
+        var document = new ShowDocument([track], [project], project.Id, [], 0, TimeSpan.FromMilliseconds(100), TimeSpan.Zero, false, [], DateTimeOffset.UtcNow);
+        using (var store = new JsonSnapshotStore(ShowPath))
+        {
+            store.Save(document);
+        }
+
+        using (var store = new JsonSnapshotStore(ShowPath))
+        {
+            Assert.Equal(ProjectSettings.Empty, Assert.Single(store.LoadLatest()!.Projects).Settings);
+        }
+    }
+
+    [Fact]
+    public void Snapshot_LegacyProjectWithoutSettings_LoadsNullSettings()
+    {
+        var projectId = Guid.NewGuid();
+        var trackId = Guid.NewGuid();
+        File.WriteAllText(ShowPath, """
+            {"Tracks":[],"Projects":[{"Id":"PROJECT","Name":"Old","Entries":[{"Id":"ENTRY","TrackId":"TRACK","Overrides":null}]}],"Queue":[],"MasterGainDb":0,"PanicFadeTicks":1000000,"ClockElapsedTicks":0,"ClockRunning":false,"Scripts":[],"SavedAt":"2026-09-11T00:00:00Z"}
+            """.Replace("PROJECT", projectId.ToString()).Replace("ENTRY", Guid.NewGuid().ToString()).Replace("TRACK", trackId.ToString()));
+        using var store = new JsonSnapshotStore(ShowPath);
+
+        var loaded = store.LoadLatest();
+
+        Assert.NotNull(loaded);
+        var project = Assert.Single(loaded.Projects);
+        Assert.Equal(projectId, project.Id.Value);
+        Assert.Null(project.Settings);
+        Assert.Equal(trackId, ((TrackContent)Assert.Single(project.Entries).Content).TrackId.Value);
+    }
+
+    private static ProjectSettings FullSettings() => new(
+        DefaultEndAction: EndAction.Pause,
+        SmoothingEnabled: false,
+        ManualCrossfade: TimeSpan.FromMilliseconds(111),
+        AutoCrossfade: TimeSpan.FromMilliseconds(222),
+        StartFade: TimeSpan.FromMilliseconds(333),
+        StopFade: TimeSpan.FromMilliseconds(444),
+        SeekFade: TimeSpan.FromMilliseconds(555),
+        MarkerFade: TimeSpan.FromMilliseconds(666),
+        NormalizeEnabled: true,
+        NormalizeTargetLufs: -18.5,
+        Eq: new AudioEq([.. AudioEq.DefaultFrequencies.Select((f, i) => new EqBand(f, i - 3, 0.7f + i * 0.1f))]),
+        GainOffsetDb: -3.5,
+        CountNotesInNumbering: true);
+
+    private static void AssertSettingsEqual(ProjectSettings expected, ProjectSettings? actual)
+    {
+        Assert.NotNull(actual);
+        Assert.Equal(expected.DefaultEndAction, actual.DefaultEndAction);
+        Assert.Equal(expected.SmoothingEnabled, actual.SmoothingEnabled);
+        Assert.Equal(expected.ManualCrossfade, actual.ManualCrossfade);
+        Assert.Equal(expected.AutoCrossfade, actual.AutoCrossfade);
+        Assert.Equal(expected.StartFade, actual.StartFade);
+        Assert.Equal(expected.StopFade, actual.StopFade);
+        Assert.Equal(expected.SeekFade, actual.SeekFade);
+        Assert.Equal(expected.MarkerFade, actual.MarkerFade);
+        Assert.Equal(expected.NormalizeEnabled, actual.NormalizeEnabled);
+        Assert.Equal(expected.NormalizeTargetLufs, actual.NormalizeTargetLufs);
+        Assert.Equal(expected.GainOffsetDb, actual.GainOffsetDb);
+        Assert.Equal(expected.CountNotesInNumbering, actual.CountNotesInNumbering);
+        if (expected.Eq is null)
+        {
+            Assert.Null(actual.Eq);
+            return;
+        }
+        Assert.NotNull(actual.Eq);
+        Assert.Equal(expected.Eq.Bands.Length, actual.Eq.Bands.Length);
+        for (var i = 0; i < expected.Eq.Bands.Length; i++)
+        {
+            Assert.Equal(expected.Eq.Bands[i], actual.Eq.Bands[i]);
+        }
+    }
+
     private static ShowDocument Document(string projectName)
     {
         var track = TestFactory.Track(projectName);

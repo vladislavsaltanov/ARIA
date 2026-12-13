@@ -62,6 +62,7 @@ public partial class MainWindow : Window
         }
         ProjectCenter.ScenarioToggleRequested += (_, _) => ToggleScriptPane();
         QueueColumn.CloseRequested += (_, _) => SetQueueOpen(false);
+        global::Aria.App.App.AttachToolTipDismiss(this);
         TransportBar.SettingsRequested += OnSettingsRequested;
         Opened += OnOpened;
     }
@@ -264,6 +265,14 @@ public partial class MainWindow : Window
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.S
+            && (e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta))
+            && !IsTextInput(e.Source))
+        {
+            _projects?.SaveProjectFileCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None)
         {
             if (!IsTextInput(e.Source)

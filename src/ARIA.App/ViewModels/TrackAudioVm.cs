@@ -53,7 +53,7 @@ public sealed partial class TrackAudioVm : ObservableObject
         _globalNormalizeEnabled = globalNormalizeEnabled;
         _measureReader = measureReader;
         var audio = initial ?? TrackAudioSettings.Default;
-        _normalizeEnabled = audio.NormalizeEnabled;
+        _normalizeEnabled = audio.NormalizeEnabled ?? false;
         _measuredLufs = audio.MeasuredLufs;
         _ownTargetLufs = audio.NormalizeTargetLufs is { } own;
         _targetLufs = audio.NormalizeTargetLufs ?? NormalizeDefaultLufs;

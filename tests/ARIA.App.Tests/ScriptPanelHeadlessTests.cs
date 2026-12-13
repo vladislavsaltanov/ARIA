@@ -82,7 +82,15 @@ public sealed class ScriptPanelHeadlessTests
             Assert.NotNull(railButton);
             var closeButton = queue.FindControl<Button>("QueueCloseButton");
             Assert.NotNull(closeButton);
+            var grid = window.FindControl<Grid>("ContentGrid");
+            Assert.NotNull(grid);
+            Assert.False(queue.IsVisible);
+            Assert.Equal(0, grid!.ColumnDefinitions[2].Width.Value);
+
+            railButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
             Assert.True(queue.IsVisible);
+            Assert.Equal(300, grid.ColumnDefinitions[2].Width.Value);
 
             closeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 

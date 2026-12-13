@@ -21,10 +21,11 @@ public sealed class SqliteLibraryStore : ILibraryStore
         using var connection = Open();
         MigrateLegacySchema(connection);
         EnsureSchema(connection);
-        EnsureColumn(connection, "audio_json", "TEXT");
-        EnsureColumn(connection, "bpm", "REAL");
-        EnsureColumn(connection, "beats_per_bar", "INTEGER");
-        EnsureColumn(connection, "first_beat_ticks", "INTEGER");
+        EnsureColumn(connection, "tracks", "audio_json", "TEXT");
+        EnsureColumn(connection, "tracks", "bpm", "REAL");
+        EnsureColumn(connection, "tracks", "beats_per_bar", "INTEGER");
+        EnsureColumn(connection, "tracks", "first_beat_ticks", "INTEGER");
+        EnsureColumn(connection, "projects", "settings", "TEXT");
     }
 
     public void Upsert(ImmutableArray<Track> tracks, ImmutableArray<Project> projects)
@@ -71,10 +72,11 @@ public sealed class SqliteLibraryStore : ILibraryStore
             var projectDto = ProjectMapper.ToDto(projects[i]);
             var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "INSERT INTO projects(id, name, position) VALUES($id, $name, $position)";
+            command.CommandText = "INSERT INTO projects(id, name, position, settings) VALUES($id, $name, $position, $settings)";
             command.Parameters.AddWithValue("$id", projectDto.Id);
             command.Parameters.AddWithValue("$name", projectDto.Name);
             command.Parameters.AddWithValue("$position", i);
+            command.Parameters.AddWithValue("$settings", projectDto.Settings is null ? DBNull.Value : DtoJson.Serialize(projectDto.Settings));
             command.ExecuteNonQuery();
 
             for (var j = 0; j < projectDto.Entries.Count; j++)
@@ -131,14 +133,17 @@ public sealed class SqliteLibraryStore : ILibraryStore
             }
         }
 
-        var projectRows = new List<(Guid Id, string Name)>();
+        var projectRows = new List<(Guid Id, string Name, ProjectSettingsDto? Settings)>();
         var projectCommand = connection.CreateCommand();
-        projectCommand.CommandText = "SELECT id, name FROM projects ORDER BY position";
+        projectCommand.CommandText = "SELECT id, name, settings FROM projects ORDER BY position";
         using (var reader = projectCommand.ExecuteReader())
         {
             while (reader.Read())
             {
-                projectRows.Add((reader.GetGuid(0), reader.GetString(1)));
+                projectRows.Add((
+                    reader.GetGuid(0),
+                    reader.GetString(1),
+                    reader.IsDBNull(2) ? null : DtoJson.Deserialize<ProjectSettingsDto>(reader.GetString(2))));
             }
         }
 
@@ -171,12 +176,12 @@ public sealed class SqliteLibraryStore : ILibraryStore
         }
 
         var projects = new List<Project>();
-        foreach (var (id, name) in projectRows)
+        foreach (var (id, name, settings) in projectRows)
         {
             var entries = entriesByProject.TryGetValue(id, out var list)
                 ? list.ToImmutableArray()
                 : ImmutableArray<ProjectEntry>.Empty;
-            projects.Add(new Project(new ProjectId(id), name, entries));
+            projects.Add(new Project(new ProjectId(id), name, entries, AudioMapper.ToDomain(settings)));
         }
 
         return ([.. tracks], [.. projects]);
@@ -314,21 +319,21 @@ public sealed class SqliteLibraryStore : ILibraryStore
         return reader.Read();
     }
 
-    private static void EnsureColumn(SqliteConnection connection, string name, string type)
+    private static void EnsureColumn(SqliteConnection connection, string table, string column, string definition)
     {
         using (var pragma = connection.CreateCommand())
         {
-            pragma.CommandText = "PRAGMA table_info(tracks)";
+            pragma.CommandText = $"PRAGMA table_info({table})";
             using var reader = pragma.ExecuteReader();
             while (reader.Read())
             {
-                if (reader.GetString(1) == name)
+                if (reader.GetString(1) == column)
                 {
                     return;
                 }
             }
         }
-        Execute(connection, null, $"ALTER TABLE tracks ADD COLUMN {name} {type}");
+        Execute(connection, null, $"ALTER TABLE {table} ADD COLUMN {column} {definition}");
     }
 
     private static void Execute(SqliteConnection connection, SqliteTransaction? transaction, string sql)

@@ -5,7 +5,9 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Json;
 using Aria.App.Services;
+using Aria.App.Views;
 using Aria.Core.Commands;
 using Aria.Core.Model;
 using Aria.Core.Playback;
@@ -17,6 +19,13 @@ using Avalonia.Platform.Storage;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+public enum ProjectSaveKind
+{
+    File,
+    Zip,
+    Folder,
+}
+
 public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 {
     private readonly ICommandBus _bus;
@@ -25,10 +34,13 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     private readonly WaveformThumbs? _thumbs;
     private readonly Func<TopLevel?>? _topLevel;
     private readonly Func<Task<IReadOnlyList<string>>>? _folderPicker;
-    private readonly Func<ProjectId, IReadOnlyList<(string Name, string Json)>>? _scriptExporter;
     private Func<IReadOnlyList<string>, IProgress<string>?, Task<ImportReport>>? _audioImport;
     private readonly Func<TrackId, TrackAudioSettings?>? _trackAudio;
     private readonly Func<TrackId, TimeSpan?>? _playingPosition;
+    private readonly string? _projectFilesPath;
+    private readonly Func<Task<ProjectSaveKind?>>? _saveKindPicker;
+    private readonly Func<Task<IReadOnlyList<string>>>? _exportFolderPicker;
+    private readonly Dictionary<ProjectId, (ProjectSaveKind Kind, string Path)> _projectFiles = [];
     private readonly SynchronizationContext? _sync;
     private readonly HashSet<TrackId> _faulted = [];
     private readonly Dictionary<TrackId, SourceOpenFault> _faultCauses = [];
@@ -36,12 +48,13 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     private bool _syncingSelection;
     private bool _rebuilding;
     private readonly Dictionary<ProjectId, string> _projectDirs = [];
-    private readonly List<(string Name, string Dir)> _pendingDirs = [];
+    private readonly List<(string Name, string Dir, ProjectSaveKind? Kind, string? LinkPath)> _pendingDirs = [];
     private List<StagedProjectScript>? _pendingProjectScripts;
     private readonly HashSet<(ProjectId, string)> _submittedProjectScripts = [];
     private readonly IDisposable _subscription;
     private readonly HashSet<EntryId> _expandedNotes = [];
     private EntryId? _editingNote;
+    private EntryId? _renamingEntry;
     private (ProjectId Project, int Index)? _pendingSelect;
     private ShowState? _lastShow;
     private TrackId? _linkedTrackId;
@@ -53,6 +66,12 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     private string? _lastContentKey;
     private readonly TimeSpan _transientStatusTtl;
     private CancellationTokenSource? _statusClear;
+    private readonly Dictionary<ProjectId, CancellationTokenSource> _autosaveCts = [];
+    private readonly Dictionary<ProjectId, Task> _autosaveTasks = [];
+    private readonly object _projectFilesGate = new();
+    private bool _disposed;
+
+    private sealed record ProjectFileLinkDto(string Kind, string Path);
 
     [ObservableProperty]
     private ProjectVm? selectedProject;
@@ -62,6 +81,9 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private string noteDraft = string.Empty;
+
+    [ObservableProperty]
+    private string renameDraft = string.Empty;
 
     [ObservableProperty]
     private string centerSearchText = string.Empty;
@@ -169,7 +191,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<EntryVm> VisibleEntries { get; } = [];
 
-    public ProjectsViewModel(ICommandBus bus, Func<ImmutableArray<Track>>? trackSource = null, WaveformThumbs? thumbs = null, AppSettings? rowSettings = null, SynchronizationContext? sync = null, Func<TopLevel?>? topLevel = null, Func<IReadOnlyList<string>, IProgress<string>?, Task<ImportReport>>? audioImport = null, TimeSpan? transientStatusTtl = null, Func<TrackId, TrackAudioSettings?>? trackAudio = null, Func<Task<IReadOnlyList<string>>>? folderPicker = null, Func<ProjectId, IReadOnlyList<(string Name, string Json)>>? scriptExporter = null, Func<TrackId, TimeSpan?>? playingPosition = null)
+    public ProjectsViewModel(ICommandBus bus, Func<ImmutableArray<Track>>? trackSource = null, WaveformThumbs? thumbs = null, AppSettings? rowSettings = null, SynchronizationContext? sync = null, Func<TopLevel?>? topLevel = null, Func<IReadOnlyList<string>, IProgress<string>?, Task<ImportReport>>? audioImport = null, TimeSpan? transientStatusTtl = null, Func<TrackId, TrackAudioSettings?>? trackAudio = null, Func<Task<IReadOnlyList<string>>>? folderPicker = null, Func<TrackId, TimeSpan?>? playingPosition = null, string? projectFilesPath = null, Func<Task<ProjectSaveKind?>>? saveKindPicker = null, Func<Task<IReadOnlyList<string>>>? exportFolderPicker = null)
     {
         _bus = bus;
         _trackSource = trackSource;
@@ -179,10 +201,13 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         _sync = sync;
         _topLevel = topLevel;
         _folderPicker = folderPicker;
-        _scriptExporter = scriptExporter;
         _audioImport = audioImport;
         _trackAudio = trackAudio;
         _playingPosition = playingPosition;
+        _projectFilesPath = projectFilesPath;
+        _saveKindPicker = saveKindPicker;
+        _exportFolderPicker = exportFolderPicker;
+        LoadProjectFiles();
         _subscription = bus.Subscribe(Apply);
         var snapshot = bus.Snapshot();
         foreach (var id in snapshot.Transport.Faulted)
@@ -252,21 +277,26 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task ExportProjectAsync()
     {
+        if (SelectedProject is null)
+        {
+            SetTransientStatus("нет проекта для экспорта");
+            return;
+        }
+        await ExportProjectViaPickerAsync(SelectedProject);
+    }
+
+    private async Task ExportProjectViaPickerAsync(ProjectVm target)
+    {
         var topLevel = _topLevel?.Invoke();
         if (topLevel is null)
         {
             SetTransientStatus("экспорт недоступен");
             return;
         }
-        if (SelectedProject is null)
-        {
-            SetTransientStatus("нет проекта для экспорта");
-            return;
-        }
         var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = "Экспорт проекта",
-            SuggestedFileName = SelectedProject.Name + ProjectFormat.FileExtension,
+            SuggestedFileName = target.Name + ProjectFormat.FileExtension,
             FileTypeChoices =
             [
                 new FilePickerFileType("ARIA-проект") { Patterns = [$"*{ProjectFormat.FileExtension}"] },
@@ -276,10 +306,24 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             return;
         }
-        await FinishExportAsync(() => file.OpenWriteAsync(), file.Name, Path.GetDirectoryName(file.Path.LocalPath), SelectedProject.Id);
+        await FinishExportAsync(() => file.OpenWriteAsync(), file.Name, Path.GetDirectoryName(file.Path.LocalPath), target.Id, file.Path.LocalPath);
     }
 
-    public async Task FinishExportAsync(Func<Task<Stream>> openWrite, string fileName, string? fileDir = null, ProjectId? project = null)
+    internal async Task<bool> TryExportAsync(Func<Task> export)
+    {
+        try
+        {
+            await export();
+            return true;
+        }
+        catch (Exception e)
+        {
+            SetTransientStatus($"экспорт не удался: {e.Message}");
+            return false;
+        }
+    }
+
+    public async Task FinishExportAsync(Func<Task<Stream>> openWrite, string fileName, string? fileDir = null, ProjectId? project = null, string? filePath = null)
     {
         await using var stream = await openWrite();
         await using var writer = new StreamWriter(stream);
@@ -287,6 +331,10 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         if (fileDir is not null && (project ?? SelectedProject?.Id) is { } pid)
         {
             _projectDirs[pid] = fileDir;
+        }
+        if (filePath is not null && (project ?? SelectedProject?.Id) is { } linked)
+        {
+            RecordProjectFile(linked, ProjectSaveKind.File, filePath);
         }
         var count = SelectedProject?.Entries.Count ?? 0;
         ProjectIoStatus = string.Empty;
@@ -296,21 +344,26 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task ExportZipAsync()
     {
+        if (SelectedProject is null)
+        {
+            SetTransientStatus("нет проекта для экспорта");
+            return;
+        }
+        await ExportZipViaPickerAsync(SelectedProject);
+    }
+
+    private async Task ExportZipViaPickerAsync(ProjectVm target)
+    {
         var topLevel = _topLevel?.Invoke();
         if (topLevel is null)
         {
             SetTransientStatus("экспорт недоступен");
             return;
         }
-        if (SelectedProject is null)
-        {
-            SetTransientStatus("нет проекта для экспорта");
-            return;
-        }
         var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = "Экспорт проекта в ZIP",
-            SuggestedFileName = SelectedProject.Name + ".aria.zip",
+            SuggestedFileName = target.Name + ".aria.zip",
             FileTypeChoices =
             [
                 new FilePickerFileType("ARIA-проект (ZIP)") { Patterns = ["*.aria.zip"] },
@@ -320,9 +373,332 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             return;
         }
-        var target = SelectedProject;
-        await Task.Run(() => ExportZipToFile(file.Path.LocalPath, target));
+        if (!await TryExportAsync(() => Task.Run(() => ExportZipToFile(file.Path.LocalPath, target))))
+        {
+            return;
+        }
         ExportSucceeded?.Invoke(file.Name, $"Сохранено: {file.Name}\nТреков: {target.Entries.Count}");
+    }
+
+    [RelayCommand]
+    private async Task ExportProjectToFolderAsync(ProjectVm? project = null)
+    {
+        if (_exportFolderPicker is null && _topLevel?.Invoke() is null)
+        {
+            SetTransientStatus("экспорт недоступен");
+            return;
+        }
+        var target = project ?? SelectedProject;
+        if (target is null)
+        {
+            SetTransientStatus("нет проекта для экспорта");
+            return;
+        }
+        var folders = await (_exportFolderPicker ?? PickExportFolderAsync)();
+        if (folders.Count == 0)
+        {
+            return;
+        }
+        var dir = folders[0];
+        if (!await TryExportAsync(() => Task.Run(() => SaveProjectToFolder(dir, target))))
+        {
+            return;
+        }
+        ExportSucceeded?.Invoke(target.Name, $"Сохранено: {target.Name}\nТреков: {target.Entries.Count}");
+    }
+
+    private async Task<IReadOnlyList<string>> PickExportFolderAsync()
+    {
+        var topLevel = _topLevel?.Invoke();
+        if (topLevel is null)
+        {
+            return [];
+        }
+        var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Проект в папку",
+            AllowMultiple = false,
+        });
+        return [.. folders.Select(folder => folder.Path.LocalPath)];
+    }
+
+    [RelayCommand]
+    private async Task SaveProjectFileAsync()
+    {
+        var target = SelectedProject;
+        if (target is null)
+        {
+            SetTransientStatus("нет проекта для сохранения");
+            return;
+        }
+        if (TryGetProjectFile(target.Id, out var link) && ParentExists(link))
+        {
+            try
+            {
+                await WriteProjectFileAsync(target, link);
+                SetTransientStatus($"Сохранено: {LinkFileName(link, target)}");
+            }
+            catch (Exception e)
+            {
+                SetTransientStatus($"не удалось сохранить: {e.Message}");
+            }
+            return;
+        }
+        ProjectSaveKind? kind;
+        if (_saveKindPicker is not null)
+        {
+            kind = await _saveKindPicker();
+        }
+        else if (_topLevel?.Invoke() is Window owner)
+        {
+            kind = await new ProjectSaveAsDialog().ShowDialog<ProjectSaveKind?>(owner);
+        }
+        else
+        {
+            SetTransientStatus("сохранение недоступно");
+            return;
+        }
+        switch (kind)
+        {
+            case ProjectSaveKind.File:
+                await ExportProjectViaPickerAsync(target);
+                break;
+            case ProjectSaveKind.Zip:
+                await ExportZipViaPickerAsync(target);
+                break;
+            case ProjectSaveKind.Folder:
+                await ExportProjectToFolderAsync(target);
+                break;
+        }
+    }
+
+    private async Task WriteProjectFileAsync(ProjectVm target, (ProjectSaveKind Kind, string Path) link)
+    {
+        switch (link.Kind)
+        {
+            case ProjectSaveKind.Folder:
+                await Task.Run(() => SaveProjectToFolder(link.Path, target));
+                break;
+            case ProjectSaveKind.File:
+                await File.WriteAllTextAsync(link.Path, ExportDocument(target));
+                break;
+            case ProjectSaveKind.Zip:
+                await Task.Run(() => ExportZipToFile(link.Path, target));
+                break;
+        }
+    }
+
+    private void ScheduleProjectAutosave(ProjectId id)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+        if (_autosaveCts.TryGetValue(id, out var existing))
+        {
+            existing.Cancel();
+        }
+        var cts = new CancellationTokenSource();
+        _autosaveCts[id] = cts;
+        var previous = _autosaveTasks.TryGetValue(id, out var previousTask) ? previousTask : null;
+        _autosaveTasks[id] = RunAfterAsync(previous, id, cts);
+    }
+
+    private async Task RunAfterAsync(Task? previous, ProjectId id, CancellationTokenSource cts)
+    {
+        try
+        {
+            if (previous is not null)
+            {
+                try
+                {
+                    await previous;
+                }
+                catch (Exception)
+                {
+                }
+            }
+            try
+            {
+                await Task.Delay(500, cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            if (_disposed)
+            {
+                return;
+            }
+            if (!TryGetProjectFile(id, out var link) || !ParentExists(link))
+            {
+                return;
+            }
+            var target = Projects.FirstOrDefault(project => project.Id == id);
+            if (target is null)
+            {
+                return;
+            }
+            try
+            {
+                await WriteProjectFileAsync(target, link);
+            }
+            catch (Exception e)
+            {
+                var text = $"автосохранение не удалось: {e.Message}";
+                Post(() => SetTransientStatus(text));
+            }
+        }
+        finally
+        {
+            if (_autosaveCts.TryGetValue(id, out var current) && ReferenceEquals(current, cts))
+            {
+                _autosaveCts.Remove(id);
+                _autosaveTasks.Remove(id);
+            }
+            cts.Dispose();
+        }
+    }
+
+    private static bool ParentExists((ProjectSaveKind Kind, string Path) link)
+    {
+        if (link.Kind == ProjectSaveKind.Folder)
+        {
+            return Directory.Exists(link.Path);
+        }
+        var parent = Path.GetDirectoryName(link.Path);
+        return string.IsNullOrEmpty(parent) || Directory.Exists(parent);
+    }
+
+    private static string LinkFileName((ProjectSaveKind Kind, string Path) link, ProjectVm target)
+    {
+        var name = link.Kind == ProjectSaveKind.Folder
+            ? Path.GetFileName(link.Path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+            : Path.GetFileName(link.Path);
+        return string.IsNullOrWhiteSpace(name) ? target.Name : name;
+    }
+
+    private bool TryGetProjectFile(ProjectId id, out (ProjectSaveKind Kind, string Path) link)
+    {
+        lock (_projectFilesGate)
+        {
+            return _projectFiles.TryGetValue(id, out link);
+        }
+    }
+
+    private void RecordProjectFile(ProjectId id, ProjectSaveKind kind, string path)
+    {
+        lock (_projectFilesGate)
+        {
+            _projectFiles[id] = (kind, path);
+        }
+        SaveProjectFiles();
+    }
+
+    private void LoadProjectFiles()
+    {
+        if (_projectFilesPath is null || !File.Exists(_projectFilesPath))
+        {
+            return;
+        }
+        try
+        {
+            var loaded = JsonSerializer.Deserialize<Dictionary<string, ProjectFileLinkDto>>(File.ReadAllText(_projectFilesPath));
+            if (loaded is null)
+            {
+                return;
+            }
+            lock (_projectFilesGate)
+            {
+                foreach (var (key, dto) in loaded)
+                {
+                    if (!Guid.TryParse(key, out var guid) || dto is null || string.IsNullOrWhiteSpace(dto.Path) || !KindFromName(dto.Kind, out var kind))
+                    {
+                        continue;
+                    }
+                    _projectFiles[new ProjectId(guid)] = (kind, dto.Path);
+                }
+            }
+        }
+        catch (Exception)
+        {
+            lock (_projectFilesGate)
+            {
+                _projectFiles.Clear();
+            }
+        }
+    }
+
+    private void SaveProjectFiles()
+    {
+        if (_projectFilesPath is null)
+        {
+            return;
+        }
+        try
+        {
+            HashSet<ProjectId>? known = null;
+            try
+            {
+                known = [.. _bus.Snapshot().Show.Projects.Select(project => project.Id)];
+            }
+            catch (Exception)
+            {
+                known = null;
+            }
+            Dictionary<ProjectId, (ProjectSaveKind Kind, string Path)> copy;
+            lock (_projectFilesGate)
+            {
+                if (known is not null)
+                {
+                    foreach (var id in _projectFiles.Keys.Where(id => !known.Contains(id)).ToList())
+                    {
+                        _projectFiles.Remove(id);
+                    }
+                }
+                copy = new Dictionary<ProjectId, (ProjectSaveKind Kind, string Path)>(_projectFiles);
+            }
+            var directory = Path.GetDirectoryName(_projectFilesPath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+            var dto = copy.ToDictionary(
+                pair => pair.Key.Value.ToString(),
+                pair => new ProjectFileLinkDto(KindName(pair.Value.Kind), pair.Value.Path));
+            File.WriteAllText(_projectFilesPath, JsonSerializer.Serialize(dto));
+        }
+        catch (Exception)
+        {
+            return;
+        }
+    }
+
+    private static string KindName(ProjectSaveKind kind) => kind switch
+    {
+        ProjectSaveKind.File => "file",
+        ProjectSaveKind.Zip => "zip",
+        ProjectSaveKind.Folder => "folder",
+        _ => "file",
+    };
+
+    private static bool KindFromName(string name, out ProjectSaveKind kind)
+    {
+        switch (name)
+        {
+            case "file":
+                kind = ProjectSaveKind.File;
+                return true;
+            case "zip":
+                kind = ProjectSaveKind.Zip;
+                return true;
+            case "folder":
+                kind = ProjectSaveKind.Folder;
+                return true;
+            default:
+                kind = ProjectSaveKind.File;
+                return false;
+        }
     }
 
     [RelayCommand]
@@ -379,7 +755,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         }
         await using var stream = await files[0].OpenReadAsync();
         using var reader = new StreamReader(stream);
-        await ImportDocumentAsync(await reader.ReadToEndAsync(), Path.GetDirectoryName(files[0].Path.LocalPath));
+        await ImportDocumentAsync(await reader.ReadToEndAsync(), Path.GetDirectoryName(files[0].Path.LocalPath), ProjectSaveKind.File, files[0].Path.LocalPath);
     }
 
     [RelayCommand]
@@ -418,6 +794,38 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         await ImportAudioFilesAsync(folders);
     }
 
+    [RelayCommand]
+    private async Task ImportProjectFolderAsync()
+    {
+        var folders = await (_folderPicker ?? PickProjectFolderAsync)();
+        if (folders.Count == 0)
+        {
+            return;
+        }
+        var dir = folders[0];
+        if (!ProjectFolder.HasProject(dir))
+        {
+            SetTransientStatus("папка проекта не открылась");
+            return;
+        }
+        await OpenDroppedFolderAsync(dir);
+    }
+
+    private async Task<IReadOnlyList<string>> PickProjectFolderAsync()
+    {
+        var topLevel = _topLevel?.Invoke();
+        if (topLevel is null)
+        {
+            return [];
+        }
+        var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Импорт папки проекта",
+            AllowMultiple = false,
+        });
+        return [.. folders.Select(folder => folder.Path.LocalPath)];
+    }
+
     private async Task<IReadOnlyList<string>> PickAudioFolderAsync()
     {
         var topLevel = _topLevel?.Invoke();
@@ -445,15 +853,83 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     public void SaveProjectToFolder(string dir, ProjectVm target)
     {
-        Directory.CreateDirectory(ProjectFolder.ScriptsPath(dir));
-        File.WriteAllText(ProjectFolder.ProjectPath(dir), ExportDocument(target));
-        foreach (var (name, json) in _scriptExporter?.Invoke(target.Id) ?? [])
+        var (entries, scripts, settings, copies) = BuildPackagedModel(target, dir);
+        Directory.CreateDirectory(Path.Combine(dir, ProjectFolder.FolderName));
+        foreach (var (source, packaged) in copies)
         {
-            File.WriteAllText(
-                Path.Combine(ProjectFolder.ScriptsPath(dir), ProjectFolder.SafeFileName(name) + ScriptPanelViewModel.ScriptFileExtension),
-                json);
+            var dest = Path.Combine(dir, packaged.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            File.Copy(source, dest, overwrite: true);
         }
+        File.WriteAllText(ProjectFolder.ProjectPath(dir), ProjectFormat.Export(target.Name, entries, scripts, settings));
         _projectDirs[target.Id] = dir;
+        RecordProjectFile(target.Id, ProjectSaveKind.Folder, dir);
+    }
+
+    private (List<ProjectExportEntry> Entries, List<ProjectExportScript> Scripts, ProjectSettings? Settings, List<(string Source, string Packaged)> Copies) BuildPackagedModel(ProjectVm target, string? root)
+    {
+        var (entries, scripts, settings) = CollectExportModel(target, path => path);
+        var candidates = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        void Consider(string? file)
+        {
+            if (file is not null && File.Exists(file) && seen.Add(file))
+            {
+                candidates.Add(file);
+            }
+        }
+        foreach (var entry in entries)
+        {
+            Consider(entry.File);
+        }
+        foreach (var script in scripts)
+        {
+            foreach (var line in script.Lines)
+            {
+                foreach (var track in line.Tracks ?? [])
+                {
+                    Consider(track);
+                }
+            }
+        }
+        var rel = new Dictionary<string, string>(StringComparer.Ordinal);
+        var copies = new List<(string Source, string Packaged)>();
+        var rootFull = root is null ? null : Path.GetFullPath(root);
+        var outside = new List<string>();
+        foreach (var file in candidates)
+        {
+            var full = Path.GetFullPath(file);
+            if (rootFull is not null && IsInside(rootFull, full))
+            {
+                rel[file] = Path.GetRelativePath(rootFull, full).Replace(Path.DirectorySeparatorChar, '/');
+            }
+            else
+            {
+                outside.Add(file);
+            }
+        }
+        foreach (var (source, packaged) in ProjectFolder.BuildPackagingMap(outside, rel.Values))
+        {
+            rel[source] = packaged;
+            copies.Add((source, packaged));
+        }
+        var mappedEntries = entries
+            .Select(entry => entry.File is { } file && rel.TryGetValue(file, out var packaged)
+                ? entry with { File = packaged }
+                : entry)
+            .ToList();
+        var mappedScripts = scripts
+            .Select(script => new ProjectExportScript(
+                script.Name,
+                script.Lines.Select(line => line with { Tracks = MapRefs(line.Tracks, path => rel.GetValueOrDefault(path, path)) })))
+            .ToList();
+        return (mappedEntries, mappedScripts, settings, copies);
+    }
+
+    private static bool IsInside(string rootFull, string fileFull)
+    {
+        var root = Path.TrimEndingDirectorySeparator(rootFull);
+        return fileFull.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
     }
 
     public async Task<ProjectImportReport?> OpenProjectFolderAsync(string dir)
@@ -472,35 +948,20 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             SetTransientStatus("проект не открылся");
             return null;
         }
-        return await ImportDocumentAsync(json, dir);
+        var audioDir = Path.Combine(dir, ProjectFolder.ZipAudioDir);
+        if (_audioImport is not null && Directory.Exists(audioDir))
+        {
+            IProgress<string>? progress = new Progress<string>(name => ProjectIoStatus = $"импорт: {name}");
+            await _audioImport([audioDir], progress);
+        }
+        return await ImportDocumentAsync(json, dir, ProjectSaveKind.Folder, dir);
     }
 
     public void ExportZipToFile(string zipPath, ProjectVm target)
     {
-        var (entries, scripts) = CollectExportModel(target, path => path);
-        var audio = new List<string>();
-        var rel = new Dictionary<string, string>(StringComparer.Ordinal);
-        var mappedEntries = new List<ProjectExportEntry>();
-        foreach (var entry in entries)
-        {
-            if (entry.File is { } file && File.Exists(file))
-            {
-                var relative = ProjectFolder.ZipAudioDir + "/" + Path.GetFileName(file);
-                rel[file] = relative;
-                audio.Add(file);
-                mappedEntries.Add(entry with { File = relative });
-            }
-            else
-            {
-                mappedEntries.Add(entry);
-            }
-        }
-        var mappedScripts = scripts
-            .Select(script => new ProjectExportScript(
-                script.Name,
-                script.Lines.Select(line => line with { Tracks = MapRefs(line.Tracks, path => rel.GetValueOrDefault(path, path)) })))
-            .ToList();
-        ProjectFolder.BuildZip(zipPath, ProjectFormat.Export(target.Name, mappedEntries, mappedScripts), audio);
+        var (entries, scripts, settings, copies) = BuildPackagedModel(target, null);
+        ProjectFolder.BuildZip(zipPath, ProjectFormat.Export(target.Name, entries, scripts, settings), copies.Select(copy => copy.Source));
+        RecordProjectFile(target.Id, ProjectSaveKind.Zip, zipPath);
     }
 
     public async Task<ProjectImportReport?> ImportZipFile(string zipPath, string destDir)
@@ -520,7 +981,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             IProgress<string>? progress = new Progress<string>(name => ProjectIoStatus = $"импорт: {name}");
             await _audioImport([Path.Combine(destDir, ProjectFolder.ZipAudioDir)], progress);
         }
-        return await ImportDocumentAsync(json, destDir);
+        return await ImportDocumentAsync(json, destDir, ProjectSaveKind.Zip, zipPath);
     }
 
     public async Task ImportDroppedPathsAsync(IEnumerable<string> paths)
@@ -558,6 +1019,11 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         var known = Projects.FirstOrDefault(pr => string.Equals(GetProjectDirectory(pr.Id), folder, StringComparison.OrdinalIgnoreCase));
         if (known is not null)
         {
+            if (known.IsActive)
+            {
+                SetTransientStatus("Проект уже открыт");
+                return;
+            }
             Submit(new SetActiveProject(known.Id));
             return;
         }
@@ -681,11 +1147,11 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     private string ExportDocument(ProjectVm target)
     {
-        var (entries, scripts) = CollectExportModel(target, path => path);
-        return ProjectFormat.Export(target.Name, entries, scripts);
+        var (entries, scripts, settings) = CollectExportModel(target, path => path);
+        return ProjectFormat.Export(target.Name, entries, scripts, settings);
     }
 
-    private (List<ProjectExportEntry> Entries, List<ProjectExportScript> Scripts) CollectExportModel(ProjectVm target, Func<string, string> mapPath)
+    private (List<ProjectExportEntry> Entries, List<ProjectExportScript> Scripts, ProjectSettings? Settings) CollectExportModel(ProjectVm target, Func<string, string> mapPath)
     {
         var tracks = _trackSource?.Invoke() ?? [];
         var files = tracks.ToDictionary(t => t.Id, t => t.FilePath);
@@ -703,7 +1169,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                 ScriptPanelViewModel.FormatLineTime(line.AtElapsed),
                 line.Text,
                 MapRefs(ScriptPanelViewModel.TrackPaths(line.Mentions, tracks), mapPath))))).ToList();
-        return (entries, scripts);
+        return (entries, scripts, target.Settings);
     }
 
     private static string[]? MapRefs(string[]? refs, Func<string, string> mapPath) =>
@@ -711,7 +1177,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     public string? GetProjectDirectory(ProjectId? id) => id is { } pid ? _projectDirs.GetValueOrDefault(pid) : null;
 
-    public Task<ProjectImportReport> ImportDocumentAsync(string json, string? sourceDir = null)
+    public async Task<ProjectImportReport> ImportDocumentAsync(string json, string? sourceDir = null, ProjectSaveKind? sourceKind = null, string? sourcePath = null)
     {
         ProjectFileDocument document;
         try
@@ -720,8 +1186,9 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         }
         catch (ProjectFormatException e)
         {
-            return FailDocumentImport(e.Message);
+            return await FailDocumentImport(e.Message);
         }
+        var settings = ProjectFormat.ToSettings(document.Settings);
         var tracks = _trackSource?.Invoke() ?? [];
         var byPath = tracks.ToDictionary(t => UnicodePaths.Key(t.FilePath), t => t.Id);
         var byName = tracks
@@ -757,7 +1224,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             {
                 if (!ScriptPanelViewModel.TryParseLineTime(line.At, out var at))
                 {
-                    return FailDocumentImport($"bad-script: {scriptName}: неверное время: {line.At}");
+                    return await FailDocumentImport($"bad-script: {scriptName}: неверное время: {line.At}");
                 }
                 stagedLines.Add(new StagedProjectScriptLine(at, line.Text ?? string.Empty, ResolveScriptRefs(line.Tracks, sourceDir, byPath, byName)));
             }
@@ -772,16 +1239,24 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                 _awaitedProjectName = shellName;
                 Submit(new CreateProject(shellName));
                 MergeProjectScripts(stagedScripts, shellName);
-                NoteProjectDirectory(shellName, sourceDir);
+                NoteProjectDirectory(shellName, sourceDir, sourceKind, sourcePath);
+                if (settings is not null)
+                {
+                    var shell = await WaitForProjectAsync(shellName);
+                    if (shell is not null)
+                    {
+                        Submit(new SetProjectSettings(shell.Id, settings));
+                    }
+                }
             }
             if (empty.MissingFiles.Length > 0)
             {
                 ProjectImportMissing?.Invoke(empty);
             }
-            return Task.FromResult(empty);
+            return empty;
         }
         _awaitedProjectName = document.Name;
-        Submit(new ImportProject(document.Name, [.. imports]));
+        Submit(new ImportProject(document.Name, [.. imports], settings));
         var pathsByTrack = tracks.ToDictionary(t => t.Id, t => t.FilePath);
         var missingIds = imports.Select(i => i.Track).OfType<TrackId>().Distinct()
             .Where(id => pathsByTrack.TryGetValue(id, out var path) && !File.Exists(path))
@@ -791,7 +1266,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             Submit(new MarkMissing(missingIds));
         }
         MergeProjectScripts(stagedScripts, document.Name);
-        NoteProjectDirectory(document.Name, sourceDir);
+        NoteProjectDirectory(document.Name, sourceDir, sourceKind, sourcePath);
         LastImportError = string.Empty;
         var report = new ProjectImportReport(document.Name, imports.Count, [.. missing], pendingTransitions);
         SetTransientStatus(Describe(report));
@@ -799,7 +1274,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             ProjectImportMissing?.Invoke(report);
         }
-        return Task.FromResult(report);
+        return report;
     }
 
     private Task<ProjectImportReport> FailDocumentImport(string error)
@@ -845,13 +1320,13 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         return [.. result];
     }
 
-    private void NoteProjectDirectory(string projectName, string? dir)
+    private void NoteProjectDirectory(string projectName, string? dir, ProjectSaveKind? kind = null, string? linkPath = null)
     {
         if (dir is null)
         {
             return;
         }
-        _pendingDirs.Add((projectName, dir));
+        _pendingDirs.Add((projectName, dir, kind, linkPath));
         DrainPendingDirs(_bus.Snapshot().Show);
     }
 
@@ -861,16 +1336,20 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             return;
         }
-        var remaining = new List<(string Name, string Dir)>();
-        foreach (var (name, dir) in _pendingDirs)
+        var remaining = new List<(string Name, string Dir, ProjectSaveKind? Kind, string? LinkPath)>();
+        foreach (var (name, dir, kind, linkPath) in _pendingDirs)
         {
             var project = state.Projects.LastOrDefault(pr => pr.Name == name);
             if (project is null)
             {
-                remaining.Add((name, dir));
+                remaining.Add((name, dir, kind, linkPath));
                 continue;
             }
             _projectDirs[project.Id] = dir;
+            if (kind is { } linkKind && linkPath is not null)
+            {
+                RecordProjectFile(project.Id, linkKind, linkPath);
+            }
         }
         _pendingDirs.Clear();
         _pendingDirs.AddRange(remaining);
@@ -1016,6 +1495,24 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         return _trackSource?.Invoke().FirstOrDefault(t => UnicodePaths.Key(t.FilePath) == key)?.Id;
     }
 
+    public ProjectSettingsVm CreateProjectSettingsVm(ProjectVm project)
+    {
+        var fresh = _bus.Snapshot().Show.Projects.FirstOrDefault(p => p.Id == project.Id);
+        return new ProjectSettingsVm(Submit, project.Id, fresh?.Settings ?? project.Settings, fresh?.Name ?? project.Name);
+    }
+
+    [RelayCommand]
+    private async Task OpenProjectSettingsAsync(ProjectVm? project = null)
+    {
+        var target = project ?? SelectedProject;
+        if (target is null || _topLevel?.Invoke() is not Window owner)
+        {
+            return;
+        }
+        var dialog = new ProjectSettingsDialog(CreateProjectSettingsVm(target));
+        await dialog.ShowDialog(owner);
+    }
+
     public TrackAudioVm CreateEntryAudioEditor(EntryVm entry)
     {
         var snapshot = _bus.Snapshot();
@@ -1120,6 +1617,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     public void AddNote(ProjectVm project, EntryVm? anchor = null)
     {
         CommitNoteEdit();
+        CommitEntryRename();
         var at = anchor is { } entry && project.Entries.Contains(entry) ? project.Entries.IndexOf(entry) : (int?)null;
         _pendingSelect = (project.Id, at ?? project.Entries.Count);
         Submit(new AddNoteEntry(project.Id, "Заметка", at));
@@ -1140,6 +1638,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             return;
         }
         CommitNoteEdit();
+        CommitEntryRename();
         if (!_expandedNotes.Remove(entry.Id))
         {
             _expandedNotes.Add(entry.Id);
@@ -1159,6 +1658,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             return;
         }
+        CommitEntryRename();
         CommitNoteEdit();
         _editingNote = entry.Id;
         NoteDraft = entry.Note ?? string.Empty;
@@ -1202,6 +1702,76 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         CommitNoteEdit();
     }
 
+    public bool IsRenamingEntry => _renamingEntry is not null;
+
+    public void BeginEntryRename(EntryVm entry)
+    {
+        if (entry.IsNote)
+        {
+            return;
+        }
+        if (_renamingEntry == entry.Id)
+        {
+            return;
+        }
+        CommitEntryRename();
+        CommitNoteEdit();
+        _renamingEntry = entry.Id;
+        RenameDraft = SelectedProject?.Entries.FirstOrDefault(e => e.Id == entry.Id)?.DisplayName ?? entry.DisplayName;
+        RebuildRows();
+    }
+
+    public void CancelEntryRename()
+    {
+        if (_renamingEntry is null)
+        {
+            return;
+        }
+        _renamingEntry = null;
+        RenameDraft = string.Empty;
+        RebuildRows();
+    }
+
+    public void CommitEntryRename()
+    {
+        if (_renamingEntry is not { } id)
+        {
+            return;
+        }
+        var draft = RenameDraft;
+        _renamingEntry = null;
+        RenameDraft = string.Empty;
+        RebuildRows();
+        var trimmed = draft.Trim();
+        string? newName = trimmed.Length == 0 ? null : trimmed;
+        var fresh = (_bus.Snapshot().Show.Projects.SelectMany(p => p.Entries).FirstOrDefault(e => e.Id == id)?.Content as TrackContent)?.Overrides;
+        if (fresh?.Name == newName)
+        {
+            return;
+        }
+        ProjectOverrides? merged;
+        if (fresh is { } current)
+        {
+            var next = current with { Name = newName };
+            merged = next == new ProjectOverrides() ? null : next;
+        }
+        else
+        {
+            merged = new ProjectOverrides(Name: newName);
+        }
+        Submit(new SetEntryOverrides(id, merged));
+    }
+
+    public void CommitEntryRenameText(EntryVm entry, string text)
+    {
+        if (entry.IsNote || _renamingEntry != entry.Id)
+        {
+            return;
+        }
+        RenameDraft = text;
+        CommitEntryRename();
+    }
+
     private void RebuildRows()
     {
         if (_lastShow is { } show)
@@ -1237,12 +1807,19 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
         _statusClear?.Cancel();
         _statusClear?.Dispose();
+        foreach (var cts in _autosaveCts.Values)
+        {
+            cts.Cancel();
+        }
+        _autosaveCts.Clear();
+        _autosaveTasks.Clear();
         _subscription.Dispose();
     }
 
-    private void SetTransientStatus(string text)
+    internal void SetTransientStatus(string text)
     {
         ProjectIoStatus = text;
         _statusClear?.Cancel();
@@ -1373,7 +1950,15 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         foreach (var project in state.Projects)
         {
             sb.Append('|').Append(project.Id).Append(':').Append(project.Name)
-                .Append(includeActive && project.Id == state.ActiveId ? "*" : ".");
+                .Append(includeActive && project.Id == state.ActiveId ? "*" : ".")
+                .Append('|').Append(project.Settings);
+            if (project.Settings?.Eq is { } settingsEq)
+            {
+                foreach (var band in settingsEq.Bands)
+                {
+                    sb.Append('|').Append(band);
+                }
+            }
             foreach (var entry in project.Entries)
             {
                 sb.Append('|').Append(entry)
@@ -1394,7 +1979,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             expandedHash ^= id.GetHashCode();
         }
-        sb.Append('|').Append(faultedHash).Append('|').Append(expandedHash).Append('|').Append(_editingNote).Append('|').Append(_linkedTrackId).Append('|').Append(_currentEntryId).Append('|').Append(_rowSettings);
+        sb.Append('|').Append(faultedHash).Append('|').Append(expandedHash).Append('|').Append(_editingNote).Append('|').Append(_renamingEntry).Append('|').Append(_linkedTrackId).Append('|').Append(_currentEntryId).Append('|').Append(_rowSettings);
         return sb.ToString();
     }
 
@@ -1415,11 +2000,53 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         }
     }
 
+    private static bool EntryNameChanged(Project previous, Project current)
+    {
+        foreach (var entry in current.Entries)
+        {
+            if (entry.Content is not TrackContent content)
+            {
+                continue;
+            }
+            var previousEntry = previous.Entries.FirstOrDefault(e => e.Id == entry.Id);
+            if (previousEntry?.Content is TrackContent previousContent && previousContent.Overrides?.Name != content.Overrides?.Name)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void RebuildCore(ShowState state, ImmutableArray<Track> tracks, bool full)
     {
         var previous = _lastShow;
         _lastShow = state;
         DrainPendingDirs(state);
+        if (previous is not null)
+        {
+            foreach (var project in state.Projects)
+            {
+                if (!TryGetProjectFile(project.Id, out _))
+                {
+                    continue;
+                }
+                Project? matchedPrevious = null;
+                ProjectSettings? previousSettings = null;
+                foreach (var previousProject in previous.Projects)
+                {
+                    if (previousProject.Id == project.Id)
+                    {
+                        previousSettings = previousProject.Settings;
+                        matchedPrevious = previousProject;
+                        break;
+                    }
+                }
+                if (matchedPrevious is not null && (!object.Equals(previousSettings, project.Settings) || EntryNameChanged(matchedPrevious, project)))
+                {
+                    ScheduleProjectAutosave(project.Id);
+                }
+            }
+        }
         var key = BuildKey(state, tracks);
         if (key == _lastKey)
         {
@@ -1448,13 +2075,19 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         Projects.Clear();
         foreach (var project in state.Projects)
         {
-            var projectVm = new ProjectVm(project.Id, project.Name, project.Id == state.ActiveId);
+            var projectVm = new ProjectVm(project.Id, project.Name, project.Id == state.ActiveId, project.Settings);
             var projectOrdinal = 0;
             for (var index = 0; index < project.Entries.Length; index++)
             {
                 var entry = project.Entries[index];
                 if (entry.Content is NoteContent note)
                 {
+                    var notePosition = string.Empty;
+                    if (project.Settings?.CountNotesInNumbering == true)
+                    {
+                        projectOrdinal++;
+                        notePosition = $"{projectOrdinal:00}";
+                    }
                     projectVm.Entries.Add(new EntryVm(
                         entry.Id,
                         default,
@@ -1466,7 +2099,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                         null,
                         null,
                         false,
-                        string.Empty,
+                        notePosition,
                         TimeSpan.Zero,
                         false,
                         false,
@@ -1484,7 +2117,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                 var duration = trackDurations.GetValueOrDefault(content.TrackId, TimeSpan.Zero);
                 var trackEndAction = trackEndActions.GetValueOrDefault(content.TrackId, EndAction.Advance);
                 var effectiveEndAction = content.Overrides?.EndAction
-                    ?? (trackEndAction != EndAction.Advance ? trackEndAction : _rowSettings.DefaultEndAction);
+                    ?? (trackEndAction != EndAction.Advance ? trackEndAction : project.Settings?.DefaultEndAction ?? _rowSettings.DefaultEndAction);
                 projectVm.Entries.Add(new EntryVm(
                     entry.Id,
                     content.TrackId,
@@ -1508,7 +2141,8 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                     effectiveEndAction,
                     false,
                     false,
-                    false));
+                    false,
+                    _renamingEntry == entry.Id));
             }
             Projects.Add(projectVm);
         }
@@ -1561,6 +2195,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         if (!_syncingSelection && !_rebuilding)
         {
             CommitNoteEdit();
+            CommitEntryRename();
         }
         RefreshVisible();
         RefreshCenterHeader();
@@ -1581,6 +2216,10 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         if (!_syncingSelection && !_rebuilding && _editingNote is { } editing && value?.Id != editing)
         {
             CommitNoteEdit();
+        }
+        if (!_syncingSelection && !_rebuilding && _renamingEntry is { } renaming && value?.Id != renaming)
+        {
+            CommitEntryRename();
         }
     }
 
@@ -1671,13 +2310,15 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         int PendingTransitions,
         string? Error = null);
 
-    public sealed class ProjectVm(ProjectId id, string name, bool isActive) : INotifyPropertyChanged
+    public sealed class ProjectVm(ProjectId id, string name, bool isActive, ProjectSettings? settings = null) : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler? PropertyChanged;
 
         public ProjectId Id { get; } = id;
 
         public string Name { get; } = name;
+
+        public ProjectSettings? Settings { get; } = settings;
 
         public bool IsActive { get; private set; } = isActive;
 
@@ -1714,9 +2355,14 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         EndAction EffectiveEndAction = EndAction.Advance,
         bool IsNote = false,
         bool IsExpanded = false,
-        bool IsEditing = false)
+        bool IsEditing = false,
+        bool IsRenaming = false)
     {
+        public bool RenameTextVisible => !IsNote && !IsRenaming;
+
         public bool NoteCollapsed => IsNote && !IsExpanded && !IsEditing;
+
+        public bool NoteTextVisible => IsNote && !IsEditing;
 
         public bool NoteExpandedVisible => IsNote && IsExpanded && !IsEditing;
 

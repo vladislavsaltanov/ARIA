@@ -19,6 +19,15 @@ public sealed class NoteEntryViewModelTests
         return (bus, project, vm);
     }
 
+    private static (CommandBus Bus, Project Project, ProjectsViewModel Vm) SetupWith(ProjectSettings settings, params ProjectEntry[] entries)
+    {
+        var project = new Project(ProjectId.New(), "Main", [.. entries], settings);
+        var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+        bus.Submit(new ClientId("setup"), 1, new LoadShow([TestTrack], [project], project.Id));
+        var vm = new ProjectsViewModel(bus, () => [TestTrack]);
+        return (bus, project, vm);
+    }
+
     private static ProjectEntry TrackEntry() => new(EntryId.New(), new TrackContent(TestTrack.Id));
 
     private static ProjectEntry NoteEntry(string text) => new(EntryId.New(), new NoteContent(text));
@@ -200,6 +209,45 @@ public sealed class NoteEntryViewModelTests
 
         Assert.Empty(bus.Snapshot().Queue.Items);
         Assert.IsType<NoteContent>(bus.Snapshot().Show.Projects[0].Entries[1].Content);
+    }
+
+    [Fact]
+    public void NotesNumbering_On_NotesConsumeNumbers()
+    {
+        var (_, _, vm) = SetupWith(new ProjectSettings(CountNotesInNumbering: true), TrackEntry(), NoteEntry("два"), TrackEntry());
+        using var _ = vm;
+
+        Assert.Equal(["01", "02", "03"], vm.Projects[0].Entries.Select(row => row.Position));
+    }
+
+    [Fact]
+    public void NotesNumbering_Off_Unchanged()
+    {
+        var (_, _, vm) = Setup(TrackEntry(), NoteEntry("два"), TrackEntry());
+        using var _ = vm;
+
+        Assert.Equal(["01", "", "02"], vm.Projects[0].Entries.Select(row => row.Position));
+    }
+
+    [Fact]
+    public void SettingsOnlyChange_RebuildsRows()
+    {
+        var (bus, project, vm) = Setup(TrackEntry(), NoteEntry("два"), TrackEntry());
+        using var _ = vm;
+        Assert.Equal(["01", "", "02"], vm.Projects[0].Entries.Select(row => row.Position));
+
+        bus.Submit(new ClientId("test"), 99, new SetProjectSettings(project.Id, new ProjectSettings(CountNotesInNumbering: true)));
+
+        Assert.Equal(["01", "02", "03"], vm.Projects[0].Entries.Select(row => row.Position));
+    }
+
+    [Fact]
+    public void RowEndActionBadge_UsesProjectDefault()
+    {
+        var (_, _, vm) = SetupWith(new ProjectSettings(DefaultEndAction: EndAction.Pause), TrackEntry());
+        using var _ = vm;
+
+        Assert.Equal(EndAction.Pause, vm.Projects[0].Entries[0].EffectiveEndAction);
     }
 
     [Fact]

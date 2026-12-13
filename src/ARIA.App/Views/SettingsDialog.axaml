@@ -60,17 +60,24 @@
     </Style>
     <Style Selector="Button.action /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
-      <Setter Property="Transitions">
-        <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.3"/>
-        </Transitions>
-      </Setter>
     </Style>
     <Style Selector="Button.action:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.action:pressed">
+      <Setter Property="BorderBrush" Value="{StaticResource BrushFaint}"/>
+    </Style>
+    <Style Selector="Button.action:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
     </Style>
     <Style Selector="Button.action:disabled">
-      <Setter Property="Opacity" Value="0.4"/>
+      <Setter Property="Opacity" Value="0.45"/>
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
     </Style>
     <Style Selector="ComboBox">
       <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
@@ -99,6 +106,8 @@
       <Setter Property="MinHeight" Value="36"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="Padding" Value="12,0"/>
+      <Setter Property="Margin" Value="0,0,0,4"/>
+      <Setter Property="CornerRadius" Value="6"/>
       <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
@@ -106,17 +115,18 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="CornerRadius" Value="6"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
-      <Setter Property="Transitions">
-        <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.3"/>
-        </Transitions>
-      </Setter>
+    </Style>
+    <Style Selector="ListBox#SectionNav ListBoxItem:pointerover">
+      <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
     </Style>
     <Style Selector="ListBox#SectionNav ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="ListBox#SectionNav ListBoxItem:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
     </Style>
     <Style Selector="ListBox#SectionNav ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
     </Style>
     <Style Selector="ListBox#SectionNav ListBoxItem:selected">
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
@@ -126,7 +136,7 @@
       <Setter Property="MinHeight" Value="24"/>
     </Style>
   </Window.Styles>
-  <Grid RowDefinitions="Auto,*,Auto" Margin="20">
+  <Grid RowDefinitions="Auto,*" Margin="20">
     <StackPanel Grid.Row="0" Margin="0,0,0,16">
       <TextBlock Text="Настройки" FontSize="20" FontWeight="SemiBold"/>
       <TextBlock Text="параметры шоу, движка и пульта" Classes="hint" Margin="0,4,0,0"/>
@@ -139,10 +149,9 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
-      <ScrollViewer Grid.Column="1" Margin="18,0,0,0">
+      <ScrollViewer Grid.Column="1" Margin="16,0,0,0">
         <StackPanel x:Name="SectionHost"/>
       </ScrollViewer>
     </Grid>
-    <Border Grid.Row="2" BorderBrush="{StaticResource BrushLine}" BorderThickness="0,1,0,0" Margin="0,16,0,0"/>
   </Grid>
 </Window>

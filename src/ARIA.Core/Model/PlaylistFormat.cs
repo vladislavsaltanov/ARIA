@@ -17,6 +17,40 @@ public sealed record ProjectFileMarker(
     [property: JsonPropertyName("position")] double Position,
     [property: JsonPropertyName("action")] string Action = "stop");
 
+public sealed record ProjectFileEqBand(
+    [property: JsonPropertyName("freq")] double Freq,
+    [property: JsonPropertyName("gain")] double Gain,
+    [property: JsonPropertyName("q")] double Q);
+
+public sealed record ProjectFileEq(
+    [property: JsonPropertyName("bands")] List<ProjectFileEqBand>? Bands = null);
+
+public sealed record ProjectFileSmoothing(
+    [property: JsonPropertyName("enabled")] bool? Enabled = null,
+    [property: JsonPropertyName("manualCrossfade")] double? ManualCrossfade = null,
+    [property: JsonPropertyName("autoCrossfade")] double? AutoCrossfade = null,
+    [property: JsonPropertyName("startFade")] double? StartFade = null,
+    [property: JsonPropertyName("stopFade")] double? StopFade = null,
+    [property: JsonPropertyName("seekFade")] double? SeekFade = null,
+    [property: JsonPropertyName("markerFade")] double? MarkerFade = null);
+
+public sealed record ProjectFileSettings(
+    [property: JsonPropertyName("defaultEndAction")] string? DefaultEndAction = null,
+    [property: JsonPropertyName("smoothing")] ProjectFileSmoothing? Smoothing = null,
+    [property: JsonPropertyName("normalizeEnabled")] bool? NormalizeEnabled = null,
+    [property: JsonPropertyName("normalizeTargetLufs")] double? NormalizeTargetLufs = null,
+    [property: JsonPropertyName("eq")] ProjectFileEq? Eq = null,
+    [property: JsonPropertyName("gainOffsetDb")] double? GainOffsetDb = null,
+    [property: JsonPropertyName("countNotesInNumbering")] bool CountNotesInNumbering = false);
+
+public sealed record ProjectFileAudio(
+    [property: JsonPropertyName("gainDb")] double? GainDb = null,
+    [property: JsonPropertyName("pan")] double? Pan = null,
+    [property: JsonPropertyName("eq")] ProjectFileEq? Eq = null,
+    [property: JsonPropertyName("normalizeEnabled")] bool? NormalizeEnabled = null,
+    [property: JsonPropertyName("measuredLufs")] double? MeasuredLufs = null,
+    [property: JsonPropertyName("normalizeTargetLufs")] double? NormalizeTargetLufs = null);
+
 public sealed record ProjectFileEntry(
     [property: JsonPropertyName("file")] string? File,
     [property: JsonPropertyName("name")] string? Name = null,
@@ -31,7 +65,8 @@ public sealed record ProjectFileEntry(
     [property: JsonPropertyName("transition")] ProjectFileTransition? Transition = null,
     [property: JsonPropertyName("markers")] List<ProjectFileMarker>? Markers = null,
     [property: JsonPropertyName("kind")] string? Kind = null,
-    [property: JsonPropertyName("text")] string? Text = null);
+    [property: JsonPropertyName("text")] string? Text = null,
+    [property: JsonPropertyName("audio")] ProjectFileAudio? Audio = null);
 
 public sealed record ProjectExportEntry(
     string? File,
@@ -57,7 +92,8 @@ public sealed record ProjectFileDocument(
     [property: JsonPropertyName("version")] int Version,
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("entries")] ImmutableArray<ProjectFileEntry> Entries,
-    [property: JsonPropertyName("scripts")] ImmutableArray<ProjectFileScript> Scripts = default);
+    [property: JsonPropertyName("scripts")] ImmutableArray<ProjectFileScript> Scripts = default,
+    [property: JsonPropertyName("settings")] ProjectFileSettings? Settings = null);
 
 public sealed class ProjectFormatException(string reason) : Exception(reason);
 
@@ -67,7 +103,7 @@ public static class ProjectFormat
 
     public const string LegacyFormatId = "aria-playlist";
 
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     public const int FirstProjectVersion = 2;
 
@@ -95,7 +131,10 @@ public static class ProjectFormat
     public static string Export(string name, IEnumerable<ProjectExportEntry> entries) =>
         Export(name, entries, []);
 
-    public static string Export(string name, IEnumerable<ProjectExportEntry> entries, IEnumerable<ProjectExportScript> scripts)
+    public static string Export(string name, IEnumerable<ProjectExportEntry> entries, IEnumerable<ProjectExportScript> scripts) =>
+        Export(name, entries, scripts, null);
+
+    public static string Export(string name, IEnumerable<ProjectExportEntry> entries, IEnumerable<ProjectExportScript> scripts, ProjectSettings? settings)
     {
         var document = new ProjectFileDocument(
             FormatId,
@@ -104,7 +143,8 @@ public static class ProjectFormat
             entries.Select(ToFileEntry).ToImmutableArray(),
             [.. scripts.Select(s => new ProjectFileScript(
                 s.Name,
-                [.. s.Lines.Select(l => new ProjectFileScriptLine(l.At, l.Text, l.Tracks))]))]);
+                [.. s.Lines.Select(l => new ProjectFileScriptLine(l.At, l.Text, l.Tracks))]))],
+            ToFileSettings(settings));
         return JsonSerializer.Serialize(document, Options);
     }
 
@@ -139,6 +179,22 @@ public static class ProjectFormat
         if (document.Entries.IsDefaultOrEmpty)
         {
             throw new ProjectFormatException("bad-entries: плейлист пуст");
+        }
+        if (document.Settings is not null)
+        {
+            ProjectSettings settings;
+            try
+            {
+                settings = ToSettings(document.Settings)!;
+            }
+            catch (ArgumentException)
+            {
+                throw new ProjectFormatException("bad-settings: eq-out-of-range");
+            }
+            if (ProjectSettingsValidation.Validate(settings) is { } reason)
+            {
+                throw new ProjectFormatException($"bad-settings: {reason}");
+            }
         }
         foreach (var entry in document.Entries)
         {
@@ -175,7 +231,8 @@ public static class ProjectFormat
             && entry.Out is null
             && entry.CueIn is null
             && entry.CueOut is null
-            && entry.Markers is null)
+            && entry.Markers is null
+            && entry.Audio is null)
         {
             return null;
         }
@@ -189,6 +246,7 @@ public static class ProjectFormat
             entry.Out is null ? null : ParseFade(entry.Out),
             entry.CueIn is null ? null : TimeSpan.FromSeconds(entry.CueIn.Value),
             entry.CueOut is null ? null : TimeSpan.FromSeconds(entry.CueOut.Value),
+            Audio: entry.Audio is null ? null : ToDomainAudio(entry.Audio),
             Markers: entry.Markers is null ? null : ToMarkers(entry.Markers));
     }
 
@@ -211,11 +269,127 @@ public static class ProjectFormat
                 ? null
                 : [.. entry.Overrides.Markers.Value.Select(m => new ProjectFileMarker(m.Name, m.Position.TotalSeconds, m.Action.ToString().ToLowerInvariant()))],
             isNote ? "note" : "track",
-            entry.Text);
+            entry.Text,
+            entry.Overrides?.Audio is { } audio ? ToFileAudio(audio) : null);
+    }
+
+    public static ProjectSettings? ToSettings(ProjectFileSettings? settings)
+    {
+        if (settings is null)
+        {
+            return null;
+        }
+        ValidateSmoothingSeconds(settings.Smoothing);
+        return new ProjectSettings(
+            DefaultEndAction: settings.DefaultEndAction is null ? null : ParseSettingsEnd(settings.DefaultEndAction),
+            SmoothingEnabled: settings.Smoothing?.Enabled,
+            ManualCrossfade: ToDuration(settings.Smoothing?.ManualCrossfade),
+            AutoCrossfade: ToDuration(settings.Smoothing?.AutoCrossfade),
+            StartFade: ToDuration(settings.Smoothing?.StartFade),
+            StopFade: ToDuration(settings.Smoothing?.StopFade),
+            SeekFade: ToDuration(settings.Smoothing?.SeekFade),
+            MarkerFade: ToDuration(settings.Smoothing?.MarkerFade),
+            NormalizeEnabled: settings.NormalizeEnabled,
+            NormalizeTargetLufs: settings.NormalizeTargetLufs,
+            Eq: settings.Eq is null ? null : ToDomainEq(settings.Eq),
+            GainOffsetDb: settings.GainOffsetDb,
+            CountNotesInNumbering: settings.CountNotesInNumbering);
+    }
+
+    private static ProjectFileSettings? ToFileSettings(ProjectSettings? settings)
+    {
+        if (settings is null)
+        {
+            return null;
+        }
+        var smoothing = settings.SmoothingEnabled is null
+            && settings.ManualCrossfade is null
+            && settings.AutoCrossfade is null
+            && settings.StartFade is null
+            && settings.StopFade is null
+            && settings.SeekFade is null
+            && settings.MarkerFade is null
+                ? null
+                : new ProjectFileSmoothing(
+                    settings.SmoothingEnabled,
+                    settings.ManualCrossfade?.TotalSeconds,
+                    settings.AutoCrossfade?.TotalSeconds,
+                    settings.StartFade?.TotalSeconds,
+                    settings.StopFade?.TotalSeconds,
+                    settings.SeekFade?.TotalSeconds,
+                    settings.MarkerFade?.TotalSeconds);
+        return new ProjectFileSettings(
+            settings.DefaultEndAction?.ToString().ToLowerInvariant(),
+            smoothing,
+            settings.NormalizeEnabled,
+            settings.NormalizeTargetLufs,
+            settings.Eq is null ? null : ToFileEq(settings.Eq),
+            settings.GainOffsetDb,
+            settings.CountNotesInNumbering);
+    }
+
+    private static ProjectFileEq ToFileEq(AudioEq eq) =>
+        new([.. eq.Bands.Select(b => new ProjectFileEqBand(b.FrequencyHz, b.GainDb, b.Q))]);
+
+    private static AudioEq ToDomainEq(ProjectFileEq eq) =>
+        new([.. (eq.Bands ?? throw new ArgumentException("Equalizer requires exactly 7 bands.", nameof(eq))).Select(b => new EqBand((float)b.Freq, (float)b.Gain, (float)b.Q))]);
+
+    private static ProjectFileAudio ToFileAudio(TrackAudioSettings audio) =>
+        new(audio.GainDb, audio.Pan, ToFileEq(audio.Eq), audio.NormalizeEnabled, audio.MeasuredLufs, audio.NormalizeTargetLufs);
+
+    private static TrackAudioSettings ToDomainAudio(ProjectFileAudio audio) =>
+        new(audio.GainDb ?? 0, audio.Pan ?? 0, audio.Eq is null ? AudioEq.Flat : ToDomainEq(audio.Eq), audio.NormalizeEnabled, audio.MeasuredLufs, audio.NormalizeTargetLufs);
+
+    private static TimeSpan? ToDuration(double? seconds) =>
+        seconds is { } value ? TimeSpan.FromSeconds(value) : null;
+
+    private static void ValidateSmoothingSeconds(ProjectFileSmoothing? smoothing)
+    {
+        if (smoothing is null)
+        {
+            return;
+        }
+        double?[] values =
+        [
+            smoothing.ManualCrossfade,
+            smoothing.AutoCrossfade,
+            smoothing.StartFade,
+            smoothing.StopFade,
+            smoothing.SeekFade,
+            smoothing.MarkerFade,
+        ];
+        foreach (var seconds in values)
+        {
+            if (seconds is { } value && (!double.IsFinite(value) || value < 0 || value > 5))
+            {
+                throw new ProjectFormatException("bad-settings: smoothing-out-of-range");
+            }
+        }
+    }
+
+    private static bool SecondsOutOfRange(double value) =>
+        !double.IsFinite(value) || Math.Abs(value) > TimeSpan.MaxValue.TotalSeconds - 1;
+
+    private static EndAction ParseSettingsEnd(string value)
+    {
+        if (Enum.TryParse<EndAction>(value, ignoreCase: true, out var end) && Enum.IsDefined(end))
+        {
+            return end;
+        }
+        throw new ProjectFormatException($"bad-settings: unknown-end-action: {value}");
     }
 
     private static ImmutableArray<Marker> ToMarkers(List<ProjectFileMarker> markers) =>
-        [.. markers.Select(m => new Marker(m.Name, TimeSpan.FromSeconds(m.Position), ParseMarkerAction(m.Action)))];
+        [.. markers.Select(ToMarker)];
+
+    private static Marker ToMarker(ProjectFileMarker marker)
+    {
+        if (SecondsOutOfRange(marker.Position))
+        {
+            throw new ProjectFormatException($"bad-marker: позиция вне диапазона: {marker.Name}");
+        }
+        return new Marker(marker.Name, TimeSpan.FromSeconds(marker.Position), ParseMarkerAction(marker.Action));
+    }
 
     private static ProjectFileFade ToFileFade(Fade fade) =>
         new(fade.Duration.TotalSeconds, fade.Curve.ToString().ToLowerInvariant());
@@ -265,6 +439,14 @@ public static class ProjectFormat
         {
             throw new ProjectFormatException($"bad-entry: cue отрицательный: {entry.File}");
         }
+        if (entry.CueIn is { } cueIn && SecondsOutOfRange(cueIn))
+        {
+            throw new ProjectFormatException($"bad-entry: cue вне диапазона: {entry.File}");
+        }
+        if (entry.CueOut is { } cueOut && SecondsOutOfRange(cueOut))
+        {
+            throw new ProjectFormatException($"bad-entry: cue вне диапазона: {entry.File}");
+        }
         if (entry.Transition is not null && !TransitionKinds.Contains(entry.Transition.Kind))
         {
             throw new ProjectFormatException($"bad-entry: неизвестный переход: {entry.Transition.Kind}");
@@ -272,6 +454,22 @@ public static class ProjectFormat
         if (entry.Transition?.Seconds is < 0)
         {
             throw new ProjectFormatException($"bad-entry: переход отрицательный: {entry.File}");
+        }
+        if (entry.Audio is { } audio)
+        {
+            TrackAudioSettings domain;
+            try
+            {
+                domain = ToDomainAudio(audio);
+            }
+            catch (ArgumentException)
+            {
+                throw new ProjectFormatException("bad-entry: audio: eq-out-of-range");
+            }
+            if (AudioValidation.ValidateTrack(domain) is { } audioReason)
+            {
+                throw new ProjectFormatException($"bad-entry: audio: {audioReason}");
+            }
         }
         var markerReason = MarkerValidation.Validate(
             entry.Markers is null ? [] : ToMarkers(entry.Markers),
@@ -297,7 +495,7 @@ public static class ProjectFormat
 
     private static EndAction ParseEnd(string value)
     {
-        if (Enum.TryParse<EndAction>(value, ignoreCase: true, out var end))
+        if (Enum.TryParse<EndAction>(value, ignoreCase: true, out var end) && Enum.IsDefined(end))
         {
             return end;
         }
@@ -309,6 +507,10 @@ public static class ProjectFormat
         if (value.Seconds < 0)
         {
             throw new ProjectFormatException("bad-entry: fade отрицательный");
+        }
+        if (SecondsOutOfRange(value.Seconds))
+        {
+            throw new ProjectFormatException("bad-entry: fade вне диапазона");
         }
         if (!Enum.TryParse<FadeCurve>(value.Curve, ignoreCase: true, out var curve))
         {

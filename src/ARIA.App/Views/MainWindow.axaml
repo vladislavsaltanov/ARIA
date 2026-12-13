@@ -22,17 +22,18 @@
     </Style>
     <Style Selector="Button.railAction /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Transitions">
-        <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.3"/>
-        </Transitions>
-      </Setter>
     </Style>
     <Style Selector="Button.railAction:pointerover">
       <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
     </Style>
     <Style Selector="Button.railAction:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+    </Style>
+    <Style Selector="Button.railAction:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.railAction:disabled">
+      <Setter Property="Opacity" Value="0.45"/>
     </Style>
     <Style Selector="Button.ghost">
       <Setter Property="Background" Value="Transparent"/>
@@ -46,20 +47,21 @@
     </Style>
     <Style Selector="Button.ghost /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Transitions">
-        <Transitions>
-          <BrushTransition Property="Background" Duration="0:0:0.3"/>
-        </Transitions>
-      </Setter>
     </Style>
     <Style Selector="Button.ghost:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+    </Style>
+    <Style Selector="Button.ghost:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    </Style>
+    <Style Selector="Button.ghost:disabled">
+      <Setter Property="Opacity" Value="0.45"/>
     </Style>
     <Style Selector="Border#PaneResizer:pointerover">
       <Setter Property="Background" Value="{StaticResource BrushLine}"/>
     </Style>
   </Window.Styles>
-  <Grid RowDefinitions="Auto,*,Auto" Margin="24">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="20,16,20,0">
     <views:PlaybackHeader x:Name="PlaybackHeader" Grid.Row="0" Margin="0,0,0,12" />
     <SplitView Grid.Row="1" x:Name="ScriptDrawer" PanePlacement="Right" DisplayMode="Overlay"
                OpenPaneLength="340" IsPaneOpen="False">
@@ -70,17 +72,18 @@
                     HorizontalAlignment="Center" VerticalAlignment="Stretch" Margin="0,12" IsHitTestVisible="False"/>
             <Border Grid.Column="0" x:Name="PaneResizer" Background="Transparent"
                     Cursor="SizeWestEast" ToolTip.Tip="Ширина панели — Alt+←/→"/>
-            <views:ScriptPanel Grid.Column="1" x:Name="ScriptPanel" Margin="10,14,12,10"/>
+            <views:ScriptPanel Grid.Column="1" x:Name="ScriptPanel" Margin="16,16,16,16"/>
           </Grid>
         </Border>
       </SplitView.Pane>
-      <Grid x:Name="ContentGrid" ColumnDefinitions="260,*,300">
+      <Grid x:Name="ContentGrid" ColumnDefinitions="260,*,0">
       <Border Grid.Column="0" BorderBrush="{StaticResource BrushLine}" BorderThickness="0,0,1,0">
-        <Grid RowDefinitions="*,Auto">
+        <Grid RowDefinitions="*,Auto,Auto">
           <views:RailProjects Grid.Row="0" x:Name="RailProjects" />
-          <Button Grid.Row="1" x:Name="QueueButton" Classes="railAction" Margin="8,6,8,10" Click="OnQueueJumpClick"
-                  ToolTip.Tip="Очередь — то, что играет следующим">
-            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border Grid.Row="1" Height="1" Background="{StaticResource BrushLine}" Margin="16,0,16,0"/>
+          <Button Grid.Row="2" x:Name="QueueButton" Classes="railAction" Height="36" Margin="16,8,16,12" Padding="8,0,8,0"
+                  CornerRadius="6" BorderThickness="0" Click="OnQueueJumpClick">
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
               <PathIcon Data="{StaticResource icon_list}" Width="15" Height="15" VerticalAlignment="Center"
                         Foreground="{StaticResource BrushDim}"/>
               <TextBlock Text="Очередь" FontSize="13" VerticalAlignment="Center"/>
@@ -89,10 +92,10 @@
         </Grid>
       </Border>
       <views:ProjectCenter Grid.Column="1" x:Name="ProjectCenter" />
-      <views:QueueColumn Grid.Column="2" x:Name="QueueColumn" />
+      <views:QueueColumn Grid.Column="2" x:Name="QueueColumn" IsVisible="False" />
       </Grid>
     </SplitView>
-    <views:TransportBar x:Name="TransportBar" Grid.Row="2" Height="132" Margin="-24,12,-24,-24" />
+    <views:TransportBar x:Name="TransportBar" Grid.Row="2" Height="120" Margin="-20,12,-20,0" />
     <Border x:Name="FocusSink" Grid.RowSpan="3" Width="0" Height="0" Focusable="True" IsHitTestVisible="False"/>
   </Grid>
 </Window>

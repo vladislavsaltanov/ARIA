@@ -28,9 +28,9 @@ public sealed class AudioSettingsTests
         var track = TestShow.Track("a") with { Defaults = TestShow.Track("a").Defaults with { Audio = audio } };
         var entry = TestShow.Entry(track);
 
-        var settings = EffectiveSettings.Resolve(((TrackContent)entry.Content), track);
+        var settings = EffectiveSettings.Resolve(((TrackContent)entry.Content), track, null, EndAction.Advance, false);
 
-        Assert.Equal(audio, settings.Audio);
+        Assert.Equal(audio with { NormalizeEnabled = false }, settings.Audio);
     }
 
     [Fact]
@@ -41,9 +41,9 @@ public sealed class AudioSettingsTests
         var track = TestShow.Track("a") with { Defaults = TestShow.Track("a").Defaults with { Audio = trackAudio } };
         var entry = TestShow.Entry(track, new ProjectOverrides(Audio: entryAudio));
 
-        var settings = EffectiveSettings.Resolve(((TrackContent)entry.Content), track);
+        var settings = EffectiveSettings.Resolve(((TrackContent)entry.Content), track, null, EndAction.Advance, false);
 
-        Assert.Equal(entryAudio, settings.Audio);
+        Assert.Equal(entryAudio with { NormalizeEnabled = false }, settings.Audio);
     }
 
     [Fact]
@@ -52,7 +52,7 @@ public sealed class AudioSettingsTests
         var audio = new TrackAudioSettings(-6, 0.25, AudioEq.Flat);
         var track = TestShow.Track("a") with { Defaults = TestShow.Track("a").Defaults with { Audio = audio } };
 
-        Assert.Equal(audio, EffectiveSettings.ForTrack(track).Audio);
+        Assert.Equal(audio with { NormalizeEnabled = false }, EffectiveSettings.ForTrack(track).Audio);
     }
 
     [Fact]
@@ -60,8 +60,8 @@ public sealed class AudioSettingsTests
     {
         var track = TestShow.Track("a");
 
-        Assert.Equal(TrackAudioSettings.Default, EffectiveSettings.Resolve(((TrackContent)TestShow.Entry(track).Content), track).Audio);
-        Assert.Equal(TrackAudioSettings.Default, EffectiveSettings.ForTrack(track).Audio);
+        Assert.Equal(TrackAudioSettings.Default with { NormalizeEnabled = false }, EffectiveSettings.Resolve(((TrackContent)TestShow.Entry(track).Content), track, null, EndAction.Advance, false).Audio);
+        Assert.Equal(TrackAudioSettings.Default with { NormalizeEnabled = false }, EffectiveSettings.ForTrack(track).Audio);
     }
 
     [Theory]
@@ -177,7 +177,7 @@ public sealed class AudioSettingsTests
         Assert.Null(h.RejectionOf(seq));
         Assert.NotEmpty(h.Events.OfType<ShowDelta>());
         var resolved = EffectiveSettings.ForTrack(((TrackContent)h.Snapshot.Show.Projects[0].Entries[0].Content).TrackId == track.Id ? track with { Defaults = track.Defaults with { Audio = audio } } : track);
-        Assert.Equal(audio, resolved.Audio);
+        Assert.Equal(audio with { NormalizeEnabled = false }, resolved.Audio);
     }
 
     [Fact]
@@ -219,7 +219,7 @@ public sealed class AudioSettingsTests
         Assert.Null(h.RejectionOf(seq));
         var stored = h.Snapshot.Show.Projects[0].Entries[0];
         Assert.Equal(entryAudio, ((TrackContent)stored.Content).Overrides!.Audio);
-        Assert.Equal(entryAudio, EffectiveSettings.Resolve(((TrackContent)stored.Content), track with { Defaults = track.Defaults }).Audio);
+        Assert.Equal(entryAudio with { NormalizeEnabled = false }, EffectiveSettings.Resolve(((TrackContent)stored.Content), track with { Defaults = track.Defaults }, null, EndAction.Advance, false).Audio);
     }
 
     [Fact]
@@ -237,7 +237,7 @@ public sealed class AudioSettingsTests
         Assert.Null(h.RejectionOf(seq));
         var stored = h.Snapshot.Show.Projects[0].Entries[0];
         Assert.Null(((TrackContent)stored.Content).Overrides?.Audio);
-        Assert.Equal(trackAudio, EffectiveSettings.Resolve(((TrackContent)stored.Content), track).Audio);
+        Assert.Equal(trackAudio with { NormalizeEnabled = false }, EffectiveSettings.Resolve(((TrackContent)stored.Content), track, null, EndAction.Advance, false).Audio);
     }
 
     [Fact]
