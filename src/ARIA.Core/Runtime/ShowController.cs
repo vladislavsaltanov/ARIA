@@ -161,6 +161,9 @@ public sealed class ShowController : IShowHandler
             case SetProjectSettings setProjectSettings:
                 OnSetProjectSettings(client, seq, setProjectSettings);
                 break;
+            case SetNormalizeSettings setNormalizeSettings:
+                OnSetNormalizeSettings(client, seq, setNormalizeSettings);
+                break;
             case AddEntry addEntry:
                 OnAddEntry(client, seq, addEntry);
                 break;
@@ -993,6 +996,34 @@ public sealed class ShowController : IShowHandler
             return;
         }
         _projects = _projects.SetItem(index, _projects[index] with { Settings = command.Value });
+        RebuildEntryMap();
+        if (_current?.Entry is { } currentEntry
+            && _entryMap.TryGetValue(currentEntry, out var location)
+            && location.Project.Id == command.Project)
+        {
+            PushCurrentAudio();
+            RefreshCurrentEndAction();
+        }
+        EmitShow();
+    }
+
+    private void OnSetNormalizeSettings(ClientId client, long seq, SetNormalizeSettings command)
+    {
+        if (!RequireProject(command.Project, client, seq, out var index))
+        {
+            return;
+        }
+        var merged = (_projects[index].Settings ?? ProjectSettings.Empty) with
+        {
+            NormalizeEnabled = command.Enabled,
+            NormalizeTargetLufs = command.TargetLufs,
+        };
+        if (ProjectSettingsValidation.Validate(merged) is { } reason)
+        {
+            Reject(client, seq, reason);
+            return;
+        }
+        _projects = _projects.SetItem(index, _projects[index] with { Settings = merged });
         RebuildEntryMap();
         if (_current?.Entry is { } currentEntry
             && _entryMap.TryGetValue(currentEntry, out var location)

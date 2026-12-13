@@ -73,6 +73,7 @@ internal static class CommandCodec
                 "set_muted" => new SetMuted(BoolOf(commandElement, "muted")),
                 "set_global_audio" => ParseSetGlobalAudio(commandElement),
                 "set_project_settings" or "set_playlist_settings" => ParseSetProjectSettings(commandElement),
+                "set_normalize_settings" => ParseSetNormalizeSettings(commandElement),
                 "set_track_audio" => ParseSetTrackAudio(commandElement),
                 "set_track_grid" => ParseSetTrackGrid(commandElement),
                 "set_entry_audio" => ParseSetEntryAudio(commandElement),
@@ -136,6 +137,12 @@ internal static class CommandCodec
         }
         return new SetProjectSettings(new ProjectId(ProjectGuidOf(element)), value);
     }
+
+    private static SetNormalizeSettings ParseSetNormalizeSettings(JsonElement element) =>
+        new(
+            new ProjectId(ProjectGuidOf(element)),
+            OptionalNullableBool(element, "enabled"),
+            OptionalNullableDouble(element, "target_lufs"));
 
     private static ProjectSettings ParseProjectSettings(JsonElement element) =>
         new(

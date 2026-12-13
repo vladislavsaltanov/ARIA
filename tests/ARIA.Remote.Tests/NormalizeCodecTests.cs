@@ -26,6 +26,30 @@ public sealed class NormalizeCodecTests
         Assert.Equal(id, Assert.IsType<NormalizeProject>(command).Project.Value.ToString("N"));
     }
 
+    [Fact]
+    public void SetNormalizeSettings_ParsesEnabledAndTarget()
+    {
+        var id = Guid.NewGuid();
+
+        Assert.True(CommandCodec.TryParse(Json("{\"type\":\"set_normalize_settings\",\"project\":\"" + id + "\",\"enabled\":true,\"target_lufs\":-14}"), out _, out _, out var command));
+        var parsed = Assert.IsType<SetNormalizeSettings>(command);
+        Assert.Equal(new ProjectId(id), parsed.Project);
+        Assert.Equal(true, parsed.Enabled);
+        Assert.Equal(-14, parsed.TargetLufs);
+    }
+
+    [Fact]
+    public void SetNormalizeSettings_ExplicitNulls_ParseAsNull()
+    {
+        var id = Guid.NewGuid();
+
+        Assert.True(CommandCodec.TryParse(Json("{\"type\":\"set_normalize_settings\",\"project\":\"" + id + "\",\"enabled\":null,\"target_lufs\":null}"), out _, out _, out var command));
+        var parsed = Assert.IsType<SetNormalizeSettings>(command);
+        Assert.Equal(new ProjectId(id), parsed.Project);
+        Assert.Null(parsed.Enabled);
+        Assert.Null(parsed.TargetLufs);
+    }
+
     private static string GlobalJson(string extra = "") =>
         "{\"client\":\"c\",\"seq\":1,\"command\":{\"type\":\"set_global_audio\","
         + "\"pan\":0,\"mono\":false,\"hpf_hz\":0,\"eq\":{\"bands\":["

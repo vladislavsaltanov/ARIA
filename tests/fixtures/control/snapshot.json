@@ -126,8 +126,8 @@
             "stopFade": null,
             "seekFade": null,
             "markerFade": null,
-            "normalizeEnabled": null,
-            "normalizeTargetLufs": null,
+            "normalizeEnabled": false,
+            "normalizeTargetLufs": -14,
             "eq": {
               "bands": [
                 {
@@ -168,6 +168,26 @@
               ]
             },
             "gainOffsetDb": 1,
+            "countNotesInNumbering": false
+          }
+        },
+        {
+          "id": "12121212-1212-1212-1212-121212121212",
+          "name": "Second",
+          "entries": [],
+          "settings": {
+            "defaultEndAction": null,
+            "smoothingEnabled": false,
+            "manualCrossfade": null,
+            "autoCrossfade": null,
+            "startFade": null,
+            "stopFade": null,
+            "seekFade": null,
+            "markerFade": null,
+            "normalizeEnabled": null,
+            "normalizeTargetLufs": null,
+            "eq": null,
+            "gainOffsetDb": null,
             "countNotesInNumbering": false
           }
         }

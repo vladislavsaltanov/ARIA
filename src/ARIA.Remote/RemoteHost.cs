@@ -455,6 +455,8 @@ public sealed class RemoteHost : IAsyncDisposable
         {
             Event = "lufs",
             MomentaryLufs = snapshot.MomentaryLufs,
+            PeakLeft = snapshot.PeakLeft,
+            PeakRight = snapshot.PeakRight,
         }, JsonOptions);
 
     private static long Milliseconds(TimeSpan value) => (long)Math.Round(value.TotalMilliseconds);

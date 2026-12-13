@@ -20,6 +20,7 @@ public sealed class ControlContractTests : IAsyncLifetime
     private static readonly TrackId FaultedId = new(Guid.Parse("44444444-4444-4444-4444-444444444444"));
     private static readonly TrackId FaultedSecondId = new(Guid.Parse("55555555-5555-5555-5555-555555555555"));
     private static readonly ProjectId ProjectIdValue = new(Guid.Parse("66666666-6666-6666-6666-666666666666"));
+    private static readonly ProjectId SecondProjectIdValue = new(Guid.Parse("12121212-1212-1212-1212-121212121212"));
     private static readonly EntryId FirstEntryId = new(Guid.Parse("77777777-7777-7777-7777-777777777777"));
     private static readonly EntryId SecondEntryId = new(Guid.Parse("88888888-8888-8888-8888-888888888888"));
     private static readonly EntryId NoteEntryId = new(Guid.Parse("99999999-9999-9999-9999-999999999999"));
@@ -135,7 +136,7 @@ public sealed class ControlContractTests : IAsyncLifetime
         var client = await ConnectAsync();
         await ConsumeSnapshotAsync(client);
 
-        _meters.Publish(-14.2);
+        _meters.Publish(-14.2, 0.5f, 0.25f);
         var lufs = await client.WaitForAsync(f => Event(f) == "lufs", FrameTimeout);
 
         AssertMatchesFixture("lufs", lufs);
@@ -245,8 +246,15 @@ public sealed class ControlContractTests : IAsyncLifetime
                         DefaultEndAction: EndAction.Pause,
                         SmoothingEnabled: true,
                         ManualCrossfade: TimeSpan.FromMilliseconds(400),
+                        NormalizeEnabled: false,
+                        NormalizeTargetLufs: -14.0,
                         Eq: CustomEq(),
                         GainOffsetDb: 1.0)),
+                new Project(
+                    SecondProjectIdValue,
+                    "Second",
+                    [],
+                    new ProjectSettings(SmoothingEnabled: false)),
             ],
             ProjectIdValue,
             false,
