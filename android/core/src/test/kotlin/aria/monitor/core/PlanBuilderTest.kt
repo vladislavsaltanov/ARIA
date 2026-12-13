@@ -58,7 +58,8 @@ private fun build(
     testClick: Boolean = false,
     timeMap: TimeMap = someTimeMap,
     generation: Long = 1L,
-) = PlanBuilder.build(timeline, levels, trimMs, testClick, timeMap, generation)
+    outputLatencyMs: Double = 0.0,
+) = PlanBuilder.build(timeline, levels, trimMs, testClick, timeMap, generation, outputLatencyMs = outputLatencyMs)
 
 class PlanBuilderTest {
     @Test
@@ -122,6 +123,24 @@ class PlanBuilderTest {
         assertEquals(-100_000L, build(trimMs = -100).trimUs)
         assertEquals(0L, build(trimMs = 0).trimUs)
         assertEquals(2_147_483_647_000L, build(trimMs = Int.MAX_VALUE).trimUs)
+    }
+
+    @Test
+    fun outputLatencyIsAddedToTrim() {
+        assertEquals(40_000L, build(trimMs = 0, outputLatencyMs = 40.0).trimUs)
+        assertEquals(140_000L, build(trimMs = 100, outputLatencyMs = 40.0).trimUs)
+        assertEquals(100_000L, build(trimMs = 100, outputLatencyMs = 0.0).trimUs)
+        assertEquals(21_500L, build(trimMs = 0, outputLatencyMs = 21.5).trimUs)
+        assertEquals(-60_000L, build(trimMs = -100, outputLatencyMs = 40.0).trimUs)
+    }
+
+    @Test
+    fun nonFiniteNegativeAndHugeLatencyAreClamped() {
+        assertEquals(50_000L, build(trimMs = 50, outputLatencyMs = Double.NaN).trimUs)
+        assertEquals(50_000L, build(trimMs = 50, outputLatencyMs = Double.POSITIVE_INFINITY).trimUs)
+        assertEquals(50_000L, build(trimMs = 50, outputLatencyMs = Double.NEGATIVE_INFINITY).trimUs)
+        assertEquals(50_000L, build(trimMs = 50, outputLatencyMs = -30.0).trimUs)
+        assertEquals(750_000L, build(trimMs = 250, outputLatencyMs = 10_000.0).trimUs)
     }
 
     @Test

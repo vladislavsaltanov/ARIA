@@ -407,6 +407,7 @@ class Session(
             testClick = current.testClick,
             timeMap = timeMap,
             generation = ++generation,
+            outputLatencyMs = engine.outputLatencyMs(),
         )
         engine.publish(if (silenced) plan.copy(masterGain = 0f, masterRampSeconds = SILENCE_RAMP_SECONDS) else plan)
     }

@@ -162,6 +162,41 @@ class SessionTest {
     }
 
     @Test
+    fun latencyChangeRepublishesPlanWithCompensatedTrimWithoutTimelineReset() = runTest {
+        val rig = playing()
+        rig.session.setTrim(100)
+        runCurrent()
+        assertEquals(100_000L, rig.engine.plans.last().trimUs)
+        val before = rig.engine.plans.last()
+
+        rig.engine.latencyMs = 40.0
+        val published = rig.engine.plans.size
+        step(500)
+
+        assertTrue(rig.engine.plans.size > published)
+        val plan = rig.engine.plans.last()
+        assertEquals(140_000L, plan.trimUs)
+        assertEquals(before.voices, plan.voices)
+        assertTrue(plan.generation > before.generation)
+    }
+
+    @Test
+    fun statsKeepManualTrimAndMeasuredLatencyWhilePlanCompensates() = runTest {
+        val rig = playing()
+        rig.session.setTrim(100)
+        runCurrent()
+        rig.engine.latencyMs = 40.0
+
+        step(2000)
+
+        val stats = rig.socket.sent("stats").last()
+        assertEquals(100.0, stats.number("trimMs"))
+        assertEquals(40.0, stats.number("outputLatencyMs"))
+        assertEquals(140_000L, rig.engine.plans.last().trimUs)
+        assertEquals(100, rig.session.state.value.trimMs)
+    }
+
+    @Test
     fun staleTimelineSeqIgnored() = runTest {
         val rig = connected()
         val accepted = showTimeline(5)
