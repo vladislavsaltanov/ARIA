@@ -214,12 +214,52 @@ class LiveNotificationTest {
 
     @Test
     fun controlSignalBarsDegradeWithSilenceWhilePlaying() {
-        val state = controlState().copy(lastFrameAtMs = 0L, positionGapAvgMs = 100.0, positionGapMaxMs = 120L)
+        val state = controlState().copy(
+            lastFrameAtMs = 0L,
+            lastPositionAtMs = 0L,
+            positionGapAvgMs = 100.0,
+            positionGapMaxMs = 120L,
+        )
 
         assertEquals(4, controlSignalBars(state, nowMs = 100L))
         assertEquals(2, controlSignalBars(state, nowMs = 2_500L))
         assertEquals(1, controlSignalBars(state, nowMs = 10_000L))
         assertEquals(0, controlSignalBars(state.copy(link = ControlLink.Offline), nowMs = 100L))
+    }
+
+    @Test
+    fun controlSignalBarsDegradeOnPositionStallDespiteFreshOtherFrames() {
+        val state = controlState().copy(
+            lastFrameAtMs = 9_900L,
+            lastPositionAtMs = 0L,
+            positionGapAvgMs = 100.0,
+            positionGapMaxMs = 120L,
+        )
+
+        assertEquals(1, controlSignalBars(state, nowMs = 10_000L))
+    }
+
+    @Test
+    fun controlSignalBarsStayExcellentWhilePausedWithPositionFlowing() {
+        val state = controlState(status = "Paused").copy(
+            lastFrameAtMs = 9_900L,
+            lastPositionAtMs = 9_900L,
+            positionGapAvgMs = 100.0,
+            positionGapMaxMs = 120L,
+        )
+
+        assertEquals(4, controlSignalBars(state, nowMs = 10_000L))
+    }
+
+    @Test
+    fun controlActionIntentsTargetReceiverExplicitly() {
+        val toggle = controlActionIntentSpec(CONTROL_ACTION_TOGGLE)
+        val next = controlActionIntentSpec(CONTROL_ACTION_NEXT)
+
+        assertEquals(ControlActionReceiver::class.java.name, toggle.targetClass)
+        assertEquals(CONTROL_ACTION_TOGGLE, toggle.action)
+        assertEquals(ControlActionReceiver::class.java.name, next.targetClass)
+        assertEquals(CONTROL_ACTION_NEXT, next.action)
     }
 
     @Test

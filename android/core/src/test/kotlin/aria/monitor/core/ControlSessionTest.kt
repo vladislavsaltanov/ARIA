@@ -630,6 +630,15 @@ class ControlSessionTest {
         transport.sockets.last().text(controlFixture("position.json"))
         runCurrent()
         assertEquals(1_350L, session.state.value.lastFrameAtMs)
+        assertEquals(1_350L, session.state.value.lastPositionAtMs)
+        assertEquals(175.0, session.state.value.positionGapAvgMs)
+        assertEquals(250L, session.state.value.positionGapMaxMs)
+
+        now = 5_000L
+        transport.sockets.last().text(controlFixture("lufs.json"))
+        runCurrent()
+        assertEquals(5_000L, session.state.value.lastFrameAtMs)
+        assertEquals(1_350L, session.state.value.lastPositionAtMs)
         assertEquals(175.0, session.state.value.positionGapAvgMs)
         assertEquals(250L, session.state.value.positionGapMaxMs)
 
@@ -638,6 +647,7 @@ class ControlSessionTest {
         transport.sockets.last().open()
         runCurrent()
         assertEquals(null, session.state.value.lastFrameAtMs)
+        assertEquals(null, session.state.value.lastPositionAtMs)
         assertEquals(null, session.state.value.positionGapAvgMs)
         assertEquals(null, session.state.value.positionGapMaxMs)
     }

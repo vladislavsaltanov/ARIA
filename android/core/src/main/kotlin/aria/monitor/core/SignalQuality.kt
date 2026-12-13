@@ -21,6 +21,7 @@ data class ControlSignalInput(
     val msSinceLastFrame: Long?,
     val avgGapMs: Double?,
     val maxGapMs: Long?,
+    val msSincePositionFrame: Long?,
 )
 
 fun monitorSignalLevel(link: LinkState, uncertaintyUs: Long?): Int =
@@ -42,8 +43,8 @@ fun controlSignalLevel(input: ControlSignalInput): Int {
     if (input.link != ControlLink.Online) return 0
     val cadence = cadenceLevel(input.avgGapMs, input.maxGapMs)
     if (!input.streamActive) return idleSignalLevel(cadence, input.msSinceLastFrame)
-    if (cadence == null) return if (freshSilence(input.msSinceLastFrame)) 3 else 2
-    val silence = input.msSinceLastFrame ?: return cadence
+    if (cadence == null) return if (freshSilence(input.msSincePositionFrame)) 3 else 2
+    val silence = input.msSincePositionFrame ?: return cadence
     return minOf(cadence, silenceLevel(silence))
 }
 

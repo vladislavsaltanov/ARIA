@@ -37,6 +37,7 @@ data class ControlState(
     val rejectedSignal: Long = 0,
     val pairingEpoch: Long = 0,
     val lastFrameAtMs: Long? = null,
+    val lastPositionAtMs: Long? = null,
     val positionGapAvgMs: Double? = null,
     val positionGapMaxMs: Long? = null,
 )
@@ -212,6 +213,7 @@ class ControlSession(
             it.copy(
                 link = ControlLink.Online,
                 lastFrameAtMs = null,
+                lastPositionAtMs = null,
                 positionGapAvgMs = null,
                 positionGapMaxMs = null,
             )
@@ -254,6 +256,7 @@ class ControlSession(
         mutableState.update {
             it.copy(
                 lastFrameAtMs = lastFrameAtMs,
+                lastPositionAtMs = lastPositionAtMs,
                 positionGapAvgMs = positionGaps.takeIf { gaps -> gaps.isNotEmpty() }?.average(),
                 positionGapMaxMs = positionGaps.maxOrNull(),
             )

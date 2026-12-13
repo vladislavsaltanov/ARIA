@@ -365,6 +365,7 @@ internal fun controlSignalBars(state: ControlState, nowMs: Long): Int {
             msSinceLastFrame = state.lastFrameAtMs?.let { (nowMs - it).coerceAtLeast(0L) },
             avgGapMs = state.positionGapAvgMs,
             maxGapMs = state.positionGapMaxMs,
+            msSincePositionFrame = state.lastPositionAtMs?.let { (nowMs - it).coerceAtLeast(0L) },
         ),
     )
 }

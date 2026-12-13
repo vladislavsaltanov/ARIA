@@ -11,6 +11,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
@@ -97,7 +98,18 @@ internal fun Context.controlNotification(content: ControlLiveContent): Notificat
     return builder.build()
 }
 
-private fun Context.controlActionIntent(action: String): Intent = Intent(action).setPackage(packageName)
+internal data class ControlActionIntentSpec(
+    val targetClass: String,
+    val action: String,
+)
+
+internal fun controlActionIntentSpec(action: String): ControlActionIntentSpec =
+    ControlActionIntentSpec(targetClass = ControlActionReceiver::class.java.name, action = action)
+
+private fun Context.controlActionIntent(action: String): Intent {
+    val spec = controlActionIntentSpec(action)
+    return Intent().setComponent(ComponentName(packageName, spec.targetClass)).setAction(spec.action)
+}
 
 internal fun startControlNotifications(context: Context, session: ControlSession) {
     val appContext = context.applicationContext

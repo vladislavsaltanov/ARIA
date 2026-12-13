@@ -37,6 +37,7 @@ class SignalQualityTest {
         link: ControlLink = ControlLink.Online,
         streamActive: Boolean = true,
         msSinceLastFrame: Long? = 100,
+        msSincePositionFrame: Long? = 100,
         avgGapMs: Double? = 100.0,
         maxGapMs: Long? = 150,
     ) = controlSignalLevel(
@@ -46,6 +47,7 @@ class SignalQualityTest {
             msSinceLastFrame = msSinceLastFrame,
             avgGapMs = avgGapMs,
             maxGapMs = maxGapMs,
+            msSincePositionFrame = msSincePositionFrame,
         ),
     )
 
@@ -82,15 +84,15 @@ class SignalQualityTest {
 
     @Test
     fun controlFreshStreamWithoutCadenceIsGood() {
-        assertEquals(3, control(avgGapMs = null, maxGapMs = null, msSinceLastFrame = 1_500))
-        assertEquals(3, control(avgGapMs = null, maxGapMs = null, msSinceLastFrame = 1_999))
+        assertEquals(3, control(avgGapMs = null, maxGapMs = null, msSinceLastFrame = 1_500, msSincePositionFrame = 1_500))
+        assertEquals(3, control(avgGapMs = null, maxGapMs = null, msSinceLastFrame = 1_999, msSincePositionFrame = 1_999))
     }
 
     @Test
     fun controlStreamSilenceDegradesLevel() {
-        assertEquals(3, control(msSinceLastFrame = 1_000))
-        assertEquals(2, control(msSinceLastFrame = 2_500))
-        assertEquals(1, control(msSinceLastFrame = 10_000))
+        assertEquals(3, control(msSinceLastFrame = 1_000, msSincePositionFrame = 1_000))
+        assertEquals(2, control(msSinceLastFrame = 2_500, msSincePositionFrame = 2_500))
+        assertEquals(1, control(msSinceLastFrame = 10_000, msSincePositionFrame = 10_000))
     }
 
     @Test
@@ -107,7 +109,24 @@ class SignalQualityTest {
     }
 
     @Test
+    fun controlPositionStallDegradesDespiteOtherFramesArriving() {
+        assertEquals(2, control(msSinceLastFrame = 100, msSincePositionFrame = 2_500))
+        assertEquals(1, control(msSinceLastFrame = 100, msSincePositionFrame = 10_000))
+    }
+
+    @Test
+    fun controlPausedWithPositionFlowingStaysExcellent() {
+        assertEquals(4, control(msSinceLastFrame = 100, msSincePositionFrame = 100))
+    }
+
+    @Test
+    fun controlStreamWithoutAnyPositionFrameDegrades() {
+        assertEquals(2, control(avgGapMs = null, maxGapMs = null, msSinceLastFrame = 100, msSincePositionFrame = null))
+        assertEquals(1, control(msSinceLastFrame = 100, msSincePositionFrame = 60_000))
+    }
+
+    @Test
     fun controlReconnectDropsCadenceUntilRebuilt() {
-        assertEquals(3, control(avgGapMs = null, maxGapMs = null, msSinceLastFrame = 300))
+        assertEquals(3, control(avgGapMs = null, maxGapMs = null, msSinceLastFrame = 300, msSincePositionFrame = 300))
     }
 }
