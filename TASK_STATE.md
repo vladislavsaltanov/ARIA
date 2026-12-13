@@ -303,3 +303,23 @@ Fluent 12.1.3: шаблон Button биндит `VerticalContentAlignment` пр�
 
 ### Итог T9–T12 (2026-12-13, коммит `544721c`, ревью одобрено)
 Все четыре пункта закрыты одним коммитом `fix(app): folder drop import, rail buttons, queue default, dialog tabs` (1460 passed). Follow-up minors ревью: замер центрирования T10 по границам; assert вкладок 1–2 в headless; статус в `OpenDroppedFolderAsync` при null-открытии (узкая ветка); визуальная проверка в живом приложении (drag из Finder, иконки рельсы, вид вкладок) — headless это не покрывает.
+
+---
+
+## T14 — Автосохранение ассоциированного файла проекта при изменении настроек
+
+**Статус:** done (2026-12-13). **Приоритет:** medium. **Область:** project file association / autosave.
+**Итог:** при изменении `ProjectSettings` ассоциированного проекта файл перезаписывается автоматически (debounce 500 мс на проект, успех молча, ошибка — транзиентный статус); без ассоциации — ничего; Ctrl+S без изменений. Полный солюшен: 1476 тестов зелёные, build 0 предупреждений.
+
+### Запрос
+Пользователь: если проект уже был сохранён в файл/папку/ZIP, изменения настроек должны сами попадать в этот файл — без ручного Ctrl+S.
+
+### Факты
+- Детект в `RebuildCore` до fast-path по BuildKey: предыдущее состояние (`_lastShow`) vs текущее, равенство настроек через `object.Equals` (та же ссылка у неизменённого состояния; свежий `Build()` диалога считается изменением — одна запись на Save).
+- Ядро прямой записи вынесено из `SaveProjectFileAsync` в `WriteProjectFileAsync` (Folder/File/Zip, те же Task.Run/WriteAllTextAsync); Ctrl+S сохраняет прежнее поведение и статусы.
+- `CommandBus` дедуплицирует (client, seq): тесту быстрых последовательных сабмитов нужны разные seq — helper `SubmitSettings` получил параметр `seq` (default 1000).
+
+### План (RED-GREEN)
+1. **RED:** 4 теста в `ProjectSaveFileTests` — Folder- и File-ассоциация переписываются по смене gain 7.5 (poll ≤5 с, chooser не вызывается, статус пуст); без ассоциации — нет ни chooser, ни файлов; две быстрые смены коалесцируются в последнюю.
+2. **GREEN:** `_autosaveCts` per-project debounce в `ProjectsViewModel`; `Dispose` отменяет ожидающие автосейвы.
+3. **verify:** `dotnet build` 0 предупреждений; `dotnet test ARIA.slnx` — 1476 зелёных (App.Tests 558).

@@ -65,6 +65,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     private string? _lastContentKey;
     private readonly TimeSpan _transientStatusTtl;
     private CancellationTokenSource? _statusClear;
+    private readonly Dictionary<ProjectId, CancellationTokenSource> _autosaveCts = [];
 
     private sealed record ProjectFileLinkDto(string Kind, string Path);
 
@@ -427,18 +428,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             try
             {
-                switch (link.Kind)
-                {
-                    case ProjectSaveKind.Folder:
-                        await Task.Run(() => SaveProjectToFolder(link.Path, target));
-                        break;
-                    case ProjectSaveKind.File:
-                        await File.WriteAllTextAsync(link.Path, ExportDocument(target));
-                        break;
-                    case ProjectSaveKind.Zip:
-                        await Task.Run(() => ExportZipToFile(link.Path, target));
-                        break;
-                }
+                await WriteProjectFileAsync(target, link);
                 SetTransientStatus($"Сохранено: {LinkFileName(link, target)}");
             }
             catch (Exception e)
@@ -472,6 +462,73 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             case ProjectSaveKind.Folder:
                 await ExportProjectToFolderAsync(target);
                 break;
+        }
+    }
+
+    private async Task WriteProjectFileAsync(ProjectVm target, (ProjectSaveKind Kind, string Path) link)
+    {
+        switch (link.Kind)
+        {
+            case ProjectSaveKind.Folder:
+                await Task.Run(() => SaveProjectToFolder(link.Path, target));
+                break;
+            case ProjectSaveKind.File:
+                await File.WriteAllTextAsync(link.Path, ExportDocument(target));
+                break;
+            case ProjectSaveKind.Zip:
+                await Task.Run(() => ExportZipToFile(link.Path, target));
+                break;
+        }
+    }
+
+    private void ScheduleProjectAutosave(ProjectId id)
+    {
+        if (_autosaveCts.TryGetValue(id, out var existing))
+        {
+            existing.Cancel();
+            existing.Dispose();
+        }
+        var cts = new CancellationTokenSource();
+        _autosaveCts[id] = cts;
+        _ = AutosaveAfterDelayAsync(id, cts);
+    }
+
+    private async Task AutosaveAfterDelayAsync(ProjectId id, CancellationTokenSource cts)
+    {
+        try
+        {
+            try
+            {
+                await Task.Delay(500, cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            if (!_projectFiles.TryGetValue(id, out var link) || !ParentExists(link))
+            {
+                return;
+            }
+            var target = Projects.FirstOrDefault(project => project.Id == id);
+            if (target is null)
+            {
+                return;
+            }
+            try
+            {
+                await WriteProjectFileAsync(target, link);
+            }
+            catch (Exception e)
+            {
+                SetTransientStatus($"автосохранение не удалось: {e.Message}");
+            }
+        }
+        finally
+        {
+            if (_autosaveCts.TryGetValue(id, out var current) && ReferenceEquals(current, cts))
+            {
+                _autosaveCts.Remove(id);
+            }
         }
     }
 
@@ -1629,6 +1686,12 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     {
         _statusClear?.Cancel();
         _statusClear?.Dispose();
+        foreach (var cts in _autosaveCts.Values)
+        {
+            cts.Cancel();
+            cts.Dispose();
+        }
+        _autosaveCts.Clear();
         _subscription.Dispose();
     }
 
@@ -1818,6 +1881,29 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         var previous = _lastShow;
         _lastShow = state;
         DrainPendingDirs(state);
+        if (previous is not null)
+        {
+            foreach (var project in state.Projects)
+            {
+                if (!_projectFiles.ContainsKey(project.Id))
+                {
+                    continue;
+                }
+                ProjectSettings? previousSettings = null;
+                foreach (var previousProject in previous.Projects)
+                {
+                    if (previousProject.Id == project.Id)
+                    {
+                        previousSettings = previousProject.Settings;
+                        break;
+                    }
+                }
+                if (!object.Equals(previousSettings, project.Settings))
+                {
+                    ScheduleProjectAutosave(project.Id);
+                }
+            }
+        }
         var key = BuildKey(state, tracks);
         if (key == _lastKey)
         {
