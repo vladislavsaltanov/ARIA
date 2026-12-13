@@ -113,9 +113,15 @@ private fun TestScope.flowOver(
     store: SettingsStore,
     onboarding: OnboardingStore,
     source: HeldSessionSource = HeldSessionSource(),
+    onPairingChanged: ((Pairing?) -> Unit)? = null,
 ): AppFlowViewModel {
     Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-    return AppFlowViewModel(store, onboarding, source, backgroundScope).also { runCurrent() }
+    val flow = if (onPairingChanged == null) {
+        AppFlowViewModel(store, onboarding, source, backgroundScope)
+    } else {
+        AppFlowViewModel(store, onboarding, source, backgroundScope, onPairingChanged)
+    }
+    return flow.also { runCurrent() }
 }
 
 class AppFlowViewModelTest {
@@ -232,6 +238,70 @@ class AppFlowViewModelTest {
         assertEquals(Destination.Monitor, flow.destination.value)
         assertEquals(listOf("save:tablet", "start:tablet"), journal)
         assertFalse(flow.pairingNotSaved.value)
+    }
+
+    @Test
+    fun pairedNotifiesThePairingChangeAfterSavingBeforeStarting() = runTest {
+        val journal = mutableListOf<String>()
+        val store = OrderedStore(journal)
+        val source = HeldSessionSource(journal = journal)
+        val flow = flowOver(store, FakeOnboarding(done = true), source) { pairing ->
+            journal += "control:${pairing?.identifier}"
+        }
+
+        flow.paired(NEW_PAIRING)
+        runCurrent()
+
+        assertEquals(listOf("save:tablet", "control:tablet", "start:tablet"), journal)
+    }
+
+    @Test
+    fun aReturningUserWithAPairingNotifiesThePairingChangeOnce() = runTest {
+        val changes = mutableListOf<Pairing?>()
+        val store = RecordingStore().apply { pairing = SHOW_PAIRING }
+        val source = HeldSessionSource()
+
+        flowOver(store, FakeOnboarding(done = true), source) { changes += it }
+
+        assertEquals(listOf<Pairing?>(SHOW_PAIRING), changes)
+        assertEquals(listOf<Pairing?>(null), source.starts.toList())
+    }
+
+    @Test
+    fun finishingOnboardingWithASavedPairingNotifiesThePairingChangeOnce() = runTest {
+        val changes = mutableListOf<Pairing?>()
+        val store = RecordingStore().apply { pairing = SHOW_PAIRING }
+        val flow = flowOver(store, FakeOnboarding(done = false)) { changes += it }
+
+        assertTrue(changes.isEmpty())
+
+        flow.finishOnboarding()
+        runCurrent()
+
+        assertEquals(listOf<Pairing?>(SHOW_PAIRING), changes)
+    }
+
+    @Test
+    fun aReturningUserWithoutAPairingDoesNotNotifyThePairingChange() = runTest {
+        val changes = mutableListOf<Pairing?>()
+        val source = HeldSessionSource()
+
+        flowOver(RecordingStore(), FakeOnboarding(done = true), source) { changes += it }
+
+        assertTrue(changes.isEmpty())
+        assertTrue(source.starts.isEmpty())
+    }
+
+    @Test
+    fun forgetHostNotifiesANullPairingChange() = runTest {
+        val changes = mutableListOf<Pairing?>()
+        val store = RecordingStore().apply { pairing = SHOW_PAIRING }
+        val flow = flowOver(store, FakeOnboarding(done = true)) { changes += it }
+
+        flow.forgetHost()
+        runCurrent()
+
+        assertEquals(listOf(SHOW_PAIRING, null), changes)
     }
 
     @Test

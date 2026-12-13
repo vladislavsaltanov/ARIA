@@ -34,6 +34,7 @@ class AppFlowViewModel(
     private val onboarding: OnboardingStore,
     private val sessions: SessionSource,
     private val appScope: CoroutineScope,
+    private val onPairingChanged: (Pairing?) -> Unit = {},
 ) : ViewModel() {
     private val current = MutableStateFlow<Destination>(Destination.Loading)
     val destination: StateFlow<Destination> = current.asStateFlow()
@@ -114,6 +115,7 @@ class AppFlowViewModel(
         sessions.session.value?.forgetHost()
         appScope.launch {
             settings.savePairing(null)
+            onPairingChanged(null)
             sessions.stop()
         }
     }
@@ -128,13 +130,15 @@ class AppFlowViewModel(
         deliberate = false
         appScope.launch {
             settings.savePairing(pairing)
+            onPairingChanged(pairing)
             notSaved.value = settings.loadPairing() != pairing
             arm(pairing)
         }
     }
 
     private suspend fun afterOnboarding(): Destination {
-        if (settings.loadPairing() == null) return Destination.Pairing(canCancel = false)
+        val pairing = settings.loadPairing() ?: return Destination.Pairing(canCancel = false)
+        onPairingChanged(pairing)
         arm(null)
         return Destination.Monitor
     }

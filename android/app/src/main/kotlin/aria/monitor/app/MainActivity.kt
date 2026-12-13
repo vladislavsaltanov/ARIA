@@ -2,6 +2,7 @@ package aria.monitor.app
 
 import aria.monitor.R
 import aria.monitor.app.ui.AppFlowViewModel
+import aria.monitor.app.ui.ControlViewModel
 import aria.monitor.app.ui.Destination
 import aria.monitor.app.ui.MonitorScreen
 import aria.monitor.app.ui.MonitorTheme
@@ -37,7 +38,9 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 val stores = AppStores.settings(applicationContext)
-                AppFlowViewModel(stores, stores, sessions, AppStores.scope)
+                AppFlowViewModel(stores, stores, sessions, AppStores.scope) { pairing ->
+                    AppStores.control(applicationContext).start(pairing)
+                }
             }
         }
     }
@@ -46,13 +49,25 @@ class MainActivity : ComponentActivity() {
         viewModelFactory { initializer { MonitorViewModel(sessions, appFlow::openPairing, appFlow::forgetHost) } }
     }
 
+    private val controlViewModel: ControlViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                ControlViewModel(
+                    AppStores.control(applicationContext),
+                    AppStores.settings(applicationContext),
+                    AppStores.scope,
+                )
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
-        setContent { MonitorTheme { AppRoot(appFlow, viewModel) } }
+        setContent { MonitorTheme { AppRoot(appFlow, viewModel, controlViewModel) } }
     }
 
     override fun onStart() {
@@ -69,7 +84,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppRoot(flow: AppFlowViewModel, monitor: MonitorViewModel) {
+private fun AppRoot(flow: AppFlowViewModel, monitor: MonitorViewModel, control: ControlViewModel) {
     val destination by flow.destination.collectAsStateWithLifecycle()
     val pairingNotSaved by flow.pairingNotSaved.collectAsStateWithLifecycle()
     val monitorStopped by flow.monitorStopped.collectAsStateWithLifecycle()
