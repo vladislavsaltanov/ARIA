@@ -436,46 +436,48 @@ class ControlSessionTest {
     }
 
     @Test
-    fun rePairingWithADifferentPairingPublishesIdleWithNullRoleBeforeConnecting() = runTest {
+    fun rePairingWithADifferentPairingBumpsThePairingEpoch() = runTest {
         val rig = online()
-        val seen = CopyOnWriteArrayList<ControlState>()
-        val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            rig.session.state.collect { seen += it }
-        }
-        runCurrent()
-        seen.clear()
+        assertEquals(0L, rig.session.state.value.pairingEpoch)
 
         rig.authenticator.respond = { AuthResult.Denied }
         rig.session.start(OTHER_PAIRING)
         runCurrent()
 
-        val idleIndex = seen.indexOfFirst { it.link == ControlLink.Idle }
-        val connectingIndex = seen.indexOfFirst { it.link == ControlLink.Connecting }
-        assertTrue(idleIndex >= 0, seen.toString())
-        assertEquals(null, seen[idleIndex].role)
-        assertTrue(connectingIndex >= 0, seen.toString())
-        assertTrue(idleIndex < connectingIndex, seen.toString())
         assertEquals(ControlLink.Denied, rig.session.state.value.link)
-        collector.cancel()
+        assertEquals(null, rig.session.state.value.role)
+        assertEquals(1L, rig.session.state.value.pairingEpoch)
     }
 
     @Test
-    fun restartingWithTheIdenticalPairingPublishesNoIdle() = runTest {
+    fun restartingWithTheIdenticalPairingKeepsThePairingEpoch() = runTest {
         val rig = online()
-        val seen = CopyOnWriteArrayList<ControlState>()
-        val collector = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            rig.session.state.collect { seen += it }
-        }
-        runCurrent()
-        seen.clear()
+        assertEquals(0L, rig.session.state.value.pairingEpoch)
 
         rig.session.start(SHOW_PAIRING)
         runCurrent()
 
         assertEquals(2, rig.authenticator.calls.size)
-        assertTrue(seen.any { it.link == ControlLink.Connecting }, seen.toString())
-        assertTrue(seen.none { it.link == ControlLink.Idle }, seen.toString())
-        collector.cancel()
+        assertEquals(RemoteRole.Control, rig.session.state.value.role)
+        assertEquals(0L, rig.session.state.value.pairingEpoch)
+    }
+
+    @Test
+    fun forgettingBumpsThePairingEpochAndRePairingKeepsIt() = runTest {
+        val rig = online()
+
+        rig.session.start(null)
+        runCurrent()
+
+        assertEquals(ControlLink.Idle, rig.session.state.value.link)
+        assertEquals(1L, rig.session.state.value.pairingEpoch)
+
+        rig.authenticator.respond = { AuthResult.Denied }
+        rig.session.start(OTHER_PAIRING)
+        runCurrent()
+
+        assertEquals(ControlLink.Denied, rig.session.state.value.link)
+        assertEquals(1L, rig.session.state.value.pairingEpoch)
     }
 
     @Test

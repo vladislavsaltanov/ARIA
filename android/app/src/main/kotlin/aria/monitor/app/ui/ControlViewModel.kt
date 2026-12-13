@@ -36,6 +36,7 @@ class ControlViewModel(
     private var loadedRole: RemoteRole? = null
     private var hasLoaded = false
     private var liveRoleSeen = false
+    private val creationEpoch: Long = session.state.value.pairingEpoch
     private val savedPreview = MutableStateFlow(PreviewSettings())
     private var previewSaved = false
     private val savedWrapLongText = MutableStateFlow(false)
@@ -66,7 +67,7 @@ class ControlViewModel(
         }
         viewModelScope.launch {
             val loaded = store.loadPairingRole()
-            if (!liveRoleSeen) {
+            if (!liveRoleSeen && session.state.value.pairingEpoch == creationEpoch) {
                 loadedRole = loaded
                 hasLoaded = true
                 val current = session.state.value
@@ -77,7 +78,10 @@ class ControlViewModel(
         }
         viewModelScope.launch {
             var previousLink: ControlLink? = null
+            var lastSeenEpoch: Long? = null
             session.state.collect { control ->
+                val epochChanged = lastSeenEpoch != null && control.pairingEpoch != lastSeenEpoch
+                lastSeenEpoch = control.pairingEpoch
                 val enteredIdle =
                     control.link == ControlLink.Idle && previousLink != null && previousLink != ControlLink.Idle
                 previousLink = control.link
@@ -90,7 +94,8 @@ class ControlViewModel(
                         savedRole.value = live
                     }
 
-                    enteredIdle -> {
+                    epochChanged || enteredIdle -> {
+                        if (epochChanged) liveRoleSeen = false
                         loadedRole = null
                         hasLoaded = false
                         savedRole.value = null
