@@ -40,7 +40,8 @@ public sealed record GlobalAudioSettings(
     LimiterSettings Limiter,
     double NormalizeTargetLufs = -16.0,
     LufsMeterZones? MeterZones = null,
-    bool NormalizeEnabled = false)
+    bool NormalizeEnabled = false,
+    NumberingMode Numbering = NumberingMode.TracksOnly)
 {
     public static GlobalAudioSettings Default { get; } = new(0, false, 0, AudioEq.Flat, LimiterSettings.Default);
 

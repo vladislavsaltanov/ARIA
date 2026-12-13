@@ -27,7 +27,8 @@ public sealed class ProjectSettingsVmTests
         Assert.False(vm.OwnNormalizeTargetLufs);
         Assert.False(vm.OwnEq);
         Assert.False(vm.OwnGainOffsetDb);
-        Assert.False(vm.CountNotesInNumbering);
+        Assert.Equal(ProjectSettingsVm.NumberingModeChoice.Global, vm.NumberingChoice);
+        Assert.Equal(0, vm.NumberingChoiceIndex);
         Assert.Equal(ProjectSettings.Empty, vm.Build());
     }
 
@@ -42,13 +43,13 @@ public sealed class ProjectSettingsVmTests
         Assert.True(vm.OwnEq);
         Assert.Equal(6, vm.EqBands[1].GainDb);
 
-        vm.CountNotesInNumbering = true;
+        vm.NumberingChoice = ProjectSettingsVm.NumberingModeChoice.All;
 
         var built = vm.Build();
         Assert.Equal(TimeSpan.FromSeconds(2), built.AutoCrossfade);
         Assert.NotNull(built.Eq);
         Assert.Equal(6f, built.Eq.Bands[1].GainDb);
-        Assert.True(built.CountNotesInNumbering);
+        Assert.Equal(NumberingMode.All, built.Numbering);
         Assert.Null(built.ManualCrossfade);
         Assert.Null(built.DefaultEndAction);
     }
@@ -103,6 +104,34 @@ public sealed class ProjectSettingsVmTests
         Assert.Null(command.Value.ManualCrossfade);
     }
 
+    [Theory]
+    [InlineData(null, ProjectSettingsVm.NumberingModeChoice.Global, 0)]
+    [InlineData(NumberingMode.All, ProjectSettingsVm.NumberingModeChoice.All, 1)]
+    [InlineData(NumberingMode.TracksOnly, ProjectSettingsVm.NumberingModeChoice.TracksOnly, 2)]
+    [InlineData(NumberingMode.Off, ProjectSettingsVm.NumberingModeChoice.Off, 3)]
+    public void Numbering_InitAndBuild_RoundTrip(NumberingMode? mode, ProjectSettingsVm.NumberingModeChoice expectedChoice, int expectedIndex)
+    {
+        var vm = new ProjectSettingsVm(_ => { }, ProjectId.New(), new ProjectSettings(Numbering: mode));
+
+        Assert.Equal(expectedChoice, vm.NumberingChoice);
+        Assert.Equal(expectedIndex, vm.NumberingChoiceIndex);
+        Assert.Equal(mode, vm.Build().Numbering);
+    }
+
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(1, NumberingMode.All)]
+    [InlineData(2, NumberingMode.TracksOnly)]
+    [InlineData(3, NumberingMode.Off)]
+    public void Numbering_IndexSetter_BuildsMode(int index, NumberingMode? expected)
+    {
+        var vm = new ProjectSettingsVm(_ => { }, ProjectId.New(), new ProjectSettings(Numbering: NumberingMode.All));
+
+        vm.NumberingChoiceIndex = index;
+
+        Assert.Equal(expected, vm.Build().Numbering);
+    }
+
     [Fact]
     public void NormalizeProjectButton_GlobalOff_AutoEnablesProjectFlag_AndReportsCeiling()
     {
@@ -129,7 +158,7 @@ public sealed class ProjectSettingsVmTests
     {
         var submitted = new List<Command>();
         var id = ProjectId.New();
-        var existing = new ProjectSettings(DefaultEndAction: EndAction.Pause, CountNotesInNumbering: true);
+        var existing = new ProjectSettings(DefaultEndAction: EndAction.Pause, Numbering: NumberingMode.All);
         var section = new AudioSectionVm(submitted.Add, () => id, projectSettings: () => existing, globalNormalizeEnabled: () => false);
 
         section.MeasureProjectCommand.Execute(null);
@@ -138,7 +167,7 @@ public sealed class ProjectSettingsVmTests
         Assert.NotNull(set.Value);
         Assert.Equal(true, set.Value.NormalizeEnabled);
         Assert.Equal(EndAction.Pause, set.Value.DefaultEndAction);
-        Assert.True(set.Value.CountNotesInNumbering);
+        Assert.Equal(NumberingMode.All, set.Value.Numbering);
         Assert.IsType<NormalizeProject>(submitted[1]);
     }
 }

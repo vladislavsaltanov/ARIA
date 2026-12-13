@@ -19,7 +19,7 @@ public sealed class ProjectSaveFileTests
         NormalizeTargetLufs: -20,
         Eq: new AudioEq([.. AudioEq.DefaultFrequencies.Select((f, i) => new EqBand(f, i - 3, 1.5f))]),
         GainOffsetDb: -3.5,
-        CountNotesInNumbering: true);
+        Numbering: NumberingMode.All);
 
     private static void AssertSettingsEqual(ProjectSettings expected, ProjectSettings? actual)
     {
@@ -35,7 +35,7 @@ public sealed class ProjectSaveFileTests
         Assert.Equal(expected.NormalizeEnabled, actual.NormalizeEnabled);
         Assert.Equal(expected.NormalizeTargetLufs, actual.NormalizeTargetLufs);
         Assert.Equal(expected.GainOffsetDb, actual.GainOffsetDb);
-        Assert.Equal(expected.CountNotesInNumbering, actual.CountNotesInNumbering);
+        Assert.Equal(expected.Numbering, actual.Numbering);
         Assert.NotNull(actual.Eq);
         Assert.Equal(expected.Eq!.Bands.Length, actual.Eq!.Bands.Length);
         for (var i = 0; i < expected.Eq.Bands.Length; i++)

@@ -242,7 +242,15 @@
                   <Slider Grid.Column="1" Minimum="-60" Maximum="12" Value="{Binding GainOffsetDb, Mode=TwoWay}" Margin="14,0"/>
                   <TextBlock Grid.Column="2" Text="{Binding GainOffsetDb, StringFormat={}{0:0.0} дБ}" Classes="value" Width="64"/>
                 </Grid>
-                <CheckBox x:Name="CountNotesCheck" Content="Заметки в общей нумерации" IsChecked="{Binding CountNotesInNumbering}" Margin="0,12,0,0"/>
+                <Grid ColumnDefinitions="150,*" VerticalAlignment="Center" Margin="0,12,0,0">
+                  <TextBlock Text="нумерация" Classes="fieldLabel"/>
+                  <ComboBox Grid.Column="1" x:Name="NumberingChoiceBox" SelectedIndex="{Binding NumberingChoiceIndex, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="Глобал"/>
+                    <ComboBoxItem Content="Все"/>
+                    <ComboBoxItem Content="Только треки"/>
+                    <ComboBoxItem Content="Выключена"/>
+                  </ComboBox>
+                </Grid>
               </StackPanel>
             </Border>
           </StackPanel>

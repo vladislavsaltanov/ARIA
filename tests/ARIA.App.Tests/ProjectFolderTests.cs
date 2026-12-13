@@ -82,7 +82,7 @@ public sealed class ProjectFolderTests : IDisposable
             ProjectId.New(),
             "Standalone",
             [new ProjectEntry(EntryId.New(), new TrackContent(track.Id))],
-            new ProjectSettings(DefaultEndAction: EndAction.Pause, CountNotesInNumbering: true));
+            new ProjectSettings(DefaultEndAction: EndAction.Pause, Numbering: NumberingMode.All));
         _bus.Submit(new ClientId("setup"), 1, new LoadShow([track], [project], project.Id));
         using var projects = new ProjectsViewModel(_bus, () => [track]);
         var packageDir = Path.Combine(_root, "package");
@@ -97,7 +97,7 @@ public sealed class ProjectFolderTests : IDisposable
         var settings = ProjectFormat.ToSettings(document.Settings);
         Assert.NotNull(settings);
         Assert.Equal(EndAction.Pause, settings.DefaultEndAction);
-        Assert.True(settings.CountNotesInNumbering);
+        Assert.Equal(NumberingMode.All, settings.Numbering);
 
         var received = new List<string>();
         var known = new List<Track>();

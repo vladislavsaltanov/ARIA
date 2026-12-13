@@ -41,6 +41,7 @@ public sealed record ProjectFileSettings(
     [property: JsonPropertyName("normalizeTargetLufs")] double? NormalizeTargetLufs = null,
     [property: JsonPropertyName("eq")] ProjectFileEq? Eq = null,
     [property: JsonPropertyName("gainOffsetDb")] double? GainOffsetDb = null,
+    [property: JsonPropertyName("numbering")] string? Numbering = null,
     [property: JsonPropertyName("countNotesInNumbering")] bool CountNotesInNumbering = false);
 
 public sealed record ProjectFileAudio(
@@ -293,7 +294,7 @@ public static class ProjectFormat
             NormalizeTargetLufs: settings.NormalizeTargetLufs,
             Eq: settings.Eq is null ? null : ToDomainEq(settings.Eq),
             GainOffsetDb: settings.GainOffsetDb,
-            CountNotesInNumbering: settings.CountNotesInNumbering);
+            Numbering: ParseFileNumbering(settings));
     }
 
     private static ProjectFileSettings? ToFileSettings(ProjectSettings? settings)
@@ -325,7 +326,8 @@ public static class ProjectFormat
             settings.NormalizeTargetLufs,
             settings.Eq is null ? null : ToFileEq(settings.Eq),
             settings.GainOffsetDb,
-            settings.CountNotesInNumbering);
+            settings.Numbering?.ToString(),
+            settings.Numbering == NumberingMode.All);
     }
 
     private static ProjectFileEq ToFileEq(AudioEq eq) =>
@@ -369,6 +371,19 @@ public static class ProjectFormat
 
     private static bool SecondsOutOfRange(double value) =>
         !double.IsFinite(value) || Math.Abs(value) > TimeSpan.MaxValue.TotalSeconds - 1;
+
+    private static NumberingMode? ParseFileNumbering(ProjectFileSettings settings)
+    {
+        if (settings.Numbering is not null)
+        {
+            if (Enum.TryParse<NumberingMode>(settings.Numbering, ignoreCase: true, out var mode) && Enum.IsDefined(mode))
+            {
+                return mode;
+            }
+            throw new ProjectFormatException($"bad-settings: unknown-numbering: {settings.Numbering}");
+        }
+        return settings.CountNotesInNumbering ? NumberingMode.All : null;
+    }
 
     private static EndAction ParseSettingsEnd(string value)
     {

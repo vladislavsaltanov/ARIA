@@ -61,6 +61,7 @@ internal sealed class GlobalAudioDto
     public double NormalizeTargetLufs { get; set; } = -16.0;
     public bool NormalizeEnabled { get; set; }
     public MeterZonesDto? MeterZones { get; set; }
+    public string? Numbering { get; set; }
 }
 
 internal sealed class MeterZonesDto
@@ -92,6 +93,7 @@ internal static class AudioMapper
         NormalizeTargetLufs = audio.NormalizeTargetLufs,
         NormalizeEnabled = audio.NormalizeEnabled,
         MeterZones = new MeterZonesDto { GreenDb = audio.EffectiveZones.GreenDb, YellowDb = audio.EffectiveZones.YellowDb, RedDb = audio.EffectiveZones.RedDb },
+        Numbering = audio.Numbering.ToString(),
     };
 
     public static GlobalAudioSettings ToDomain(GlobalAudioDto? dto) =>
@@ -109,7 +111,8 @@ internal static class AudioMapper
                 dto.MeterZones is null
                     ? null
                     : new LufsMeterZones(dto.MeterZones.GreenDb, dto.MeterZones.YellowDb, dto.MeterZones.RedDb),
-                dto.NormalizeEnabled);
+                dto.NormalizeEnabled,
+                ParseNumbering(dto.Numbering, NumberingMode.TracksOnly));
 
     public static ProjectSettingsDto? ToDto(ProjectSettings? settings) =>
         settings is null
@@ -128,7 +131,8 @@ internal static class AudioMapper
                 NormalizeTargetLufs = settings.NormalizeTargetLufs,
                 Eq = settings.Eq is null ? null : ToDto(settings.Eq),
                 GainOffsetDb = settings.GainOffsetDb,
-                CountNotesInNumbering = settings.CountNotesInNumbering,
+                Numbering = settings.Numbering?.ToString(),
+                CountNotesInNumbering = settings.Numbering == NumberingMode.All,
             };
 
     public static ProjectSettings? ToDomain(ProjectSettingsDto? dto) =>
@@ -147,7 +151,15 @@ internal static class AudioMapper
                 NormalizeTargetLufs: dto.NormalizeTargetLufs,
                 Eq: dto.Eq is null ? null : ToDomain(dto.Eq),
                 GainOffsetDb: dto.GainOffsetDb,
-                CountNotesInNumbering: dto.CountNotesInNumbering);
+                Numbering: dto.Numbering is not null
+                    ? ParseNumberingOrNull(dto.Numbering)
+                    : dto.CountNotesInNumbering == true ? NumberingMode.All : null);
+
+    private static NumberingMode ParseNumbering(string? value, NumberingMode fallback) =>
+        Enum.TryParse<NumberingMode>(value, ignoreCase: true, out var mode) && Enum.IsDefined(mode) ? mode : fallback;
+
+    private static NumberingMode? ParseNumberingOrNull(string value) =>
+        Enum.TryParse<NumberingMode>(value, ignoreCase: true, out var mode) && Enum.IsDefined(mode) ? mode : null;
 
     private static EqDto ToDto(AudioEq eq) => new()
     {
@@ -223,7 +235,8 @@ internal sealed class ProjectSettingsDto
     public double? NormalizeTargetLufs { get; set; }
     public EqDto? Eq { get; set; }
     public double? GainOffsetDb { get; set; }
-    public bool CountNotesInNumbering { get; set; }
+    public string? Numbering { get; set; }
+    public bool? CountNotesInNumbering { get; set; }
 }
 
 internal sealed class ProjectDto

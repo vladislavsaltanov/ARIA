@@ -221,7 +221,7 @@ public sealed class ProjectFormatTests
             AutoCrossfade: TimeSpan.FromSeconds(2),
             NormalizeTargetLufs: -20,
             Eq: eq,
-            CountNotesInNumbering: true);
+            Numbering: NumberingMode.All);
         var audio = new TrackAudioSettings(2, -0.5, AudioEq.Flat, NormalizeEnabled: true, NormalizeTargetLufs: -18);
         var entries = ImmutableArray.Create(new ProjectExportEntry(
             "/audio/one.flac",
@@ -250,7 +250,7 @@ public sealed class ProjectFormatTests
             Assert.Equal(expected, actual);
         }
         Assert.Null(importedSettings.GainOffsetDb);
-        Assert.True(importedSettings.CountNotesInNumbering);
+        Assert.Equal(NumberingMode.All, importedSettings.Numbering);
 
         var overrides = ProjectFormat.ToOverrides(document.Entries[0]);
         Assert.NotNull(overrides);
@@ -264,6 +264,59 @@ public sealed class ProjectFormatTests
         {
             Assert.Equal(expected, actual);
         }
+    }
+
+    [Theory]
+    [InlineData("{\"countNotesInNumbering\":true}", NumberingMode.All)]
+    [InlineData("{\"countNotesInNumbering\":false}", null)]
+    [InlineData("{\"numbering\":\"TracksOnly\",\"countNotesInNumbering\":true}", NumberingMode.TracksOnly)]
+    [InlineData("{\"numbering\":\"Off\",\"countNotesInNumbering\":true}", NumberingMode.Off)]
+    [InlineData("{\"numbering\":\"All\",\"countNotesInNumbering\":false}", NumberingMode.All)]
+    [InlineData("{}", null)]
+    public void V4_Numbering_LoadsWithLegacyFallback(string settingsJson, NumberingMode? expected)
+    {
+        var json = "{\"format\":\"aria-project\",\"version\":4,\"name\":\"Шоу\",\"entries\":[{\"file\":\"a.flac\"}],\"settings\":" + settingsJson + "}";
+
+        var document = ProjectFormat.Import(json);
+
+        Assert.Equal(expected, ProjectFormat.ToSettings(document.Settings)!.Numbering);
+    }
+
+    [Fact]
+    public void V4_UnknownNumbering_Rejected()
+    {
+        var json = "{\"format\":\"aria-project\",\"version\":4,\"name\":\"Шоу\",\"entries\":[{\"file\":\"a.flac\"}],\"settings\":{\"numbering\":\"Everything\"}}";
+
+        var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
+
+        Assert.StartsWith("bad-settings: unknown-numbering", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(NumberingMode.All, "\"countNotesInNumbering\": true")]
+    [InlineData(NumberingMode.TracksOnly, "\"countNotesInNumbering\": false")]
+    [InlineData(NumberingMode.Off, "\"countNotesInNumbering\": false")]
+    public void Export_WritesNumbering_AndDowngradeLegacyBool(NumberingMode mode, string legacyJson)
+    {
+        var entries = ImmutableArray.Create(new ProjectExportEntry("/audio/one.flac"));
+
+        var json = ProjectFormat.Export("Вечер", entries, [], new ProjectSettings(Numbering: mode));
+
+        Assert.Contains($"\"numbering\": \"{mode}\"", json);
+        Assert.Contains(legacyJson, json);
+        Assert.Equal(mode, ProjectFormat.ToSettings(ProjectFormat.Import(json).Settings)!.Numbering);
+    }
+
+    [Fact]
+    public void Export_InheritNumbering_OmitsNumbering_WritesLegacyFalse()
+    {
+        var entries = ImmutableArray.Create(new ProjectExportEntry("/audio/one.flac"));
+
+        var json = ProjectFormat.Export("Вечер", entries, [], new ProjectSettings());
+
+        Assert.DoesNotContain("\"numbering\"", json);
+        Assert.Contains("\"countNotesInNumbering\": false", json);
+        Assert.Null(ProjectFormat.ToSettings(ProjectFormat.Import(json).Settings)!.Numbering);
     }
 
     [Fact]

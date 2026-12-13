@@ -127,7 +127,8 @@ internal static class CommandCodec
             ParseLimiter(element.GetProperty("limiter")),
             OptionalDouble(element, "normalize_target_lufs", -16.0),
             ParseMeterZones(element),
-            OptionalBool(element, "normalize_enabled", false));
+            OptionalBool(element, "normalize_enabled", false),
+            OptionalNumbering(element, "numbering"));
         if (AudioValidation.ValidateGlobal(value) is { } reason)
         {
             throw new FormatException(reason);
@@ -165,7 +166,7 @@ internal static class CommandCodec
             NormalizeTargetLufs: OptionalNullableDouble(element, "normalize_target_lufs"),
             Eq: EqOrNull(element),
             GainOffsetDb: OptionalNullableDouble(element, "gain_offset_db"),
-            CountNotesInNumbering: OptionalBool(element, "count_notes_in_numbering", false));
+            Numbering: ParseNumbering(element));
 
     private static SetTrackGrid ParseSetTrackGrid(JsonElement element)
     {
@@ -230,6 +231,40 @@ internal static class CommandCodec
         element.TryGetProperty("eq", out var eq) && eq.ValueKind == JsonValueKind.Object
             ? ParseAudioEq(eq)
             : null;
+
+    private static NumberingMode? ParseNumbering(JsonElement element)
+    {
+        if (element.TryGetProperty("numbering", out var value))
+        {
+            if (value.ValueKind == JsonValueKind.Null)
+            {
+                return null;
+            }
+            if (value.ValueKind == JsonValueKind.String
+                && Enum.TryParse<NumberingMode>(value.GetString(), ignoreCase: true, out var mode)
+                && Enum.IsDefined(mode))
+            {
+                return mode;
+            }
+            throw new FormatException("numbering");
+        }
+        return OptionalBool(element, "count_notes_in_numbering", false) ? NumberingMode.All : null;
+    }
+
+    private static NumberingMode OptionalNumbering(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            return NumberingMode.TracksOnly;
+        }
+        if (value.ValueKind == JsonValueKind.String
+            && Enum.TryParse<NumberingMode>(value.GetString(), ignoreCase: true, out var mode)
+            && Enum.IsDefined(mode))
+        {
+            return mode;
+        }
+        throw new FormatException(name);
+    }
 
     private static bool OptionalBool(JsonElement element, string name, bool fallback) =>
         element.TryGetProperty(name, out var flag) && flag.ValueKind is JsonValueKind.True or JsonValueKind.False

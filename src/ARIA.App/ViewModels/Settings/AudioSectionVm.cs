@@ -19,6 +19,7 @@ public sealed partial class AudioSectionVm : ObservableObject
     private bool _mono;
     private double _normalizeTargetLufs = -16.0;
     private bool _normalizeEnabled;
+    private NumberingMode _numbering = NumberingMode.TracksOnly;
     private double _zoneGreenDb = -15.0;
     private double _zoneYellowDb = -9.0;
     private double _zoneRedDb = -5.0;
@@ -233,6 +234,25 @@ public sealed partial class AudioSectionVm : ObservableObject
         }
     }
 
+    public NumberingMode Numbering
+    {
+        get => _numbering;
+        set
+        {
+            if (SetProperty(ref _numbering, value))
+            {
+                OnPropertyChanged(nameof(NumberingIndex));
+                SubmitGlobal();
+            }
+        }
+    }
+
+    public int NumberingIndex
+    {
+        get => (int)_numbering;
+        set => Numbering = (NumberingMode)Math.Clamp(value, 0, 2);
+    }
+
     public double NormalizeTargetLufs
     {
         get => _normalizeTargetLufs;
@@ -313,7 +333,8 @@ public sealed partial class AudioSectionVm : ObservableObject
         new LimiterSettings(_limiterEnabled, _limiterThresholdDb, _limiterReleaseMs),
         _normalizeTargetLufs,
         new LufsMeterZones(_zoneGreenDb, _zoneYellowDb, _zoneRedDb),
-        _normalizeEnabled);
+        _normalizeEnabled,
+        _numbering);
 
     public void ApplyMixer(MixerState state)
     {
@@ -326,6 +347,7 @@ public sealed partial class AudioSectionVm : ObservableObject
         _limiterReleaseMs = global.Limiter.ReleaseMs;
         _normalizeTargetLufs = global.NormalizeTargetLufs;
         _normalizeEnabled = global.NormalizeEnabled;
+        _numbering = global.Numbering;
         _zoneGreenDb = global.EffectiveZones.GreenDb;
         _zoneYellowDb = global.EffectiveZones.YellowDb;
         _zoneRedDb = global.EffectiveZones.RedDb;
@@ -341,6 +363,8 @@ public sealed partial class AudioSectionVm : ObservableObject
         OnPropertyChanged(nameof(LimiterReleaseMs));
         OnPropertyChanged(nameof(NormalizeTargetLufs));
         OnPropertyChanged(nameof(NormalizeEnabled));
+        OnPropertyChanged(nameof(Numbering));
+        OnPropertyChanged(nameof(NumberingIndex));
         OnPropertyChanged(nameof(ZoneGreenDb));
         OnPropertyChanged(nameof(ZoneYellowDb));
         OnPropertyChanged(nameof(ZoneRedDb));
