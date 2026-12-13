@@ -118,20 +118,25 @@ object ControlCodec {
         try {
             val root = json.parseToJsonElement(text).jsonObject
             when (root.str("event")) {
-                "snapshot" -> ControlFrame.Snapshot(
-                    show = decodeShow(particleState(root, "show")),
-                    transport = decodeTransport(particleState(root, "transport")),
-                    queue = decodeQueue(particleState(root, "queue")),
-                    mixer = decodeMixer(particleState(root, "mixer")),
-                )
+                "snapshot" -> {
+                    val show = decodeShow(particleState(root, "show"))
+                    val transport = decodeTransport(particleState(root, "transport"))
+                    val queue = decodeQueue(particleState(root, "queue"))
+                    val mixer = decodeMixer(particleState(root, "mixer"))
+                    if (show == null || transport == null || queue == null || mixer == null) {
+                        null
+                    } else {
+                        ControlFrame.Snapshot(show = show, transport = transport, queue = queue, mixer = mixer)
+                    }
+                }
                 "delta" -> decodeDelta(root)
                 "position" -> ControlFrame.Position(
                     filePositionMs = root.lng("filePositionMs"),
                     remainingMs = root.lng("remainingMs"),
                 )
                 "lufs" -> ControlFrame.Lufs(momentary = root.dbl("momentaryLufs"))
-                "ack" -> ControlFrame.Ack(seq = root.lng("seq") ?: 0L)
-                "rejected" -> ControlFrame.Rejected(seq = root.lng("seq") ?: 0L, reason = root.str("reason"))
+                "ack" -> root.lng("seq")?.let { ControlFrame.Ack(seq = it) }
+                "rejected" -> root.lng("seq")?.let { ControlFrame.Rejected(seq = it, reason = root.str("reason")) }
                 else -> null
             }
         } catch (_: Exception) {
@@ -139,20 +144,20 @@ object ControlCodec {
         }
 
     private fun decodeDelta(root: JsonObject): ControlFrame? {
-        val state = root.obj("state")
+        val state = root.obj("state") ?: return null
         return when (root.str("partition")) {
-            "show" -> ControlFrame.ShowUpdated(decodeShow(state))
-            "transport" -> ControlFrame.TransportUpdated(decodeTransport(state))
-            "queue" -> ControlFrame.QueueUpdated(decodeQueue(state))
-            "mixer" -> ControlFrame.MixerUpdated(decodeMixer(state))
+            "show" -> decodeShow(state)?.let { ControlFrame.ShowUpdated(it) }
+            "transport" -> decodeTransport(state)?.let { ControlFrame.TransportUpdated(it) }
+            "queue" -> decodeQueue(state)?.let { ControlFrame.QueueUpdated(it) }
+            "mixer" -> decodeMixer(state)?.let { ControlFrame.MixerUpdated(it) }
             else -> null
         }
     }
 
     private fun particleState(root: JsonObject, name: String): JsonObject? = root.obj(name)?.obj("state")
 
-    private fun decodeShow(state: JsonObject?): ShowState {
-        if (state == null) return ShowState(emptyList(), null, false, ShowClockState(0L, false), emptyList(), emptyList(), "")
+    private fun decodeShow(state: JsonObject?): ShowState? {
+        if (state == null) return null
         val clock = state.obj("clock")
         return ShowState(
             projects = state.arr("projects").orEmpty().mapNotNull { (it as? JsonObject)?.let(::decodeProject) },
@@ -222,8 +227,8 @@ object ControlCodec {
         grid = decodeGrid(obj.obj("grid")),
     )
 
-    private fun decodeTransport(state: JsonObject?): TransportState {
-        if (state == null) return TransportState("", null, null, emptyList())
+    private fun decodeTransport(state: JsonObject?): TransportState? {
+        if (state == null) return null
         return TransportState(
             status = state.str("status") ?: "",
             current = decodeDeck(state.obj("current")),
@@ -248,8 +253,8 @@ object ControlCodec {
         )
     }
 
-    private fun decodeQueue(state: JsonObject?): QueueState {
-        if (state == null) return QueueState(emptyList())
+    private fun decodeQueue(state: JsonObject?): QueueState? {
+        if (state == null) return null
         return QueueState(
             items = state.arr("items").orEmpty().mapNotNull { element ->
                 (element as? JsonObject)?.let { item ->
@@ -264,11 +269,12 @@ object ControlCodec {
         )
     }
 
-    private fun decodeMixer(state: JsonObject?): MixerState =
+    private fun decodeMixer(state: JsonObject?): MixerState? = state?.let {
         MixerState(
-            masterGainDb = state?.dbl("masterGainDb") ?: 0.0,
-            muted = state?.bool("muted") ?: false,
+            masterGainDb = it.dbl("masterGainDb") ?: 0.0,
+            muted = it.bool("muted") ?: false,
         )
+    }
 
     private fun decodeGrid(obj: JsonObject?): BeatGridDto? = obj?.let {
         BeatGridDto(

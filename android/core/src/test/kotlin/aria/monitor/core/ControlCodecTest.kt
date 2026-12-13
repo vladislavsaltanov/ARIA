@@ -190,4 +190,25 @@ class ControlCodecTest {
         )
         assertTrue(ControlCodec.decode("""{"event":"snapshot","show":{"state":{}},"transport":{"state":{}},"queue":{"state":{}},"mixer":{"state":{}}}""") is ControlFrame.Snapshot)
     }
+
+    @Test
+    fun deltaWithoutStateDecodesToNull() {
+        assertNull(ControlCodec.decode("""{"event":"delta","partition":"show","version":1}"""))
+        assertNull(ControlCodec.decode("""{"event":"delta","partition":"transport","version":1}"""))
+        assertNull(ControlCodec.decode("""{"event":"delta","partition":"queue","version":1}"""))
+        assertNull(ControlCodec.decode("""{"event":"delta","partition":"mixer","version":1}"""))
+    }
+
+    @Test
+    fun snapshotMissingParticleDecodesToNull() {
+        assertNull(ControlCodec.decode("""{"event":"snapshot","show":{"state":{}},"transport":{"state":{}},"queue":{"state":{}}}"""))
+        assertNull(ControlCodec.decode("""{"event":"snapshot","show":{"state":{}},"transport":{"state":{}},"queue":{"state":{}},"mixer":{}}"""))
+        assertNull(ControlCodec.decode("""{"event":"snapshot","show":{"state":{}},"transport":{"state":{}},"queue":{"state":{}},"mixer":{"version":1}}"""))
+    }
+
+    @Test
+    fun ackAndRejectedWithoutSeqDecodeToNull() {
+        assertNull(ControlCodec.decode("""{"event":"ack"}"""))
+        assertNull(ControlCodec.decode("""{"event":"rejected","reason":"locked"}"""))
+    }
 }
