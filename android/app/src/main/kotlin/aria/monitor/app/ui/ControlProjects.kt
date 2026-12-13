@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -118,10 +119,26 @@ private fun parseCueText(text: String): Long? {
     return floor(value + 0.5).toLong()
 }
 
+internal enum class ProjectHeaderAction {
+    OpenCurrentProject,
+    ToggleOpen,
+}
+
+internal fun projectHeaderAction(active: Boolean): ProjectHeaderAction =
+    if (active) ProjectHeaderAction.OpenCurrentProject else ProjectHeaderAction.ToggleOpen
+
+internal fun showTemporaryBanner(active: Boolean, open: Boolean): Boolean = open && !active
+
 @Composable
-internal fun ControlProjects(control: ControlState, send: (RemoteCommand) -> Unit, wrapLongText: Boolean) {
+internal fun ControlProjects(
+    control: ControlState,
+    send: (RemoteCommand) -> Unit,
+    wrapLongText: Boolean,
+    onOpenCurrentProject: () -> Unit,
+) {
     val show = control.show
     val online = control.link == ControlLink.Online
+    var editMode by rememberSaveable { mutableStateOf(false) }
     var openProjectId by rememberSaveable { mutableStateOf<String?>(null) }
     var overridesEntryId by remember { mutableStateOf<String?>(null) }
     var renameTargetId by remember { mutableStateOf<String?>(null) }
@@ -132,6 +149,26 @@ internal fun ControlProjects(control: ControlState, send: (RemoteCommand) -> Uni
     val projects = show?.projects.orEmpty()
     val digest = show?.trackDigest.orEmpty()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Spacer(Modifier.weight(1f))
+            OutlinedButton(
+                onClick = { editMode = !editMode },
+                shape = ProjectsButtonShape,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = StageColors.Signal),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(
+                    text = stringResource(if (editMode) R.string.projects_done else R.string.projects_edit),
+                    style = StageText.Chip,
+                    maxLines = 1,
+                )
+            }
+        }
         projects.forEach { project ->
             key(project.id) {
                 ProjectCard(
@@ -140,6 +177,7 @@ internal fun ControlProjects(control: ControlState, send: (RemoteCommand) -> Uni
                     open = openProjectId == project.id,
                     digest = digest,
                     enabled = online,
+                    editMode = editMode,
                     wrapLongText = wrapLongText,
                     renaming = renameTargetId == project.id,
                     renameText = renameText,
@@ -147,6 +185,11 @@ internal fun ControlProjects(control: ControlState, send: (RemoteCommand) -> Uni
                     overridesEntryId = overridesEntryId,
                     onToggleOpen = {
                         openProjectId = if (openProjectId == project.id) null else project.id
+                        overridesEntryId = null
+                    },
+                    onOpenCurrentProject = onOpenCurrentProject,
+                    onCloseTemporary = {
+                        if (openProjectId == project.id) openProjectId = null
                         overridesEntryId = null
                     },
                     onActivate = { send(RemoteCommand.SetActiveProject(project.id)) },
@@ -178,7 +221,7 @@ internal fun ControlProjects(control: ControlState, send: (RemoteCommand) -> Uni
                 )
             }
         }
-        if (creatingProject) {
+        if (editMode && creatingProject) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -219,22 +262,24 @@ internal fun ControlProjects(control: ControlState, send: (RemoteCommand) -> Uni
                 }
             }
         }
-        OutlinedButton(
-            onClick = {
-                creatingProject = !creatingProject
-                if (!creatingProject) newProjectName = ""
-            },
-            enabled = online,
-            shape = ProjectsButtonShape,
-            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = StageColors.Signal),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) {
-            Text(
-                text = stringResource(if (creatingProject) R.string.panic_cancel else R.string.project_create_toggle),
-                style = StageText.Chip,
-                maxLines = 1,
-            )
+        if (editMode) {
+            OutlinedButton(
+                onClick = {
+                    creatingProject = !creatingProject
+                    if (!creatingProject) newProjectName = ""
+                },
+                enabled = online,
+                shape = ProjectsButtonShape,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = StageColors.Signal),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(
+                    text = stringResource(if (creatingProject) R.string.panic_cancel else R.string.project_create_toggle),
+                    style = StageText.Chip,
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -246,12 +291,15 @@ private fun ProjectCard(
     open: Boolean,
     digest: List<TrackDigestEntry>,
     enabled: Boolean,
+    editMode: Boolean,
     wrapLongText: Boolean,
     renaming: Boolean,
     renameText: String,
     deleting: Boolean,
     overridesEntryId: String?,
     onToggleOpen: () -> Unit,
+    onOpenCurrentProject: () -> Unit,
+    onCloseTemporary: () -> Unit,
     onActivate: () -> Unit,
     onRenameStart: () -> Unit,
     onRenameTextChange: (String) -> Unit,
@@ -271,8 +319,10 @@ private fun ProjectCard(
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        val showRename = renaming && editMode
+        val showDelete = deleting && editMode
         when {
-            renaming -> RenameRow(
+            showRename -> RenameRow(
                 text = renameText,
                 enabled = enabled,
                 onTextChange = onRenameTextChange,
@@ -280,7 +330,7 @@ private fun ProjectCard(
                 onCancel = onRenameCancel,
             )
 
-            deleting -> DeleteRow(
+            showDelete -> DeleteRow(
                 project = project,
                 enabled = enabled,
                 onConfirm = onDeleteConfirm,
@@ -292,21 +342,27 @@ private fun ProjectCard(
                 active = active,
                 open = open,
                 enabled = enabled,
+                editMode = editMode,
                 onToggleOpen = onToggleOpen,
+                onOpenCurrentProject = onOpenCurrentProject,
                 onActivate = onActivate,
                 onRenameStart = onRenameStart,
                 onDeleteStart = onDeleteStart,
                 wrapLongText = wrapLongText,
             )
         }
-        if (open && !renaming && !deleting) {
+        if (open && !showRename && !showDelete) {
             ProjectBody(
                 project = project,
                 digest = digest,
                 enabled = enabled,
+                editMode = editMode,
+                showBanner = showTemporaryBanner(active, open),
                 wrapLongText = wrapLongText,
                 overridesEntryId = overridesEntryId,
                 onToggleEditor = onToggleEditor,
+                onCloseTemporary = onCloseTemporary,
+                onActivate = onActivate,
                 send = send,
             )
         }
@@ -319,7 +375,9 @@ private fun ProjectHeader(
     active: Boolean,
     open: Boolean,
     enabled: Boolean,
+    editMode: Boolean,
     onToggleOpen: () -> Unit,
+    onOpenCurrentProject: () -> Unit,
     onActivate: () -> Unit,
     onRenameStart: () -> Unit,
     onDeleteStart: () -> Unit,
@@ -339,8 +397,13 @@ private fun ProjectHeader(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 48.dp)
-                .clickable { onToggleOpen() }
-                .semantics { stateDescription = openState }
+                .clickable {
+                    when (projectHeaderAction(active)) {
+                        ProjectHeaderAction.OpenCurrentProject -> onOpenCurrentProject()
+                        ProjectHeaderAction.ToggleOpen -> onToggleOpen()
+                    }
+                }
+                .then(if (active) Modifier else Modifier.semantics { stateDescription = openState })
                 .padding(vertical = 12.dp)
                 .longTextMarquee(wrapLongText),
         )
@@ -365,8 +428,10 @@ private fun ProjectHeader(
                 Text(stringResource(R.string.project_activate), style = StageText.Chip, maxLines = 1)
             }
         }
-        GlyphButton("✎", R.string.project_rename_description, enabled) { onRenameStart() }
-        GlyphButton("×", R.string.project_delete_description, enabled, fault = true) { onDeleteStart() }
+        if (editMode) {
+            GlyphButton("✎", R.string.project_rename_description, enabled) { onRenameStart() }
+            GlyphButton("×", R.string.project_delete_description, enabled, fault = true) { onDeleteStart() }
+        }
     }
 }
 
@@ -449,16 +514,61 @@ private fun DeleteRow(
 }
 
 @Composable
+private fun TemporaryBannerRow(enabled: Boolean, onClose: () -> Unit, onActivate: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(StageColors.SignalSoft, ProjectsPanelShape)
+            .border(1.dp, StageColors.Signal, ProjectsPanelShape)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.project_temporary),
+            style = StageText.Chip,
+            color = StageColors.Signal,
+            maxLines = 1,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(
+                onClick = onClose,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.project_temporary_close), style = StageText.Chip, color = StageColors.Signal, maxLines = 1)
+            }
+            OutlinedButton(
+                onClick = onActivate,
+                enabled = enabled,
+                shape = ProjectsButtonShape,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = StageColors.Signal),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.project_make_active), style = StageText.Chip, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
 private fun ProjectBody(
     project: Project,
     digest: List<TrackDigestEntry>,
     enabled: Boolean,
+    editMode: Boolean,
+    showBanner: Boolean,
     wrapLongText: Boolean,
     overridesEntryId: String?,
     onToggleEditor: (String) -> Unit,
+    onCloseTemporary: () -> Unit,
+    onActivate: () -> Unit,
     send: (RemoteCommand) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (showBanner) {
+            TemporaryBannerRow(enabled = enabled, onClose = onCloseTemporary, onActivate = onActivate)
+        }
         if (project.entries.isEmpty()) {
             Text(
                 text = stringResource(R.string.projects_empty),
@@ -474,6 +584,7 @@ private fun ProjectBody(
                     count = project.entries.size,
                     digest = digest,
                     enabled = enabled,
+                    editMode = editMode,
                     wrapLongText = wrapLongText,
                     editorOpen = entry.id == overridesEntryId,
                     onToggleEditor = { onToggleEditor(entry.id) },
@@ -481,7 +592,9 @@ private fun ProjectBody(
                 )
             }
         }
-        AddEntryRow(projectId = project.id, digest = digest, enabled = enabled, send = send)
+        if (editMode) {
+            AddEntryRow(projectId = project.id, digest = digest, enabled = enabled, send = send)
+        }
     }
 }
 
@@ -492,6 +605,7 @@ private fun EntryRow(
     count: Int,
     digest: List<TrackDigestEntry>,
     enabled: Boolean,
+    editMode: Boolean,
     wrapLongText: Boolean,
     editorOpen: Boolean,
     onToggleEditor: () -> Unit,
@@ -534,24 +648,26 @@ private fun EntryRow(
                     send(RemoteCommand.JumpTo(entry.id))
                 }
             }
-            if (index > 0) {
+            if (editMode && index > 0) {
                 GlyphButton("↑", R.string.entry_up_description, enabled) {
                     send(RemoteCommand.MoveEntry(entry.id, index - 1))
                 }
             }
-            if (index < count - 1) {
+            if (editMode && index < count - 1) {
                 GlyphButton("↓", R.string.entry_down_description, enabled) {
                     send(RemoteCommand.MoveEntry(entry.id, index + 1))
                 }
             }
-            if (track != null) {
+            if (editMode && track != null) {
                 GlyphButton("⚙", R.string.entry_editor_description, enabled) { onToggleEditor() }
             }
-            GlyphButton("×", R.string.entry_remove_description, enabled, fault = true) {
-                send(RemoteCommand.RemoveEntry(entry.id))
+            if (editMode) {
+                GlyphButton("×", R.string.entry_remove_description, enabled, fault = true) {
+                    send(RemoteCommand.RemoveEntry(entry.id))
+                }
             }
         }
-        if (track != null && editorOpen) {
+        if (editMode && track != null && editorOpen) {
             OverridesEditor(entry = entry, track = track, enabled = enabled, onClose = onToggleEditor, send = send)
         }
     }

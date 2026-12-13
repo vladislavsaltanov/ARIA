@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private enum class ControlTab(val titleRes: Int) {
     Now(R.string.subtab_now),
+    CurrentProject(R.string.subtab_current_project),
     Queue(R.string.subtab_queue),
     Projects(R.string.subtab_projects),
     Script(R.string.subtab_script),
@@ -148,6 +149,13 @@ fun ControlScreen(
                         ControlNow(control, send, ui.wrapLongText)
                     }
 
+                    ControlTab.CurrentProject -> Column(
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        ControlCurrentProject(control, send, ui.wrapLongText)
+                    }
+
                     ControlTab.Queue -> Column(
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -159,7 +167,7 @@ fun ControlScreen(
                         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        ControlProjects(control, send, ui.wrapLongText)
+                        ControlProjects(control, send, ui.wrapLongText) { tab = ControlTab.CurrentProject }
                     }
                     ControlTab.Script -> ControlScript(control, send)
                     ControlTab.Sound -> Column(

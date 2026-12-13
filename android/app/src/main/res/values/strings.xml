@@ -103,6 +103,7 @@
     <string name="monitoring_disable">ВЫКЛЮЧИТЬ МОНИТОРИНГ</string>
     <string name="monitoring_enabled">Мониторинг включён</string>
     <string name="subtab_now">Сейчас</string>
+    <string name="subtab_current_project">Текущий проект</string>
     <string name="subtab_queue">Очередь</string>
     <string name="subtab_projects">Проекты</string>
     <string name="subtab_script">Сценарий</string>
@@ -199,4 +200,22 @@
     <string name="script_line_edit_description">Редактировать строку</string>
     <string name="script_line_delete_description">Удалить строку</string>
     <string name="script_follow_state">Текущая строка</string>
+    <string name="current_project_double_tap_hint">Двойной тап по треку — играть</string>
+    <string name="current_project_none">Нет активного проекта</string>
+    <string name="current_project_selected">Выбрано</string>
+    <string name="projects_edit">Редактировать</string>
+    <string name="projects_done">Готово</string>
+    <string name="project_temporary">Временно выбран</string>
+    <string name="project_temporary_close">Закрыть</string>
+    <string name="project_make_active">Сделать активным</string>
+    <string name="normalize_title">Нормализация проекта</string>
+    <string name="normalize_title_format">Нормализация проекта: %1$s</string>
+    <string name="normalize_no_project">Нет активного проекта</string>
+    <string name="normalize_effective_format">Сейчас: %1$s · %2$s LUFS</string>
+    <string name="normalize_choice_global">Как в глобальных</string>
+    <string name="normalize_choice_on">Вкл</string>
+    <string name="normalize_choice_off">Выкл</string>
+    <string name="normalize_own_target">Своё значение</string>
+    <string name="normalize_target_description">Целевой уровень LUFS</string>
+    <string name="normalize_project_button">Нормализовать проект</string>
 </resources>
