@@ -231,7 +231,7 @@ SurfaceHi/SurfaceAlt; переход 300 мс ease-out на появление, 
 
 ## T9 — Импорт папки проекта drag-and-drop молча не работает; нет кнопок в рельсе проектов
 
-**Статус:** in_progress (2026-12-13, после ветки project-settings). **Приоритет:** high. **Область:** rail-projects / import.
+**Статус:** done (2026-12-13, коммит `544721c`). **Приоритет:** high. **Область:** rail-projects / import.
 
 ### Симптом
 Перенос папки с проектом (содержит `.aria/` и `audio/`) в поле проектов — ничего не происходит. В рельсе проектов нет кнопок импорта/экспорта/сохранения.
@@ -250,19 +250,22 @@ SurfaceHi/SurfaceAlt; переход 300 мс ease-out на появление, 
 
 ## T10 — Текст кнопки «OK» съезжает вверх
 
-**Статус:** in_progress. **Приоритет:** low. **Область:** dialogs.
+**Статус:** done (2026-12-13, коммит `544721c`). **Приоритет:** low. **Область:** dialogs.
 
 ### Факты
-OK-кнопки создаются кодом без выравнивания содержимого: `PlaylistCenter.axaml.cs` `ShowInfoDialog` (~212) и `ShowFaultDialog` (~468), `ScriptPanel.axaml.cs` (~116). Тот же класс дефекта, что T8.
+OK-кнопки создаются кодом без выравнивания содержимого: `PlaylistCenter.axaml.cs` `ShowInfoDialog` (~212) и `ShowFaultDialog` (~468), `ScriptPanel.axaml.cs` (~116).
+
+### RCA (уточнена ревью)
+Fluent 12.1.3: шаблон Button биндит `VerticalContentAlignment` презентера на свойство контрола, а дефолт свойства — `Stretch` (enum 0), сеттера в теме нет; глобальный стиль (`App.axaml:104-112`) задаёт только MinHeight/Padding. Итог: TextBlock растянут на внутреннюю высоту (28px), глифы сверху (~5px вверх). Это НЕ padding-асимметрия T8 (у Button padding уже `12,0`). Утверждение фикс-репорта «дефолт уже Center» опровергнуто исходниками Fluent 12.1.3 — вероятно, проба была после фикса. Явный `Center` в коде — настоящий фикс, а не no-op.
 
 ### План
-`VerticalContentAlignment = Center` на всех трёх кнопках; headless-assert на выставленное свойство/центрирование текста в одном из существующих dialog-тестов.
+`VerticalContentAlignment = Center` на всех код-созданных кнопках диалогов (PlaylistCenter info/fault/missing/delete-confirm, ScriptPanel import-failed/delete-confirm); headless-контракт в `DialogButtonAlignmentHeadlessTests`. Follow-up (minor ревью): замер центрирования по границам в стиле T8 и покрытие fault/ScriptPanel кнопок тестом.
 
 ---
 
 ## T11 — Панель «Очередь» открыта по умолчанию
 
-**Статус:** in_progress. **Приоритет:** low. **Область:** main-window layout.
+**Статус:** done (2026-12-13, коммит `544721c`). **Приоритет:** low. **Область:** main-window layout.
 
 ### Факты
 `MainWindow.axaml`: `ContentGrid ColumnDefinitions="260,*,300"`, `QueueColumn` без `IsVisible=False` — закрытое состояние (`SetQueueOpen(false)`: колонка 0 + hidden) никто не выставляет при старте.
@@ -274,7 +277,10 @@ OK-кнопки создаются кодом без выравнивания с
 
 ## T12 — Настройки проекта: вкладки вместо одной простыни
 
-**Статус:** in_progress. **Приоритет:** medium. **Область:** project-settings dialog.
+**Статус:** done (2026-12-13, коммит `544721c`). **Приоритет:** medium. **Область:** project-settings dialog.
 
 ### План
 `ProjectSettingsDialog.axaml` → `TabControl`: «Переход» (EndAction + Smoothing), «Нормализация» (enabled + LUFS), «Эквалайзер» (own + 7 слайдеров), «Проект» (gain offset + нумерация заметок); Save/Cancel вне вкладок. VM и биндинги без изменений; headless-тест обновить под выбор вкладок.
+
+### Итог T9–T12 (2026-12-13, коммит `544721c`, ревью одобрено)
+Все четыре пункта закрыты одним коммитом `fix(app): folder drop import, rail buttons, queue default, dialog tabs` (1460 passed). Follow-up minors ревью: замер центрирования T10 по границам; assert вкладок 1–2 в headless; статус в `OpenDroppedFolderAsync` при null-открытии (узкая ветка); визуальная проверка в живом приложении (drag из Finder, иконки рельсы, вид вкладок) — headless это не покрывает.
