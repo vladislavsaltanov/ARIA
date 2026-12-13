@@ -108,6 +108,9 @@ internal class RecordingStore : SettingsStore {
     @Volatile
     var wrapLongText: Boolean = false
 
+    @Volatile
+    var liveNotifications: Boolean = true
+
     override suspend fun load(): Settings = Settings.sanitized()
 
     override suspend fun save(settings: Settings) {
@@ -137,6 +140,12 @@ internal class RecordingStore : SettingsStore {
 
     override suspend fun saveWrapLongText(wrap: Boolean) {
         wrapLongText = wrap
+    }
+
+    override suspend fun loadLiveNotifications(): Boolean = liveNotifications
+
+    override suspend fun saveLiveNotifications(enabled: Boolean) {
+        liveNotifications = enabled
     }
 }
 

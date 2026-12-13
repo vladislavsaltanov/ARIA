@@ -33,7 +33,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transform
 import kotlin.math.min
 
-internal const val MONITOR_CHANNEL = "monitor"
+internal const val MONITOR_CHANNEL = "monitor_v2"
+internal const val MONITOR_CHANNEL_IMPORTANCE = NotificationManager.IMPORTANCE_DEFAULT
 internal const val MONITOR_NOTIFICATION_ID = 1
 internal const val STOPPED_NOTIFICATION_ID = 2
 internal const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
@@ -106,7 +107,7 @@ private fun ticker(minIntervalMs: Long): Flow<Unit> =
 
 internal fun Context.createMonitorChannel() {
     getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-        NotificationChannel(MONITOR_CHANNEL, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW)
+        NotificationChannel(MONITOR_CHANNEL, getString(R.string.notification_channel), MONITOR_CHANNEL_IMPORTANCE)
             .apply { lockscreenVisibility = liveNotificationVisibility() },
     )
 }
@@ -128,9 +129,18 @@ internal fun promotedStyleSpec(): PromotedStyleSpec =
         visibility = Notification.VISIBILITY_PUBLIC,
     )
 
-internal fun Context.promotedNotificationsAllowed(): Boolean =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
+internal fun livePresentationAllowed(sdkInt: Int, canPostPromoted: Boolean, liveEnabled: Boolean): Boolean =
+    liveEnabled && sdkInt >= Build.VERSION_CODES.BAKLAVA && canPostPromoted
+
+internal fun Context.promotedNotificationsAllowed(liveEnabled: Boolean): Boolean {
+    val canPost = Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA &&
         getSystemService(NotificationManager::class.java)?.canPostPromotedNotifications() == true
+    return livePresentationAllowed(
+        sdkInt = Build.VERSION.SDK_INT,
+        canPostPromoted = canPost,
+        liveEnabled = liveEnabled,
+    )
+}
 
 @RequiresApi(Build.VERSION_CODES.BAKLAVA)
 internal fun Notification.Builder.promoteLive(
@@ -156,8 +166,8 @@ internal fun Notification.Builder.promoteLive(
     addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
 }
 
-internal fun Context.monitorNotification(tick: MonitorTick, stop: Intent): Notification {
-    val promoted = promotedNotificationsAllowed()
+internal fun Context.monitorNotification(tick: MonitorTick, stop: Intent, liveEnabled: Boolean): Notification {
+    val promoted = promotedNotificationsAllowed(liveEnabled)
     val live = tick.live
     val elapsedText = live.elapsedMs?.let(::formatClockMs)
     val text = if (promoted && live.trackTitle != null && elapsedText != null) {
@@ -177,7 +187,7 @@ internal fun Context.monitorNotification(tick: MonitorTick, stop: Intent): Notif
         .setVisibility(liveNotificationVisibility())
         .setCategory(Notification.CATEGORY_SERVICE)
         .addAction(stopAction(stop))
-    if (promoted) {
+    if (promoted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
         builder.promoteLive(
             live.progressTotalMs,
             live.progressMs,

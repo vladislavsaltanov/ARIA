@@ -448,6 +448,7 @@ private fun RowScope.StepButton(step: Int, enabled: Boolean, controls: MonitorCo
 @Composable
 private fun DevicePanel(ui: MonitorUi, keepScreenOn: Boolean, controls: MonitorControls) {
     var confirmForget by remember { mutableStateOf(false) }
+    var confirmStopApp by remember { mutableStateOf(false) }
     Panel {
         Text(stringResource(R.string.label_device), style = StageText.Label)
         NameField(ui.name, ui.hasSession, controls::setName)
@@ -465,6 +466,23 @@ private fun DevicePanel(ui: MonitorUi, keepScreenOn: Boolean, controls: MonitorC
             DialogAction(stringResource(R.string.host_change), controls::openPairing)
             DialogAction(stringResource(R.string.host_forget)) { confirmForget = true }
         }
+        Row(modifier = Modifier.fillMaxWidth()) {
+            DialogAction(stringResource(R.string.settings_stop_app)) { confirmStopApp = true }
+        }
+    }
+    if (confirmStopApp) {
+        AlertDialog(
+            onDismissRequest = { confirmStopApp = false },
+            title = { Text(stringResource(R.string.stop_app_title)) },
+            text = { Text(stringResource(R.string.stop_app_body)) },
+            confirmButton = {
+                DialogAction(stringResource(R.string.stop_app_confirm)) {
+                    confirmStopApp = false
+                    controls.stopApp()
+                }
+            },
+            dismissButton = { DialogAction(stringResource(R.string.dialog_dismiss)) { confirmStopApp = false } },
+        )
     }
     if (confirmForget) {
         AlertDialog(

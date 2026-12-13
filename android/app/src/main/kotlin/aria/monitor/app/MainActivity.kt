@@ -14,6 +14,7 @@ import aria.monitor.app.ui.PairingScreen
 import aria.monitor.app.ui.StageColors
 import aria.monitor.app.ui.StoppedDialog
 import aria.monitor.core.RemoteRole
+import android.app.NotificationManager
 import android.graphics.Color
 import android.os.Bundle
 import android.widget.Toast
@@ -32,6 +33,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 
@@ -50,7 +53,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private val viewModel: MonitorViewModel by viewModels {
-        viewModelFactory { initializer { MonitorViewModel(sessions, appFlow::openPairing, appFlow::forgetHost) } }
+        viewModelFactory {
+            initializer {
+                MonitorViewModel(sessions, appFlow::openPairing, appFlow::forgetHost, onStopApp = { stopEverything() })
+            }
+        }
     }
 
     private val controlViewModel: ControlViewModel by viewModels {
@@ -71,7 +78,18 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
-        setContent { MonitorTheme { AppRoot(appFlow, viewModel, controlViewModel) } }
+        setContent { MonitorTheme { AppRoot(appFlow, viewModel, controlViewModel, onStopApp = { stopEverything() }) } }
+    }
+
+    private fun stopEverything() {
+        lifecycleScope.launch {
+            AppStores.control(applicationContext).stop().join()
+            if (AppStores.monitorForeground.active.value || sessions.session.value != null) {
+                applicationContext.startService(MonitorService.stopIntent(applicationContext))
+            }
+            getSystemService(NotificationManager::class.java)?.cancel(CONTROL_NOTIFICATION_ID)
+            finishAffinity()
+        }
     }
 
     override fun onStart() {
@@ -88,7 +106,12 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppRoot(flow: AppFlowViewModel, monitor: MonitorViewModel, control: ControlViewModel) {
+private fun AppRoot(
+    flow: AppFlowViewModel,
+    monitor: MonitorViewModel,
+    control: ControlViewModel,
+    onStopApp: () -> Unit,
+) {
     val destination by flow.destination.collectAsStateWithLifecycle()
     val pairingNotSaved by flow.pairingNotSaved.collectAsStateWithLifecycle()
     val monitorStopped by flow.monitorStopped.collectAsStateWithLifecycle()
@@ -117,6 +140,7 @@ private fun AppRoot(flow: AppFlowViewModel, monitor: MonitorViewModel, control: 
                         monitoringWanted = monitoringWanted,
                         onToggleMonitoring = flow::setMonitoringWanted,
                         onForgetHost = flow::forgetHost,
+                        onStopApp = onStopApp,
                         monitorContent = {
                             MonitorScreen(monitor)
                             if (monitoringWanted && monitorStopped) StoppedDialog(onReconnect = flow::reconnect)

@@ -19,6 +19,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.os.Build
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
@@ -26,7 +27,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.launch
 
-internal const val CONTROL_CHANNEL = "control"
+internal const val CONTROL_CHANNEL = "control_v2"
+internal const val CONTROL_CHANNEL_IMPORTANCE = NotificationManager.IMPORTANCE_DEFAULT
 internal const val CONTROL_NOTIFICATION_ID = 3
 internal const val CONTROL_NOTIFICATION_INTERVAL_MS = 1000L
 
@@ -67,13 +69,13 @@ internal fun controlLiveContent(state: ControlState, nowMs: Long = System.curren
 
 internal fun Context.createControlChannel() {
     getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-        NotificationChannel(CONTROL_CHANNEL, getString(R.string.notification_channel_control), NotificationManager.IMPORTANCE_LOW)
+        NotificationChannel(CONTROL_CHANNEL, getString(R.string.notification_channel_control), CONTROL_CHANNEL_IMPORTANCE)
             .apply { lockscreenVisibility = liveNotificationVisibility() },
     )
 }
 
-internal fun Context.controlNotification(content: ControlLiveContent): Notification {
-    val promoted = promotedNotificationsAllowed()
+internal fun Context.controlNotification(content: ControlLiveContent, liveEnabled: Boolean): Notification {
+    val promoted = promotedNotificationsAllowed(liveEnabled)
     val text = buildString {
         append(content.currentTitle ?: getString(R.string.title_none))
         content.nextTitle?.let { append(" · ").append(getString(R.string.next_format, it)) }
@@ -101,7 +103,7 @@ internal fun Context.controlNotification(content: ControlLiveContent): Notificat
         .setCategory(Notification.CATEGORY_SERVICE)
         .addAction(toggleAction)
         .addAction(nextAction)
-    if (promoted) {
+    if (promoted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
         builder.promoteLive(
             content.progressTotalMs,
             content.progressMs,
@@ -134,16 +136,24 @@ private fun Context.controlActionIntent(action: String): Intent {
     return Intent().setComponent(ComponentName(packageName, spec.targetClass)).setAction(spec.action)
 }
 
-internal fun controlNotificationActive(link: ControlLink, role: RemoteRole?, monitorActive: Boolean): Boolean =
-    link != ControlLink.Idle && role == RemoteRole.Control && !monitorActive
+internal fun controlNotificationActive(
+    link: ControlLink,
+    role: RemoteRole?,
+    monitorActive: Boolean,
+    liveEnabled: Boolean,
+): Boolean =
+    liveEnabled && link != ControlLink.Idle && role == RemoteRole.Control && !monitorActive
 
 internal fun startControlNotifications(context: Context, session: ControlSession) {
     val appContext = context.applicationContext
     appContext.createControlChannel()
     AppStores.scope.launch {
-        combine(session.state, AppStores.monitorForeground.active) { state, monitorActive ->
-            controlLiveContent(state, System.currentTimeMillis()) to
-                controlNotificationActive(state.link, state.role, monitorActive)
+        combine(session.state, AppStores.monitorForeground.active, AppStores.liveNotifications(appContext)) { state, monitorActive, liveEnabled ->
+            Triple(
+                controlLiveContent(state, System.currentTimeMillis()),
+                controlNotificationActive(state.link, state.role, monitorActive, liveEnabled),
+                liveEnabled,
+            )
         }
             .distinctUntilChanged()
             .conflate()
@@ -151,12 +161,12 @@ internal fun startControlNotifications(context: Context, session: ControlSession
                 emit(update)
                 delay(CONTROL_NOTIFICATION_INTERVAL_MS)
             }
-            .collect { (content, active) ->
+            .collect { (content, active, liveEnabled) ->
                 val manager = appContext.getSystemService(NotificationManager::class.java) ?: return@collect
                 if (!active || !appContext.notificationsGranted()) {
                     manager.cancel(CONTROL_NOTIFICATION_ID)
                 } else {
-                    manager.notify(CONTROL_NOTIFICATION_ID, appContext.controlNotification(content))
+                    manager.notify(CONTROL_NOTIFICATION_ID, appContext.controlNotification(content, liveEnabled))
                 }
             }
     }

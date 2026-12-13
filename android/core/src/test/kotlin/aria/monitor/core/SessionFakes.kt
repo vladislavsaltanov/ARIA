@@ -112,6 +112,9 @@ class FakeStore : SettingsStore {
     var wrapLongText: Boolean = false
 
     @Volatile
+    var liveNotifications: Boolean = true
+
+    @Volatile
     var loadGate: CompletableDeferred<Unit>? = null
 
     val saved = CopyOnWriteArrayList<Settings>()
@@ -151,6 +154,12 @@ class FakeStore : SettingsStore {
 
     override suspend fun saveWrapLongText(wrap: Boolean) {
         wrapLongText = wrap
+    }
+
+    override suspend fun loadLiveNotifications(): Boolean = liveNotifications
+
+    override suspend fun saveLiveNotifications(enabled: Boolean) {
+        liveNotifications = enabled
     }
 }
 

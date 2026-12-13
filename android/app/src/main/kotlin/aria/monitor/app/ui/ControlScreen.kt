@@ -74,6 +74,7 @@ fun ControlScreen(
     monitoringWanted: Boolean,
     onToggleMonitoring: (Boolean) -> Unit,
     onForgetHost: () -> Unit,
+    onStopApp: () -> Unit,
     monitorContent: @Composable () -> Unit,
 ) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
@@ -88,6 +89,7 @@ fun ControlScreen(
     var tab by rememberSaveable { mutableStateOf(ControlTab.Now) }
     var panicConfirm by remember { mutableStateOf(false) }
     var confirmForget by remember { mutableStateOf(false) }
+    var confirmStopApp by remember { mutableStateOf(false) }
     var settingsOpen by remember { mutableStateOf(false) }
     var sectionsExpanded by rememberSaveable { mutableStateOf(true) }
     var seenRejected by rememberSaveable { mutableStateOf(-1L) }
@@ -167,6 +169,13 @@ fun ControlScreen(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                 ) {
                     Text(stringResource(R.string.host_forget_short), style = StageText.Chip, color = StageColors.Fault)
+                }
+                TextButton(
+                    onClick = { confirmStopApp = true },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Text(stringResource(R.string.stop_app_short), style = StageText.Chip, color = StageColors.Fault)
                 }
             }
             if (sectionsExpanded) {
@@ -330,25 +339,73 @@ fun ControlScreen(
     }
     if (settingsOpen) {
         val wrapLabel = stringResource(R.string.wrap_long_text)
+        val liveLabel = stringResource(R.string.live_notifications_title)
         AlertDialog(
             onDismissRequest = { settingsOpen = false },
             title = { Text(stringResource(R.string.control_settings)) },
             text = {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(text = wrapLabel, style = StageText.Value, modifier = Modifier.weight(1f))
-                    Switch(
-                        checked = ui.wrapLongText,
-                        onCheckedChange = { viewModel.setWrapLongText(it) },
-                        modifier = Modifier.semantics { contentDescription = wrapLabel },
-                    )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(text = wrapLabel, style = StageText.Value, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = ui.wrapLongText,
+                            onCheckedChange = { viewModel.setWrapLongText(it) },
+                            modifier = Modifier.semantics { contentDescription = wrapLabel },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(text = liveLabel, style = StageText.Value, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = ui.liveNotifications,
+                            onCheckedChange = { viewModel.setLiveNotifications(it) },
+                            modifier = Modifier.semantics { contentDescription = liveLabel },
+                        )
+                    }
+                    Text(stringResource(R.string.live_notifications_hint), style = StageText.Hint)
+                    TextButton(
+                        onClick = {
+                            settingsOpen = false
+                            confirmStopApp = true
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text(stringResource(R.string.settings_stop_app), style = StageText.Chip, color = StageColors.Fault)
+                    }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { settingsOpen = false }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.dialog_dismiss), style = StageText.Chip, color = StageColors.Signal)
+                }
+            },
+        )
+    }
+    if (confirmStopApp) {
+        AlertDialog(
+            onDismissRequest = { confirmStopApp = false },
+            title = { Text(stringResource(R.string.stop_app_title)) },
+            text = { Text(stringResource(R.string.stop_app_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmStopApp = false
+                        onStopApp()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.stop_app_confirm), style = StageText.Chip, color = StageColors.Fault)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmStopApp = false }, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.dialog_dismiss), style = StageText.Chip, color = StageColors.Signal)
                 }
             },

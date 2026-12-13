@@ -97,6 +97,13 @@
     <string name="notification_next">Далее</string>
     <string name="notification_lufs_format">LUFS %1$s</string>
     <string name="notification_lufs_none">LUFS —</string>
+    <string name="live_notifications_title">Живые уведомления</string>
+    <string name="live_notifications_hint">Уведомление мониторинга при работающем мониторинге система убрать не даст — оно останется обычным, без живой строки.</string>
+    <string name="stop_app_short">СТОП</string>
+    <string name="settings_stop_app">Остановить приложение</string>
+    <string name="stop_app_title">Остановить приложение?</string>
+    <string name="stop_app_body">Пульт и мониторинг остановятся, приложение закроется. Подключение к хосту сохранится — при следующем запуске всё поднимется снова.</string>
+    <string name="stop_app_confirm">ОСТАНОВИТЬ</string>
     <string name="quality_none">нет связи</string>
     <string name="quality_weak">слабая</string>
     <string name="quality_medium">средняя</string>

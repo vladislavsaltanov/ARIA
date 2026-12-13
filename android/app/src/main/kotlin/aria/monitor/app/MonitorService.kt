@@ -19,6 +19,7 @@ import android.util.Log
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -68,10 +69,13 @@ class MonitorService : Service() {
         createMonitorChannel()
         ui.launch {
             val session = instance.session.filterNotNull().first()
-            session.state.notificationUpdates(NOTIFICATION_MIN_INTERVAL_MS) { session.hostNowUs() }.collect { tick ->
+            combine(
+                session.state.notificationUpdates(NOTIFICATION_MIN_INTERVAL_MS) { session.hostNowUs() },
+                AppStores.liveNotifications(this@MonitorService),
+            ) { tick, liveEnabled -> tick to liveEnabled }.collect { (tick, liveEnabled) ->
                 if (foreground && notificationsGranted()) {
                     getSystemService(NotificationManager::class.java)
-                        ?.notify(MONITOR_NOTIFICATION_ID, monitorNotification(tick, stopIntent(this@MonitorService)))
+                        ?.notify(MONITOR_NOTIFICATION_ID, monitorNotification(tick, stopIntent(this@MonitorService), liveEnabled))
                 }
             }
         }
@@ -110,7 +114,7 @@ class MonitorService : Service() {
         val session = instance.session.value
         val tick = session?.state?.value?.let { monitorTick(it, session.hostNowUs()) }
             ?: MonitorTick(LinkStatus.Offline, fallbackLiveInfo())
-        val notification = monitorNotification(tick, stopIntent(this))
+        val notification = monitorNotification(tick, stopIntent(this), AppStores.liveNotifications(this).value)
         try {
             if (Build.VERSION.SDK_INT >= TYPED_FOREGROUND_SDK) {
                 startForeground(MONITOR_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)

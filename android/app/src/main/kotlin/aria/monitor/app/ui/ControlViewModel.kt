@@ -25,6 +25,7 @@ data class ControlUiState(
     val effectiveRole: RemoteRole?,
     val preview: PreviewSettings = PreviewSettings(),
     val wrapLongText: Boolean = false,
+    val liveNotifications: Boolean = true,
 )
 
 class ControlViewModel(
@@ -41,14 +42,17 @@ class ControlViewModel(
     private var previewSaved = false
     private val savedWrapLongText = MutableStateFlow(false)
     private var wrapSaved = false
+    private val savedLiveNotifications = MutableStateFlow(true)
+    private var liveSaved = false
 
     val state: StateFlow<ControlUiState> =
-        combine(session.state, savedRole, savedPreview, savedWrapLongText) { control, saved, preview, wrap ->
+        combine(session.state, savedRole, savedPreview, savedWrapLongText, savedLiveNotifications) { control, saved, preview, wrap, live ->
             ControlUiState(
                 control = control,
                 effectiveRole = control.role ?: saved,
                 preview = preview,
                 wrapLongText = wrap,
+                liveNotifications = live,
             )
         }.stateIn(
             viewModelScope,
@@ -64,6 +68,10 @@ class ControlViewModel(
         viewModelScope.launch {
             val loaded = store.loadWrapLongText()
             if (!wrapSaved) savedWrapLongText.value = loaded
+        }
+        viewModelScope.launch {
+            val loaded = store.loadLiveNotifications()
+            if (!liveSaved) savedLiveNotifications.value = loaded
         }
         viewModelScope.launch {
             val loaded = store.loadPairingRole()
@@ -113,6 +121,12 @@ class ControlViewModel(
         wrapSaved = true
         savedWrapLongText.value = wrap
         scope.launch { store.saveWrapLongText(wrap) }
+    }
+
+    fun setLiveNotifications(enabled: Boolean) {
+        liveSaved = true
+        savedLiveNotifications.value = enabled
+        scope.launch { store.saveLiveNotifications(enabled) }
     }
 
     fun savePreview(settings: PreviewSettings) {

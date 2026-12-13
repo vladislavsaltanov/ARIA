@@ -52,4 +52,6 @@ interface SettingsStore {
     suspend fun savePreviewSettings(settings: PreviewSettings)
     suspend fun loadWrapLongText(): Boolean
     suspend fun saveWrapLongText(wrap: Boolean)
+    suspend fun loadLiveNotifications(): Boolean
+    suspend fun saveLiveNotifications(enabled: Boolean)
 }

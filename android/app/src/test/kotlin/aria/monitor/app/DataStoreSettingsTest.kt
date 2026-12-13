@@ -217,6 +217,23 @@ class DataStoreSettingsTest {
     }
 
     @Test
+    fun liveNotificationsRoundTrip() = realTest {
+        assertTrue(store.loadLiveNotifications())
+
+        store.saveLiveNotifications(false)
+
+        assertFalse(store.loadLiveNotifications())
+
+        store.saveLiveNotifications(true)
+
+        assertTrue(store.loadLiveNotifications())
+
+        dataStore.edit { it[stringPreferencesKey("live_notifications")] = "false" }
+
+        assertTrue(store.loadLiveNotifications())
+    }
+
+    @Test
     fun wrapLongTextRoundTrip() = realTest {
         assertFalse(store.loadWrapLongText())
 

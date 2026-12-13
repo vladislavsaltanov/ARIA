@@ -266,14 +266,31 @@ class LiveNotificationTest {
 
     @Test
     fun controlNotificationGateRequiresControlRoleAndNoMonitor() {
-        assertTrue(controlNotificationActive(ControlLink.Online, aria.monitor.core.RemoteRole.Control, monitorActive = false))
-        assertTrue(controlNotificationActive(ControlLink.Connecting, aria.monitor.core.RemoteRole.Control, monitorActive = false))
-        assertEquals(false, controlNotificationActive(ControlLink.Online, aria.monitor.core.RemoteRole.Control, monitorActive = true))
-        assertEquals(false, controlNotificationActive(ControlLink.ListenOnly, aria.monitor.core.RemoteRole.Listen, monitorActive = false))
-        assertEquals(false, controlNotificationActive(ControlLink.ListenOnly, aria.monitor.core.RemoteRole.Listen, monitorActive = true))
-        assertEquals(false, controlNotificationActive(ControlLink.Idle, aria.monitor.core.RemoteRole.Control, monitorActive = false))
-        assertEquals(false, controlNotificationActive(ControlLink.Online, null, monitorActive = false))
-        assertEquals(false, controlNotificationActive(ControlLink.Denied, null, monitorActive = false))
+        assertTrue(controlNotificationActive(ControlLink.Online, aria.monitor.core.RemoteRole.Control, monitorActive = false, liveEnabled = true))
+        assertTrue(controlNotificationActive(ControlLink.Connecting, aria.monitor.core.RemoteRole.Control, monitorActive = false, liveEnabled = true))
+        assertEquals(false, controlNotificationActive(ControlLink.Online, aria.monitor.core.RemoteRole.Control, monitorActive = true, liveEnabled = true))
+        assertEquals(false, controlNotificationActive(ControlLink.ListenOnly, aria.monitor.core.RemoteRole.Listen, monitorActive = false, liveEnabled = true))
+        assertEquals(false, controlNotificationActive(ControlLink.ListenOnly, aria.monitor.core.RemoteRole.Listen, monitorActive = true, liveEnabled = true))
+        assertEquals(false, controlNotificationActive(ControlLink.Idle, aria.monitor.core.RemoteRole.Control, monitorActive = false, liveEnabled = true))
+        assertEquals(false, controlNotificationActive(ControlLink.Online, null, monitorActive = false, liveEnabled = true))
+        assertEquals(false, controlNotificationActive(ControlLink.Denied, null, monitorActive = false, liveEnabled = true))
+        assertEquals(false, controlNotificationActive(ControlLink.Online, aria.monitor.core.RemoteRole.Control, monitorActive = false, liveEnabled = false))
+    }
+
+    @Test
+    fun livePresentationGateCombinesToggleSdkAndPermission() {
+        assertTrue(livePresentationAllowed(sdkInt = 36, canPostPromoted = true, liveEnabled = true))
+        assertEquals(false, livePresentationAllowed(sdkInt = 36, canPostPromoted = true, liveEnabled = false))
+        assertEquals(false, livePresentationAllowed(sdkInt = 35, canPostPromoted = true, liveEnabled = true))
+        assertEquals(false, livePresentationAllowed(sdkInt = 36, canPostPromoted = false, liveEnabled = true))
+    }
+
+    @Test
+    fun liveChannelsUseDefaultImportanceOnVersionedIds() {
+        assertEquals("monitor_v2", MONITOR_CHANNEL)
+        assertEquals("control_v2", CONTROL_CHANNEL)
+        assertEquals(android.app.NotificationManager.IMPORTANCE_DEFAULT, MONITOR_CHANNEL_IMPORTANCE)
+        assertEquals(android.app.NotificationManager.IMPORTANCE_DEFAULT, CONTROL_CHANNEL_IMPORTANCE)
     }
 
     @Test

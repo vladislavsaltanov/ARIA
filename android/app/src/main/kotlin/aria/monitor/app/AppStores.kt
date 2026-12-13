@@ -21,6 +21,8 @@ internal object AppStores {
 
     private var roleFlow: StateFlow<RemoteRole?>? = null
 
+    private var liveNotificationsFlow: StateFlow<Boolean>? = null
+
     @SuppressLint("StaticFieldLeak")
     private var sessions: ServiceSessionSource? = null
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -56,6 +58,12 @@ internal object AppStores {
                 startControlNotifications(context, it)
             }
         }
+
+    @Synchronized
+    fun liveNotifications(context: Context): StateFlow<Boolean> =
+        liveNotificationsFlow ?: settings(context).liveNotifications
+            .stateIn(scope, SharingStarted.Eagerly, true)
+            .also { liveNotificationsFlow = it }
 
     @Synchronized
     fun controlRole(context: Context): StateFlow<RemoteRole?> =

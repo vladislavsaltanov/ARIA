@@ -19,7 +19,10 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import java.io.File
 import java.io.IOException
 
@@ -38,6 +41,7 @@ private val PREVIEW_MUTED = booleanPreferencesKey("preview_muted")
 private val PREVIEW_GAIN_PCT = doublePreferencesKey("preview_gain_pct")
 private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
 private val WRAP_LONG_TEXT = booleanPreferencesKey("wrap_long_text")
+private val LIVE_NOTIFICATIONS = booleanPreferencesKey("live_notifications")
 private val PORTS = 1..65535
 private const val TAG = "AriaMonitor"
 
@@ -133,6 +137,14 @@ internal class DataStoreSettings(
     override suspend fun loadWrapLongText(): Boolean = read()[WRAP_LONG_TEXT] as? Boolean ?: false
 
     override suspend fun saveWrapLongText(wrap: Boolean) = write { it[WRAP_LONG_TEXT] = wrap }
+
+    override suspend fun loadLiveNotifications(): Boolean = read()[LIVE_NOTIFICATIONS] as? Boolean ?: true
+
+    override suspend fun saveLiveNotifications(enabled: Boolean) = write { it[LIVE_NOTIFICATIONS] = enabled }
+
+    val liveNotifications: Flow<Boolean> = dataStore.data
+        .map { it[LIVE_NOTIFICATIONS] ?: true }
+        .catch { emit(true) }
 
     override suspend fun isDone(): Boolean = read()[ONBOARDING_DONE] as? Boolean == true
 
