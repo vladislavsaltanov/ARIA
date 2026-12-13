@@ -50,6 +50,40 @@ public sealed class NormalizeCodecTests
         Assert.Null(parsed.TargetLufs);
     }
 
+    [Fact]
+    public void SetNormalizeSettings_WrongTypedEnabled_FailsToParse()
+    {
+        var id = Guid.NewGuid();
+
+        Assert.False(CommandCodec.TryParse(Json("{\"type\":\"set_normalize_settings\",\"project\":\"" + id + "\",\"enabled\":\"true\",\"target_lufs\":-14}"), out _, out _, out _));
+    }
+
+    [Fact]
+    public void SetNormalizeSettings_WrongTypedTarget_FailsToParse()
+    {
+        var id = Guid.NewGuid();
+
+        Assert.False(CommandCodec.TryParse(Json("{\"type\":\"set_normalize_settings\",\"project\":\"" + id + "\",\"enabled\":true,\"target_lufs\":\"-14\"}"), out _, out _, out _));
+    }
+
+    [Fact]
+    public void SetNormalizeSettings_MissingProject_FailsToParse()
+    {
+        Assert.False(CommandCodec.TryParse(Json("{\"type\":\"set_normalize_settings\",\"enabled\":true,\"target_lufs\":-14}"), out _, out _, out _));
+    }
+
+    [Fact]
+    public void SetNormalizeSettings_InvalidProjectGuid_FailsToParse()
+    {
+        Assert.False(CommandCodec.TryParse(Json("{\"type\":\"set_normalize_settings\",\"project\":\"not-a-guid\",\"enabled\":true,\"target_lufs\":-14}"), out _, out _, out _));
+    }
+
+    [Fact]
+    public void SetNormalizeSettings_NonStringProject_FailsToParse()
+    {
+        Assert.False(CommandCodec.TryParse(Json("{\"type\":\"set_normalize_settings\",\"project\":123,\"enabled\":true,\"target_lufs\":-14}"), out _, out _, out _));
+    }
+
     private static string GlobalJson(string extra = "") =>
         "{\"client\":\"c\",\"seq\":1,\"command\":{\"type\":\"set_global_audio\","
         + "\"pan\":0,\"mono\":false,\"hpf_hz\":0,\"eq\":{\"bands\":["
@@ -80,10 +114,10 @@ public sealed class NormalizeCodecTests
     }
 
     [Fact]
-    public void SetGlobalAudio_UnorderedZones_Throws()
+    public void SetGlobalAudio_UnorderedZones_FailsToParse()
     {
         var json = GlobalJson(",\"meter_zones\":{\"green_db\":-9,\"yellow_db\":-15,\"red_db\":-5}");
 
-        Assert.Throws<FormatException>(() => CommandCodec.TryParse(json, out _, out _, out _));
+        Assert.False(CommandCodec.TryParse(json, out _, out _, out _));
     }
 }

@@ -104,14 +104,13 @@ public sealed class SetProjectSettingsCodecTests
     }
 
     [Fact]
-    public void InvalidEqBandCount_Throws()
+    public void InvalidEqBandCount_FailsToParse()
     {
         var project = Guid.NewGuid();
         var command = "{\"type\":\"set_project_settings\",\"project\":\"" + project
             + "\",\"settings\":{\"eq\":" + EqJson(bands: 6) + "}}";
 
-        Assert.Throws<FormatException>(() =>
-            CommandCodec.TryParse(Json(command), out _, out _, out _));
+        Assert.False(CommandCodec.TryParse(Json(command), out _, out _, out _));
     }
 
     [Fact]
