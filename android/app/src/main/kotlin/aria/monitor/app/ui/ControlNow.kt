@@ -90,26 +90,23 @@ private val SeekThumbSize = 16.dp
 private val SeekTrackHeight = 4.dp
 private val SeekTrackShape = RoundedCornerShape(2.dp)
 
-internal fun trackWindowMs(current: DeckContent?): Long? {
+internal fun trackTotalEndMs(current: DeckContent?): Long? {
     val deck = current ?: return null
     val endMs = deck.cueOutMs ?: deck.durationMs ?: return null
-    val windowMs = endMs - (deck.cueInMs ?: 0L)
-    return windowMs.takeIf { it > 0 }
+    return endMs.takeIf { it > 0 }
 }
 
 internal fun seekPositionMs(current: DeckContent?, ratio: Float): Long? {
-    val deck = current ?: return null
-    val windowMs = trackWindowMs(deck) ?: return null
+    val totalEndMs = trackTotalEndMs(current) ?: return null
     val clamped = ratio.coerceIn(RATIO_MIN, RATIO_MAX)
-    return floor((deck.cueInMs ?: 0L).toDouble() + clamped.toDouble() * windowMs.toDouble() + 0.5).toLong()
+    return floor(clamped.toDouble() * totalEndMs.toDouble() + 0.5).toLong().coerceIn(0L, totalEndMs)
 }
 
 internal fun seekBarRatio(current: DeckContent?, positionMs: Long?, dragRatio: Float?): Float {
     dragRatio?.let { return it.coerceIn(RATIO_MIN, RATIO_MAX) }
-    val windowMs = trackWindowMs(current) ?: return RATIO_MIN
+    val totalEndMs = trackTotalEndMs(current) ?: return RATIO_MIN
     val position = positionMs ?: return RATIO_MIN
-    val cueInMs = current?.cueInMs ?: 0L
-    return ((position - cueInMs).toFloat() / windowMs.toFloat()).coerceIn(RATIO_MIN, RATIO_MAX)
+    return (position.toFloat() / totalEndMs.toFloat()).coerceIn(RATIO_MIN, RATIO_MAX)
 }
 
 internal fun seekRatioAt(xPx: Float, widthPx: Float): Float {
@@ -343,9 +340,9 @@ private fun NowPanel(content: @Composable () -> Unit) {
 
 @Composable
 private fun SeekBar(control: ControlState, current: DeckContent?, online: Boolean, send: (RemoteCommand) -> Unit) {
-    val windowMs = trackWindowMs(current)
+    val totalEndMs = trackTotalEndMs(current)
     var dragRatio by remember(current?.trackId) { mutableStateOf<Float?>(null) }
-    val enabled = online && windowMs != null && current != null
+    val enabled = online && totalEndMs != null && current != null
     val ratio = seekBarRatio(current, control.positionMs, dragRatio)
     val previewMs = dragRatio?.let { seekPositionMs(current, it) }
     val elapsedText = formatClockMs(previewMs ?: control.positionMs)

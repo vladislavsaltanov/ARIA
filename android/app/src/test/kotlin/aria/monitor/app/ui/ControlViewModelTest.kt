@@ -426,27 +426,33 @@ class ControlViewModelTest {
     }
 
     @Test
-    fun trackWindowMsUsesCueOutWhenPresentAndDurationOtherwise() {
-        assertEquals(160_000L, trackWindowMs(deck(cueInMs = 10_000, cueOutMs = 170_000, durationMs = 180_000)))
-        assertEquals(170_000L, trackWindowMs(deck(cueInMs = 10_000, cueOutMs = null, durationMs = 180_000)))
-        assertEquals(180_000L, trackWindowMs(deck(cueInMs = null, cueOutMs = null, durationMs = 180_000)))
-        assertEquals(170_000L, trackWindowMs(deck(cueInMs = 10_000, cueOutMs = 180_000, durationMs = null)))
-        assertEquals(null, trackWindowMs(null))
-        assertEquals(null, trackWindowMs(deck(cueInMs = null, cueOutMs = null, durationMs = null)))
-        assertEquals(null, trackWindowMs(deck(cueInMs = 100_000, cueOutMs = 90_000, durationMs = 180_000)))
-        assertEquals(null, trackWindowMs(deck(cueInMs = 100_000, cueOutMs = 100_000, durationMs = 180_000)))
+    fun trackTotalEndMsUsesCueOutWhenPresentAndDurationOtherwise() {
+        assertEquals(170_000L, trackTotalEndMs(deck(cueInMs = 10_000, cueOutMs = 170_000, durationMs = 180_000)))
+        assertEquals(180_000L, trackTotalEndMs(deck(cueInMs = 10_000, cueOutMs = null, durationMs = 180_000)))
+        assertEquals(180_000L, trackTotalEndMs(deck(cueInMs = null, cueOutMs = null, durationMs = 180_000)))
+        assertEquals(180_000L, trackTotalEndMs(deck(cueInMs = 10_000, cueOutMs = 180_000, durationMs = null)))
+        assertEquals(null, trackTotalEndMs(null))
+        assertEquals(null, trackTotalEndMs(deck(cueInMs = null, cueOutMs = null, durationMs = null)))
+        assertEquals(90_000L, trackTotalEndMs(deck(cueInMs = 100_000, cueOutMs = 90_000, durationMs = 180_000)))
+        assertEquals(100_000L, trackTotalEndMs(deck(cueInMs = 100_000, cueOutMs = 100_000, durationMs = 180_000)))
+        assertEquals(165_000L, trackTotalEndMs(deck(cueInMs = 100_000, cueOutMs = null, durationMs = 165_000)))
+        assertEquals(null, trackTotalEndMs(deck(cueInMs = null, cueOutMs = null, durationMs = 0)))
     }
 
     @Test
-    fun seekPositionMsMapsRatioOntoTheTrackWindowAndClamps() {
+    fun seekPositionMsMapsRatioOntoTheTotalEndAndClamps() {
         val current = deck(cueInMs = 10_000, cueOutMs = 170_000, durationMs = 180_000)
-        assertEquals(10_000L, seekPositionMs(current, 0f))
-        assertEquals(90_000L, seekPositionMs(current, 0.5f))
+        assertEquals(0L, seekPositionMs(current, 0f))
+        assertEquals(85_000L, seekPositionMs(current, 0.5f))
         assertEquals(170_000L, seekPositionMs(current, 1f))
-        assertEquals(10_000L, seekPositionMs(current, -0.5f))
+        assertEquals(0L, seekPositionMs(current, -0.5f))
         assertEquals(170_000L, seekPositionMs(current, 1.5f))
         assertEquals(null, seekPositionMs(null, 0.5f))
         assertEquals(null, seekPositionMs(deck(cueInMs = null, cueOutMs = null, durationMs = null), 0.5f))
+        val gospodin = deck(trackId = "t-gospodin", cueInMs = 100_000, cueOutMs = null, durationMs = 165_000)
+        assertEquals(0L, seekPositionMs(gospodin, 0f))
+        assertEquals(100_650L, seekPositionMs(gospodin, 0.61f))
+        assertEquals(165_000L, seekPositionMs(gospodin, 1f))
     }
 
     @Test
@@ -462,6 +468,10 @@ class ControlViewModelTest {
         assertEquals(0f, seekBarRatio(null, 101_000, null), 0.0001f)
         assertEquals(0f, seekBarRatio(playingDeck, null, null), 0.0001f)
         assertEquals(1f, seekBarRatio(playingDeck, 999_000, null), 0.0001f)
+        val gospodin = deck(trackId = "t-gospodin", cueInMs = 100_000, cueOutMs = null, durationMs = 165_000)
+        assertEquals(100_000f / 165_000f, seekBarRatio(gospodin, 100_000, null), 0.0001f)
+        assertEquals(0f, seekBarRatio(gospodin, 0, null), 0.0001f)
+        assertEquals(1f, seekBarRatio(gospodin, 999_000, null), 0.0001f)
     }
 
     @Test
