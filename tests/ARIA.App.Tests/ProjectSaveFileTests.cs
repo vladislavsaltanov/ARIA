@@ -261,4 +261,79 @@ public sealed class ProjectSaveFileTests
             Directory.Delete(root, true);
         }
     }
+
+    [Fact]
+    public async Task SaveProjectFile_WithZipAssociation_RewritesSameZip()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        try
+        {
+            var wav = TestWav.Write(Path.Combine(root, "src"), "song.wav");
+            var track = new Track(TrackId.New(), wav, "song", TimeSpan.FromMinutes(1), new TrackDefaults());
+            var project = new Project(ProjectId.New(), "ZipSave", [new ProjectEntry(EntryId.New(), new TrackContent(track.Id))], FullSettings());
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            bus.Submit(new ClientId("setup"), 1, new LoadShow([track], [project], project.Id));
+            var chooserCalls = 0;
+            using var vm = new ProjectsViewModel(
+                bus,
+                () => [track],
+                saveKindPicker: () =>
+                {
+                    chooserCalls++;
+                    return Task.FromResult<ProjectSaveKind?>(ProjectSaveKind.File);
+                });
+            var zipPath = Path.Combine(root, "project.aria.zip");
+            vm.ExportZipToFile(zipPath, vm.SelectedProject!);
+
+            SubmitSettings(bus, project.Id, FullSettings() with { GainOffsetDb = 7.5 });
+            await vm.SaveProjectFileCommand.ExecuteAsync(null);
+
+            Assert.Equal(0, chooserCalls);
+            using var archive = System.IO.Compression.ZipFile.OpenRead(zipPath);
+            var entry = Assert.Single(archive.Entries, e => e.FullName.EndsWith("project.json"));
+            using var reader = new StreamReader(entry.Open());
+            Assert.Contains("\"gainOffsetDb\": 7.5", await reader.ReadToEndAsync());
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
+
+    [Fact]
+    public async Task SaveProjectFile_CorruptAssociationEntry_FallsBackToChooser()
+    {
+        var root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        try
+        {
+            var wav = TestWav.Write(Path.Combine(root, "src"), "song.wav");
+            var track = new Track(TrackId.New(), wav, "song", TimeSpan.FromMinutes(1), new TrackDefaults());
+            var project = new Project(ProjectId.New(), "CorruptMap", [new ProjectEntry(EntryId.New(), new TrackContent(track.Id))], FullSettings());
+            var mapPath = Path.Combine(root, "project-files.json");
+            File.WriteAllText(mapPath, "{\"" + project.Id.Value + "\": {\"Kind\": \"folder\", \"Path\": \"\"}}");
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            bus.Submit(new ClientId("setup"), 1, new LoadShow([track], [project], project.Id));
+            var chooserCalls = 0;
+            var dir = Path.Combine(root, "chosen");
+            using var vm = new ProjectsViewModel(
+                bus,
+                () => [track],
+                saveKindPicker: () =>
+                {
+                    chooserCalls++;
+                    return Task.FromResult<ProjectSaveKind?>(ProjectSaveKind.Folder);
+                },
+                projectFilesPath: mapPath,
+                exportFolderPicker: () => Task.FromResult<IReadOnlyList<string>>([dir]));
+
+            await vm.SaveProjectFileCommand.ExecuteAsync(null);
+
+            Assert.Equal(1, chooserCalls);
+            Assert.Contains("\"gainOffsetDb\": -3.5", FolderProjectJson(dir));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
 }

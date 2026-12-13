@@ -514,7 +514,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             }
             foreach (var (key, dto) in loaded)
             {
-                if (!Guid.TryParse(key, out var guid) || !KindFromName(dto.Kind, out var kind))
+                if (!Guid.TryParse(key, out var guid) || dto is null || string.IsNullOrWhiteSpace(dto.Path) || !KindFromName(dto.Kind, out var kind))
                 {
                     continue;
                 }
