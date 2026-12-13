@@ -111,7 +111,7 @@ public sealed class ShowAutosaver : IDisposable
         {
             try
             {
-                _libraryStore.Upsert(tracks, snapshot.Show.Projects);
+                _libraryStore.Upsert(tracks, snapshot.Show.Projects, snapshot.Mixer.EffectiveGlobal.Numbering);
                 _libraryFailed = false;
                 _upsertedTracks = tracks;
                 _upsertedProjects = snapshot.Show.Projects;

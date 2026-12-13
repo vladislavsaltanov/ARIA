@@ -224,7 +224,7 @@ public sealed class ShowAutosaverTests : IDisposable
     {
         public bool Fail;
 
-        public void Upsert(ImmutableArray<Track> tracks, ImmutableArray<Project> projects)
+        public void Upsert(ImmutableArray<Track> tracks, ImmutableArray<Project> projects, NumberingMode globalNumbering = NumberingMode.TracksOnly)
         {
             if (Fail)
             {

@@ -863,7 +863,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             File.Copy(source, dest, overwrite: true);
         }
-        File.WriteAllText(ProjectFolder.ProjectPath(dir), ProjectFormat.Export(target.Name, entries, scripts, settings));
+        File.WriteAllText(ProjectFolder.ProjectPath(dir), ProjectFormat.Export(target.Name, entries, scripts, settings, LiveGlobalNumbering()));
         _projectDirs[target.Id] = dir;
         RecordProjectFile(target.Id, ProjectSaveKind.Folder, dir);
     }
@@ -962,7 +962,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     public void ExportZipToFile(string zipPath, ProjectVm target)
     {
         var (entries, scripts, settings, copies) = BuildPackagedModel(target, null);
-        ProjectFolder.BuildZip(zipPath, ProjectFormat.Export(target.Name, entries, scripts, settings), copies.Select(copy => copy.Source));
+        ProjectFolder.BuildZip(zipPath, ProjectFormat.Export(target.Name, entries, scripts, settings, LiveGlobalNumbering()), copies.Select(copy => copy.Source));
         RecordProjectFile(target.Id, ProjectSaveKind.Zip, zipPath);
     }
 
@@ -1150,8 +1150,10 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     private string ExportDocument(ProjectVm target)
     {
         var (entries, scripts, settings) = CollectExportModel(target, path => path);
-        return ProjectFormat.Export(target.Name, entries, scripts, settings);
+        return ProjectFormat.Export(target.Name, entries, scripts, settings, LiveGlobalNumbering());
     }
+
+    private NumberingMode LiveGlobalNumbering() => _bus.Snapshot().Mixer.EffectiveGlobal.Numbering;
 
     private (List<ProjectExportEntry> Entries, List<ProjectExportScript> Scripts, ProjectSettings? Settings) CollectExportModel(ProjectVm target, Func<string, string> mapPath)
     {

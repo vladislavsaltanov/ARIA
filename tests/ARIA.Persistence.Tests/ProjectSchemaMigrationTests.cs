@@ -238,6 +238,7 @@ public sealed class ProjectSchemaMigrationTests : IDisposable
     [InlineData("{\"CountNotesInNumbering\":false}", null)]
     [InlineData("{\"Numbering\":\"Off\",\"CountNotesInNumbering\":true}", NumberingMode.Off)]
     [InlineData("{\"Numbering\":\"TracksOnly\"}", NumberingMode.TracksOnly)]
+    [InlineData("{\"Numbering\":null,\"CountNotesInNumbering\":true}", null)]
     public void ProjectSettings_LegacyNumberingJson_Loads(string settingsJson, NumberingMode? expected)
     {
         var track = TestFactory.Track("base");
@@ -277,6 +278,56 @@ public sealed class ProjectSchemaMigrationTests : IDisposable
         using var reloaded = new JsonSnapshotStore(_snapPath);
 
         Assert.Equal(NumberingMode.TracksOnly, reloaded.LoadLatest()!.EffectiveGlobal.Numbering);
+    }
+
+    [Theory]
+    [InlineData(null, NumberingMode.All, true)]
+    [InlineData(null, NumberingMode.TracksOnly, false)]
+    [InlineData(null, NumberingMode.Off, false)]
+    [InlineData(NumberingMode.All, NumberingMode.Off, true)]
+    [InlineData(NumberingMode.Off, NumberingMode.All, false)]
+    public void LibraryUpsert_LegacyBool_IsEffectiveNumbering(NumberingMode? projectMode, NumberingMode globalMode, bool expectedLegacy)
+    {
+        var track = TestFactory.Track("base");
+        var project = TestFactory.Project("Main", TestFactory.Entry(track)) with { Settings = new ProjectSettings(Numbering: projectMode) };
+        using (var store = new SqliteLibraryStore(_dbPath))
+        {
+            store.Upsert([track], [project], globalMode);
+        }
+
+        string settingsJson;
+        using (var connection = new SqliteConnection($"Data Source={_dbPath};Pooling=false"))
+        {
+            connection.Open();
+            using var read = connection.CreateCommand();
+            read.CommandText = "SELECT settings FROM projects";
+            settingsJson = (string)read.ExecuteScalar()!;
+        }
+
+        Assert.Contains($"\"CountNotesInNumbering\":{(expectedLegacy ? "true" : "false")}", settingsJson);
+        using var reloaded = new SqliteLibraryStore(_dbPath);
+        Assert.Equal(projectMode, Assert.Single(reloaded.Load().Projects).Settings!.Numbering);
+    }
+
+    [Fact]
+    public void SnapshotSave_LegacyBool_IsEffectiveNumbering_ForInheritingProject()
+    {
+        var track = TestFactory.Track("base");
+        var project = TestFactory.Project("Main", TestFactory.Entry(track)) with { Settings = new ProjectSettings() };
+        var document = new ShowDocument([track], [project], project.Id, [], 0, TimeSpan.Zero, TimeSpan.Zero, false, [], DateTimeOffset.UtcNow, GlobalAudioSettings.Default with { Numbering = NumberingMode.All });
+        using (var store = new JsonSnapshotStore(_snapPath))
+        {
+            store.Save(document);
+        }
+
+        var json = File.ReadAllText(_snapPath);
+
+        Assert.Contains("\"CountNotesInNumbering\":true", json);
+        Assert.Contains("\"Numbering\":null", json);
+        using var reloaded = new JsonSnapshotStore(_snapPath);
+        var loaded = reloaded.LoadLatest()!;
+        Assert.Equal(NumberingMode.All, loaded.EffectiveGlobal.Numbering);
+        Assert.Null(Assert.Single(loaded.Projects).Settings!.Numbering);
     }
 
     private static ProjectSettings FullSettings() => new(

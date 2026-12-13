@@ -293,6 +293,20 @@ public sealed class NoteEntryViewModelTests
     }
 
     [Fact]
+    public void Export_InheritingProject_GlobalAll_WritesLegacyTrue()
+    {
+        var (bus, _, vm) = SetupWith(new ProjectSettings(), TrackEntry());
+        using var _ = vm;
+
+        bus.Submit(new ClientId("test"), 60, new SetGlobalAudio(GlobalAudioSettings.Default with { Numbering = NumberingMode.All }));
+
+        var json = vm.ExportSelectedDocument();
+
+        Assert.Contains("\"countNotesInNumbering\": true", json);
+        Assert.Contains("\"numbering\": null", json);
+    }
+
+    [Fact]
     public void RowEndActionBadge_UsesProjectDefault()
     {
         var (_, _, vm) = SetupWith(new ProjectSettings(DefaultEndAction: EndAction.Pause), TrackEntry());

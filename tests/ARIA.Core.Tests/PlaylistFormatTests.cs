@@ -308,14 +308,50 @@ public sealed class ProjectFormatTests
     }
 
     [Fact]
-    public void Export_InheritNumbering_OmitsNumbering_WritesLegacyFalse()
+    public void Export_InheritNumbering_WritesExplicitNull_WritesLegacyFalse()
     {
         var entries = ImmutableArray.Create(new ProjectExportEntry("/audio/one.flac"));
 
         var json = ProjectFormat.Export("Вечер", entries, [], new ProjectSettings());
 
-        Assert.DoesNotContain("\"numbering\"", json);
+        Assert.Contains("\"numbering\": null", json);
         Assert.Contains("\"countNotesInNumbering\": false", json);
+        Assert.Null(ProjectFormat.ToSettings(ProjectFormat.Import(json).Settings)!.Numbering);
+    }
+
+    [Theory]
+    [InlineData(null, NumberingMode.All, true)]
+    [InlineData(null, NumberingMode.TracksOnly, false)]
+    [InlineData(null, NumberingMode.Off, false)]
+    [InlineData(NumberingMode.All, NumberingMode.Off, true)]
+    [InlineData(NumberingMode.TracksOnly, NumberingMode.All, false)]
+    [InlineData(NumberingMode.Off, NumberingMode.All, false)]
+    public void Export_LegacyBool_IsEffectiveNumbering(NumberingMode? projectMode, NumberingMode globalMode, bool expectedLegacy)
+    {
+        var entries = ImmutableArray.Create(new ProjectExportEntry("/audio/one.flac"));
+
+        var json = ProjectFormat.Export("Вечер", entries, [], new ProjectSettings(Numbering: projectMode), globalMode);
+
+        Assert.Contains($"\"countNotesInNumbering\": {(expectedLegacy ? "true" : "false")}", json);
+        if (projectMode is { } mode)
+        {
+            Assert.Contains($"\"numbering\": \"{mode}\"", json);
+        }
+        else
+        {
+            Assert.Contains("\"numbering\": null", json);
+        }
+    }
+
+    [Fact]
+    public void Export_InheritGlobalAll_RoundTripsAsInherit_WithLegacyTrue()
+    {
+        var entries = ImmutableArray.Create(new ProjectExportEntry("/audio/one.flac"));
+
+        var json = ProjectFormat.Export("Вечер", entries, [], new ProjectSettings(), NumberingMode.All);
+
+        Assert.Contains("\"countNotesInNumbering\": true", json);
+        Assert.Contains("\"numbering\": null", json);
         Assert.Null(ProjectFormat.ToSettings(ProjectFormat.Import(json).Settings)!.Numbering);
     }
 

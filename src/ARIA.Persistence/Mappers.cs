@@ -2,6 +2,7 @@ namespace Aria.Persistence;
 
 using System.Collections.Immutable;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Aria.Core.Model;
 
 internal static class DtoJson
@@ -114,7 +115,7 @@ internal static class AudioMapper
                 dto.NormalizeEnabled,
                 ParseNumbering(dto.Numbering, NumberingMode.TracksOnly));
 
-    public static ProjectSettingsDto? ToDto(ProjectSettings? settings) =>
+    public static ProjectSettingsDto? ToDto(ProjectSettings? settings, NumberingMode globalNumbering = NumberingMode.TracksOnly) =>
         settings is null
             ? null
             : new ProjectSettingsDto
@@ -132,7 +133,7 @@ internal static class AudioMapper
                 Eq = settings.Eq is null ? null : ToDto(settings.Eq),
                 GainOffsetDb = settings.GainOffsetDb,
                 Numbering = settings.Numbering?.ToString(),
-                CountNotesInNumbering = settings.Numbering == NumberingMode.All,
+                CountNotesInNumbering = settings.EffectiveNumbering(globalNumbering) == NumberingMode.All,
             };
 
     public static ProjectSettings? ToDomain(ProjectSettingsDto? dto) =>
@@ -151,8 +152,8 @@ internal static class AudioMapper
                 NormalizeTargetLufs: dto.NormalizeTargetLufs,
                 Eq: dto.Eq is null ? null : ToDomain(dto.Eq),
                 GainOffsetDb: dto.GainOffsetDb,
-                Numbering: dto.Numbering is not null
-                    ? ParseNumberingOrNull(dto.Numbering)
+                Numbering: dto.NumberingPresent
+                    ? dto.Numbering is null ? null : ParseNumberingOrNull(dto.Numbering)
                     : dto.CountNotesInNumbering == true ? NumberingMode.All : null);
 
     private static NumberingMode ParseNumbering(string? value, NumberingMode fallback) =>
@@ -235,7 +236,23 @@ internal sealed class ProjectSettingsDto
     public double? NormalizeTargetLufs { get; set; }
     public EqDto? Eq { get; set; }
     public double? GainOffsetDb { get; set; }
-    public string? Numbering { get; set; }
+
+    private string? _numbering;
+    private bool _numberingPresent;
+
+    public string? Numbering
+    {
+        get => _numbering;
+        set
+        {
+            _numbering = value;
+            _numberingPresent = true;
+        }
+    }
+
+    [JsonIgnore]
+    public bool NumberingPresent => _numberingPresent;
+
     public bool? CountNotesInNumbering { get; set; }
 }
 
@@ -357,12 +374,12 @@ internal static class ProjectMapper
             : null;
     }
 
-    public static ProjectDto ToDto(Project project) => new()
+    public static ProjectDto ToDto(Project project, NumberingMode globalNumbering = NumberingMode.TracksOnly) => new()
     {
         Id = project.Id.Value,
         Name = project.Name,
         Entries = [.. project.Entries.Select(ToDto)],
-        Settings = AudioMapper.ToDto(project.Settings),
+        Settings = AudioMapper.ToDto(project.Settings, globalNumbering),
     };
 
     public static Project ToDomain(ProjectDto dto) => new(

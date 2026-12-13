@@ -280,7 +280,7 @@ public sealed class SnapshotDurabilityTests : IDisposable
     {
         public int Upserts { get; private set; }
 
-        public void Upsert(ImmutableArray<Track> tracks, ImmutableArray<Project> projects) => Upserts++;
+        public void Upsert(ImmutableArray<Track> tracks, ImmutableArray<Project> projects, NumberingMode globalNumbering = NumberingMode.TracksOnly) => Upserts++;
 
         public (ImmutableArray<Track> Tracks, ImmutableArray<Project> Projects) Load() => ([], []);
 

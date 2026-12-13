@@ -41,8 +41,26 @@ public sealed record ProjectFileSettings(
     [property: JsonPropertyName("normalizeTargetLufs")] double? NormalizeTargetLufs = null,
     [property: JsonPropertyName("eq")] ProjectFileEq? Eq = null,
     [property: JsonPropertyName("gainOffsetDb")] double? GainOffsetDb = null,
-    [property: JsonPropertyName("numbering")] string? Numbering = null,
-    [property: JsonPropertyName("countNotesInNumbering")] bool CountNotesInNumbering = false);
+    [property: JsonPropertyName("countNotesInNumbering")] bool CountNotesInNumbering = false)
+{
+    private string? _numbering;
+    private bool _numberingPresent;
+
+    [JsonPropertyName("numbering")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.Never)]
+    public string? Numbering
+    {
+        get => _numbering;
+        init
+        {
+            _numbering = value;
+            _numberingPresent = true;
+        }
+    }
+
+    [JsonIgnore]
+    public bool NumberingPresent => _numberingPresent;
+}
 
 public sealed record ProjectFileAudio(
     [property: JsonPropertyName("gainDb")] double? GainDb = null,
@@ -135,7 +153,7 @@ public static class ProjectFormat
     public static string Export(string name, IEnumerable<ProjectExportEntry> entries, IEnumerable<ProjectExportScript> scripts) =>
         Export(name, entries, scripts, null);
 
-    public static string Export(string name, IEnumerable<ProjectExportEntry> entries, IEnumerable<ProjectExportScript> scripts, ProjectSettings? settings)
+    public static string Export(string name, IEnumerable<ProjectExportEntry> entries, IEnumerable<ProjectExportScript> scripts, ProjectSettings? settings, NumberingMode globalNumbering = NumberingMode.TracksOnly)
     {
         var document = new ProjectFileDocument(
             FormatId,
@@ -145,7 +163,7 @@ public static class ProjectFormat
             [.. scripts.Select(s => new ProjectFileScript(
                 s.Name,
                 [.. s.Lines.Select(l => new ProjectFileScriptLine(l.At, l.Text, l.Tracks))]))],
-            ToFileSettings(settings));
+            ToFileSettings(settings, globalNumbering));
         return JsonSerializer.Serialize(document, Options);
     }
 
@@ -297,7 +315,7 @@ public static class ProjectFormat
             Numbering: ParseFileNumbering(settings));
     }
 
-    private static ProjectFileSettings? ToFileSettings(ProjectSettings? settings)
+    private static ProjectFileSettings? ToFileSettings(ProjectSettings? settings, NumberingMode globalNumbering)
     {
         if (settings is null)
         {
@@ -326,8 +344,10 @@ public static class ProjectFormat
             settings.NormalizeTargetLufs,
             settings.Eq is null ? null : ToFileEq(settings.Eq),
             settings.GainOffsetDb,
-            settings.Numbering?.ToString(),
-            settings.Numbering == NumberingMode.All);
+            settings.EffectiveNumbering(globalNumbering) == NumberingMode.All)
+        {
+            Numbering = settings.Numbering?.ToString(),
+        };
     }
 
     private static ProjectFileEq ToFileEq(AudioEq eq) =>
@@ -374,8 +394,12 @@ public static class ProjectFormat
 
     private static NumberingMode? ParseFileNumbering(ProjectFileSettings settings)
     {
-        if (settings.Numbering is not null)
+        if (settings.NumberingPresent)
         {
+            if (settings.Numbering is null)
+            {
+                return null;
+            }
             if (Enum.TryParse<NumberingMode>(settings.Numbering, ignoreCase: true, out var mode) && Enum.IsDefined(mode))
             {
                 return mode;

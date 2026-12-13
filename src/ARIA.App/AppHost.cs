@@ -172,7 +172,7 @@ public sealed class AppHost : IAsyncDisposable, IMonitorControl
             Submit(new RestoreShow(saved.Tracks, saved.Projects, saved.ActiveId, saved.Queue, saved.MasterGainDb, saved.PanicFade, saved.ClockElapsed, saved.ClockRunning, saved.Scripts));
             Submit(new SetGlobalAudio(saved.EffectiveGlobal));
         }
-        RepairTrackNames();
+        RepairTrackNames(document?.EffectiveGlobal.Numbering ?? NumberingMode.TracksOnly);
         ReportMissingFiles();
 
         if (_remoteOptions is { } options)
@@ -548,7 +548,7 @@ public sealed class AppHost : IAsyncDisposable, IMonitorControl
         }
         if (added > 0)
         {
-            _library.Upsert(current, projects);
+            _library.Upsert(current, projects, GlobalNumberingNow());
             SyncShowState(current);
             if (_busRef is { } bus)
             {
@@ -594,7 +594,7 @@ public sealed class AppHost : IAsyncDisposable, IMonitorControl
             return false;
         }
         var relinked = imported.Track with { Id = trackId, Defaults = tracks[index].Defaults };
-        _library.Upsert(tracks.SetItem(index, relinked), projects);
+        _library.Upsert(tracks.SetItem(index, relinked), projects, GlobalNumberingNow());
         if (imported.Peaks is { } peaks)
         {
             _waveforms.Save(peaks with { TrackId = trackId });
@@ -617,7 +617,9 @@ public sealed class AppHost : IAsyncDisposable, IMonitorControl
         }
     }
 
-    private void RepairTrackNames()
+    private NumberingMode GlobalNumberingNow() => _busRef?.Snapshot().Mixer.EffectiveGlobal.Numbering ?? NumberingMode.TracksOnly;
+
+    private void RepairTrackNames(NumberingMode globalNumbering = NumberingMode.TracksOnly)
     {
         if (_library is null || _importer is null)
         {
@@ -632,7 +634,7 @@ public sealed class AppHost : IAsyncDisposable, IMonitorControl
         var repaired = tracks.Select(t => _importer.RefreshDisplayName(t)).ToImmutableArray();
         if (!repaired.SequenceEqual(tracks))
         {
-            _library.Upsert(repaired, projects);
+            _library.Upsert(repaired, projects, globalNumbering);
             SyncShowState(repaired);
         }
         File.WriteAllText(marker, DateTimeOffset.UtcNow.ToString("o"));
