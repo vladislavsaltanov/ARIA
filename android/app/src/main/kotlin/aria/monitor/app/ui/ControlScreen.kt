@@ -1,0 +1,209 @@
+package aria.monitor.app.ui
+
+import aria.monitor.R
+import aria.monitor.core.ControlLink
+import aria.monitor.core.RemoteCommand
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+
+private enum class ControlTab(val titleRes: Int) {
+    Now(R.string.subtab_now),
+    Queue(R.string.subtab_queue),
+    Projects(R.string.subtab_projects),
+    Script(R.string.subtab_script),
+    Sound(R.string.subtab_sound),
+}
+
+private val ControlButtonShape = RoundedCornerShape(6.dp)
+private const val MAX_CONTENT_WIDTH_DP = 520
+
+@Composable
+fun ControlScreen(viewModel: ControlViewModel) {
+    val ui by viewModel.state.collectAsStateWithLifecycle()
+    val control = ui.control
+    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val send: (RemoteCommand) -> Unit = remember(viewModel, haptic) {
+        { command ->
+            if (viewModel.send(command)) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+    }
+    var tab by rememberSaveable { mutableStateOf(ControlTab.Now) }
+    var panicConfirm by remember { mutableStateOf(false) }
+    var seenRejected by rememberSaveable { mutableStateOf(-1L) }
+    LaunchedEffect(control.rejectedSignal) {
+        if (control.rejectedSignal != seenRejected) {
+            if (seenRejected != -1L && control.rejectedSignal > 0) {
+                Toast.makeText(context, R.string.command_rejected, Toast.LENGTH_SHORT).show()
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+            seenRejected = control.rejectedSignal
+        }
+    }
+    val online = control.link == ControlLink.Online
+    val panicEnabled = online && control.transport?.status != "Panicked"
+    Box(Modifier.fillMaxSize().background(StageColors.Background).safeDrawingPadding()) {
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = MAX_CONTENT_WIDTH_DP.dp)
+                .fillMaxWidth()
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.tab_control),
+                    style = StageText.Title,
+                    modifier = Modifier.weight(1f),
+                )
+                ConnectionChip(control.link)
+            }
+            SubtabRow(tab) { tab = it }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when (tab) {
+                    ControlTab.Now -> Column(
+                        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        ControlNow(control, send)
+                    }
+
+                    ControlTab.Queue -> StubTab(R.string.subtab_queue)
+                    ControlTab.Projects -> StubTab(R.string.subtab_projects)
+                    ControlTab.Script -> StubTab(R.string.subtab_script)
+                    ControlTab.Sound -> StubTab(R.string.subtab_sound)
+                }
+            }
+            Button(
+                onClick = { panicConfirm = true },
+                enabled = panicEnabled,
+                shape = ControlButtonShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = StageColors.Fault,
+                    contentColor = StageColors.Background,
+                    disabledContainerColor = StageColors.SurfaceHigh,
+                    disabledContentColor = StageColors.Dim,
+                ),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            ) {
+                Text(stringResource(R.string.panic_button), style = StageText.Chip)
+            }
+        }
+    }
+    if (panicConfirm) {
+        AlertDialog(
+            onDismissRequest = { panicConfirm = false },
+            title = { Text(stringResource(R.string.panic_confirm_title)) },
+            text = { Text(stringResource(R.string.panic_confirm_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        panicConfirm = false
+                        send(RemoteCommand.Panic)
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.panic_confirm), style = StageText.Chip, color = StageColors.Fault)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { panicConfirm = false }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.panic_cancel), style = StageText.Chip, color = StageColors.Signal)
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ConnectionChip(link: ControlLink) {
+    val (textRes, color) = when (link) {
+        ControlLink.Online -> R.string.control_online to StageColors.Ok
+        ControlLink.Connecting -> R.string.control_connecting to StageColors.Signal
+        ControlLink.Offline -> R.string.control_offline to StageColors.Fault
+        ControlLink.ListenOnly -> R.string.control_listen_only to StageColors.Dim
+        ControlLink.Denied -> R.string.control_denied to StageColors.Fault
+        ControlLink.Idle -> R.string.control_offline to StageColors.Dim
+    }
+    Text(
+        text = stringResource(textRes),
+        style = StageText.Chip,
+        color = color,
+        modifier = Modifier
+            .background(StageColors.SurfaceHigh, RoundedCornerShape(4.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+    )
+}
+
+@Composable
+private fun SubtabRow(selected: ControlTab, onSelect: (ControlTab) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ControlTab.entries.forEach { tab ->
+            val isSelected = tab == selected
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .background(if (isSelected) StageColors.SignalSoft else StageColors.SurfaceAlt, ControlButtonShape)
+                    .border(1.dp, if (isSelected) StageColors.Signal else StageColors.Line, ControlButtonShape)
+                    .selectable(selected = isSelected, role = Role.Tab) { onSelect(tab) }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = stringResource(tab.titleRes),
+                    style = StageText.Chip,
+                    color = if (isSelected) StageColors.Signal else StageColors.Foreground,
+                    maxLines = 1,
+                    modifier = Modifier.clearAndSetSemantics {},
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StubTab(titleRes: Int) {
+    Column(modifier = Modifier.fillMaxSize().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(stringResource(titleRes), style = StageText.Title)
+    }
+}

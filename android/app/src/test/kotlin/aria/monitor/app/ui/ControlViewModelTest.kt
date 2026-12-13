@@ -4,9 +4,11 @@ package aria.monitor.app.ui
 
 import aria.monitor.core.AuthResult
 import aria.monitor.core.Authenticator
+import aria.monitor.core.BeatGridDto
 import aria.monitor.core.ControlLink
 import aria.monitor.core.ControlSession
 import aria.monitor.core.ControlTransport
+import aria.monitor.core.DeckContent
 import aria.monitor.core.MonitorSocket
 import aria.monitor.core.Pairing
 import aria.monitor.core.PreviewSettings
@@ -14,6 +16,8 @@ import aria.monitor.core.RemoteCommand
 import aria.monitor.core.RemoteRole
 import aria.monitor.core.SettingsStore
 import aria.monitor.core.SocketListener
+import aria.monitor.core.TrackDigestEntry
+import aria.monitor.core.TransportState
 import androidx.lifecycle.ViewModelStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -307,4 +311,108 @@ class ControlViewModelTest {
         assertEquals(settings, rig.store.previewSettings)
         assertEquals(listOf("set_preview_gain", "set_preview_muted"), rig.socket.commandTypes())
     }
+
+    @Test
+    fun trackWindowMsUsesCueOutWhenPresentAndDurationOtherwise() {
+        assertEquals(160_000L, trackWindowMs(deck(cueInMs = 10_000, cueOutMs = 170_000, durationMs = 180_000)))
+        assertEquals(170_000L, trackWindowMs(deck(cueInMs = 10_000, cueOutMs = null, durationMs = 180_000)))
+        assertEquals(180_000L, trackWindowMs(deck(cueInMs = null, cueOutMs = null, durationMs = 180_000)))
+        assertEquals(170_000L, trackWindowMs(deck(cueInMs = 10_000, cueOutMs = 180_000, durationMs = null)))
+        assertEquals(null, trackWindowMs(null))
+        assertEquals(null, trackWindowMs(deck(cueInMs = null, cueOutMs = null, durationMs = null)))
+        assertEquals(null, trackWindowMs(deck(cueInMs = 100_000, cueOutMs = 90_000, durationMs = 180_000)))
+        assertEquals(null, trackWindowMs(deck(cueInMs = 100_000, cueOutMs = 100_000, durationMs = 180_000)))
+    }
+
+    @Test
+    fun seekPositionMsMapsRatioOntoTheTrackWindowAndClamps() {
+        val current = deck(cueInMs = 10_000, cueOutMs = 170_000, durationMs = 180_000)
+        assertEquals(10_000L, seekPositionMs(current, 0f))
+        assertEquals(90_000L, seekPositionMs(current, 0.5f))
+        assertEquals(170_000L, seekPositionMs(current, 1f))
+        assertEquals(10_000L, seekPositionMs(current, -0.5f))
+        assertEquals(170_000L, seekPositionMs(current, 1.5f))
+        assertEquals(null, seekPositionMs(null, 0.5f))
+        assertEquals(null, seekPositionMs(deck(cueInMs = null, cueOutMs = null, durationMs = null), 0.5f))
+    }
+
+    @Test
+    fun bpmGridForPrefersCurrentThenNextThenDigest() {
+        val currentGrid = BeatGridDto(bpm = 120.0, beatsPerBar = 4, firstBeatMs = 100)
+        val nextGrid = BeatGridDto(bpm = 110.0, beatsPerBar = 3, firstBeatMs = 200)
+        val digestGrid = BeatGridDto(bpm = 100.0, beatsPerBar = 2, firstBeatMs = 300)
+        val digest = listOf(
+            TrackDigestEntry(trackId = "t1", displayName = "One", grid = digestGrid),
+            TrackDigestEntry(trackId = "t2", displayName = "Two", grid = digestGrid),
+            TrackDigestEntry(trackId = "t3", displayName = "Three", grid = digestGrid),
+        )
+        val both = transport(current = deck(trackId = "t1", grid = currentGrid), next = deck(trackId = "t2", grid = nextGrid))
+        assertEquals(currentGrid, bpmGridFor("t1", both, digest))
+        assertEquals(nextGrid, bpmGridFor("t2", both, digest))
+
+        val currentWithoutGrid = transport(current = deck(trackId = "t1"), next = deck(trackId = "t2", grid = nextGrid))
+        assertEquals(digestGrid, bpmGridFor("t1", currentWithoutGrid, digest))
+
+        val nextWithoutGrid = transport(current = deck(trackId = "t9"), next = deck(trackId = "t2"))
+        assertEquals(digestGrid, bpmGridFor("t2", nextWithoutGrid, digest))
+
+        assertEquals(digestGrid, bpmGridFor("t3", null, digest))
+        assertEquals(null, bpmGridFor("missing", both, digest))
+        assertEquals(null, bpmGridFor("t1", null, emptyList()))
+    }
+
+    @Test
+    fun bpmCommandClearsTheGridOnEmptyTextAndKeepsGridFields() {
+        val grid = BeatGridDto(bpm = 100.0, beatsPerBar = 3, firstBeatMs = 250)
+        assertEquals(RemoteCommand.SetTrackGrid("t1", null), bpmCommand("t1", "  ", grid))
+        assertEquals(
+            RemoteCommand.SetTrackGrid("t1", BeatGridDto(bpm = 120.0, beatsPerBar = 3, firstBeatMs = 250)),
+            bpmCommand("t1", "120", grid),
+        )
+        assertEquals(
+            RemoteCommand.SetTrackGrid("t1", BeatGridDto(bpm = 120.5, beatsPerBar = 4, firstBeatMs = 0)),
+            bpmCommand("t1", "120,5", null),
+        )
+        assertEquals(
+            RemoteCommand.SetTrackGrid("t1", BeatGridDto(bpm = 120.0, beatsPerBar = 4, firstBeatMs = 0)),
+            bpmCommand("t1", "120.04", null),
+        )
+    }
+
+    @Test
+    fun bpmCommandRejectsOutOfRangeAndNonNumericText() {
+        assertEquals(RemoteCommand.SetTrackGrid("t1", BeatGridDto(bpm = 20.0, beatsPerBar = 4, firstBeatMs = 0)), bpmCommand("t1", "20", null))
+        assertEquals(RemoteCommand.SetTrackGrid("t1", BeatGridDto(bpm = 300.0, beatsPerBar = 4, firstBeatMs = 0)), bpmCommand("t1", "300", null))
+        assertEquals(null, bpmCommand("t1", "19.9", null))
+        assertEquals(null, bpmCommand("t1", "300.1", null))
+        assertEquals(null, bpmCommand("t1", "abc", null))
+        assertEquals(null, bpmCommand("t1", "12o", null))
+    }
 }
+
+private fun deck(
+    trackId: String = "t1",
+    durationMs: Long? = 180_000,
+    cueInMs: Long? = 10_000,
+    cueOutMs: Long? = 170_000,
+    grid: BeatGridDto? = null,
+): DeckContent = DeckContent(
+    entryId = null,
+    trackId = trackId,
+    displayName = "Track $trackId",
+    color = null,
+    endAction = "Pause",
+    durationMs = durationMs,
+    cueInMs = cueInMs,
+    cueOutMs = cueOutMs,
+    grid = grid,
+    markers = emptyList(),
+    backingTrackId = null,
+)
+
+private fun transport(current: DeckContent? = null, next: DeckContent? = null): TransportState = TransportState(
+    status = "Playing",
+    current = current,
+    next = next,
+    faulted = emptyList(),
+)

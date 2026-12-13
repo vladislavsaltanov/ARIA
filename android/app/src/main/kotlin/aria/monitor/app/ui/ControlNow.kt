@@ -1,0 +1,380 @@
+package aria.monitor.app.ui
+
+import aria.monitor.R
+import aria.monitor.core.BeatGridDto
+import aria.monitor.core.ControlLink
+import aria.monitor.core.ControlState
+import aria.monitor.core.DeckContent
+import aria.monitor.core.RemoteCommand
+import aria.monitor.core.TrackDigestEntry
+import aria.monitor.core.TransportState
+import aria.monitor.core.formatClockMs
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.floor
+
+private const val BPM_MIN = 20.0
+private const val BPM_MAX = 300.0
+private const val DEFAULT_BEATS_PER_BAR = 4
+private const val LOW_REMAINING_MS = 10_000L
+private const val DISABLED_ALPHA = 0.4f
+private const val RATIO_MIN = 0f
+private const val RATIO_MAX = 1f
+
+private val NowPanelShape = RoundedCornerShape(8.dp)
+private val NowButtonShape = RoundedCornerShape(6.dp)
+
+internal fun trackWindowMs(current: DeckContent?): Long? {
+    val deck = current ?: return null
+    val endMs = deck.cueOutMs ?: deck.durationMs ?: return null
+    val windowMs = endMs - (deck.cueInMs ?: 0L)
+    return windowMs.takeIf { it > 0 }
+}
+
+internal fun seekPositionMs(current: DeckContent?, ratio: Float): Long? {
+    val deck = current ?: return null
+    val windowMs = trackWindowMs(deck) ?: return null
+    val clamped = ratio.coerceIn(RATIO_MIN, RATIO_MAX)
+    return floor((deck.cueInMs ?: 0L).toDouble() + clamped.toDouble() * windowMs.toDouble() + 0.5).toLong()
+}
+
+internal fun bpmGridFor(trackId: String, transport: TransportState?, digest: List<TrackDigestEntry>): BeatGridDto? {
+    transport?.current?.takeIf { it.trackId == trackId }?.grid?.let { return it }
+    transport?.next?.takeIf { it.trackId == trackId }?.grid?.let { return it }
+    return digest.firstOrNull { it.trackId == trackId }?.grid
+}
+
+internal fun bpmCommand(trackId: String, text: String, grid: BeatGridDto?): RemoteCommand? {
+    val raw = text.trim()
+    if (raw.isEmpty()) return RemoteCommand.SetTrackGrid(trackId, null)
+    val parsed = raw.replace(',', '.').toDoubleOrNull() ?: return null
+    if (!(parsed >= BPM_MIN && parsed <= BPM_MAX)) return null
+    val bpm = floor(parsed * 10.0 + 0.5) / 10.0
+    return RemoteCommand.SetTrackGrid(
+        trackId,
+        BeatGridDto(
+            bpm = bpm,
+            beatsPerBar = grid?.beatsPerBar ?: DEFAULT_BEATS_PER_BAR,
+            firstBeatMs = grid?.firstBeatMs ?: 0L,
+        ),
+    )
+}
+
+@Composable
+internal fun ControlNow(control: ControlState, send: (RemoteCommand) -> Unit) {
+    val transport = control.transport
+    val current = transport?.current
+    val show = control.show
+    val online = control.link == ControlLink.Online
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        NowPanel {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = transport?.status?.takeIf { it.isNotEmpty() }?.uppercase() ?: stringResource(R.string.now_status_stop),
+                    style = StageText.Title.copy(fontSize = 28.sp),
+                    color = statusColor(transport?.status),
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (show?.locked == true) {
+                    Text(
+                        text = stringResource(R.string.badge_locked),
+                        style = StageText.Chip,
+                        color = StageColors.Fault,
+                        modifier = Modifier
+                            .background(StageColors.FaultSoft, RoundedCornerShape(4.dp))
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                    )
+                }
+            }
+            Text(
+                text = current?.displayName ?: stringResource(R.string.title_none),
+                style = StageText.Title,
+                maxLines = 1,
+                modifier = Modifier.fillMaxWidth().basicMarquee(),
+            )
+            Text(
+                text = stringResource(
+                    R.string.next_format,
+                    transport?.next?.displayName ?: stringResource(R.string.next_none),
+                ),
+                style = StageText.Meta,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            SeekBar(control, current, online, send)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column {
+                    Text(stringResource(R.string.label_show_clock), style = StageText.Label)
+                    Text(formatClockMs(show?.clock?.elapsedMs), style = StageText.Value)
+                }
+                BpmField(
+                    trackId = current?.trackId,
+                    grid = current?.trackId?.let { bpmGridFor(it, transport, show?.trackDigest.orEmpty()) },
+                    enabled = online,
+                    send = send,
+                    modifier = Modifier.width(132.dp),
+                )
+            }
+        }
+        TransportRow(online, send)
+        EndActionRow(selected = show?.defaultEndAction, enabled = online && show != null, send = send)
+    }
+}
+
+private fun statusColor(status: String?) =
+    when (status) {
+        "Playing" -> StageColors.Ok
+        "Paused" -> StageColors.Signal
+        "Panicked" -> StageColors.Fault
+        else -> StageColors.Foreground
+    }
+
+@Composable
+private fun NowPanel(content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(StageColors.Surface, NowPanelShape)
+            .border(1.dp, StageColors.Line, NowPanelShape)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun SeekBar(control: ControlState, current: DeckContent?, online: Boolean, send: (RemoteCommand) -> Unit) {
+    val windowMs = trackWindowMs(current)
+    val cueInMs = current?.cueInMs ?: 0L
+    var dragRatio by remember(current?.trackId) { mutableStateOf<Float?>(null) }
+    val positionMs = control.positionMs
+    val positionRatio = if (windowMs != null && positionMs != null) {
+        ((positionMs - cueInMs).toFloat() / windowMs.toFloat()).coerceIn(RATIO_MIN, RATIO_MAX)
+    } else {
+        RATIO_MIN
+    }
+    val previewMs = dragRatio?.let { seekPositionMs(current, it) }
+    val elapsedText = formatClockMs(previewMs ?: control.positionMs)
+    val remaining = control.remainingMs
+    val remainingText = remaining?.let { "-" + formatClockMs(it) } ?: formatClockMs(null)
+    val low = remaining != null && remaining > 0 && remaining <= LOW_REMAINING_MS
+    val seekDescription = stringResource(R.string.now_seek_description)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Slider(
+            value = dragRatio ?: positionRatio,
+            onValueChange = { dragRatio = it.coerceIn(RATIO_MIN, RATIO_MAX) },
+            onValueChangeFinished = {
+                val ratio = dragRatio
+                dragRatio = null
+                if (ratio != null) seekPositionMs(current, ratio)?.let { send(RemoteCommand.SeekTo(it)) }
+            },
+            enabled = online && windowMs != null && current != null,
+            colors = SliderDefaults.colors(
+                thumbColor = StageColors.Signal,
+                activeTrackColor = StageColors.Signal,
+                inactiveTrackColor = StageColors.SurfaceHigh,
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .semantics {
+                    contentDescription = seekDescription
+                    stateDescription = elapsedText
+                },
+        )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(elapsedText, style = StageText.Meta)
+            Column(horizontalAlignment = Alignment.End) {
+                Text(stringResource(R.string.label_remaining), style = StageText.Label)
+                Text(
+                    text = remainingText,
+                    style = StageText.Meta,
+                    color = if (low) StageColors.Signal else StageColors.Dim,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun BpmField(
+    trackId: String?,
+    grid: BeatGridDto?,
+    enabled: Boolean,
+    send: (RemoteCommand) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var text by remember(trackId) { mutableStateOf(formatBpm(grid)) }
+    var committed by remember(trackId) { mutableStateOf(formatBpm(grid)) }
+    var focused by remember(trackId) { mutableStateOf(false) }
+    var wasFocused by remember(trackId) { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(trackId, grid?.bpm, grid?.beatsPerBar, grid?.firstBeatMs, focused) {
+        if (!focused) {
+            val snapshot = formatBpm(grid)
+            text = snapshot
+            committed = snapshot
+        }
+    }
+    fun commit() {
+        val id = trackId ?: return
+        if (text == committed) return
+        val command = bpmCommand(id, text, grid)
+        if (command == null) {
+            text = formatBpm(grid)
+            committed = text
+        } else {
+            committed = text
+            send(command)
+        }
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        enabled = enabled && trackId != null,
+        singleLine = true,
+        textStyle = StageText.Value,
+        label = { Text(stringResource(R.string.label_bpm)) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = {
+            commit()
+            focusManager.clearFocus()
+        }),
+        modifier = modifier.onFocusChanged { state ->
+            focused = state.isFocused
+            if (state.isFocused) {
+                wasFocused = true
+            } else if (wasFocused) {
+                wasFocused = false
+                commit()
+            }
+        },
+    )
+}
+
+private fun formatBpm(grid: BeatGridDto?): String {
+    val bpm = grid ?: return ""
+    val rounded = floor(bpm.bpm * 10.0 + 0.5) / 10.0
+    return if (rounded == floor(rounded)) rounded.toLong().toString() else rounded.toString()
+}
+
+@Composable
+private fun TransportRow(online: Boolean, send: (RemoteCommand) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TransportButton("▶", stringResource(R.string.transport_play), online, Modifier.weight(1f)) { send(RemoteCommand.Play) }
+        TransportButton("‖", stringResource(R.string.transport_pause), online, Modifier.weight(1f)) { send(RemoteCommand.Pause) }
+        TransportButton("■", stringResource(R.string.transport_stop), online, Modifier.weight(1f)) { send(RemoteCommand.Stop) }
+        TransportButton("→", stringResource(R.string.transport_next), online, Modifier.weight(1f)) { send(RemoteCommand.Next) }
+        TransportButton("⟲", stringResource(R.string.transport_replay), online, Modifier.weight(1f)) { send(RemoteCommand.Replay) }
+    }
+}
+
+@Composable
+private fun TransportButton(glyph: String, label: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = NowButtonShape,
+        contentPadding = PaddingValues(vertical = 6.dp, horizontal = 2.dp),
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = StageColors.Foreground,
+            disabledContentColor = StageColors.Foreground.copy(alpha = DISABLED_ALPHA),
+        ),
+        modifier = modifier
+            .heightIn(min = 56.dp)
+            .semantics { contentDescription = label },
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(glyph, style = StageText.Value.copy(fontSize = 16.sp), color = LocalContentColor.current, maxLines = 1, modifier = Modifier.clearAndSetSemantics {})
+            Text(label, style = StageText.Chip.copy(fontSize = 11.sp), color = LocalContentColor.current, maxLines = 1, modifier = Modifier.clearAndSetSemantics {})
+        }
+    }
+}
+
+@Composable
+private fun EndActionRow(selected: String?, enabled: Boolean, send: (RemoteCommand) -> Unit) {
+    val options = listOf(
+        "Pause" to R.string.end_action_pause,
+        "Stop" to R.string.end_action_stop,
+        "Replay" to R.string.end_action_replay,
+        "Advance" to R.string.end_action_advance,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.label_default_end_action), style = StageText.Label)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { (value, labelRes) ->
+                val isSelected = value == selected
+                Box(
+                    modifier = Modifier
+                        .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                        .heightIn(min = 48.dp)
+                        .background(if (isSelected) StageColors.SignalSoft else StageColors.SurfaceAlt, NowButtonShape)
+                        .border(1.dp, if (isSelected) StageColors.Signal else StageColors.Outline, NowButtonShape)
+                        .selectable(selected = isSelected, enabled = enabled, role = Role.RadioButton) {
+                            if (!isSelected) send(RemoteCommand.SetDefaultEndAction(value))
+                        }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(labelRes),
+                        style = StageText.Chip,
+                        color = if (isSelected) StageColors.Signal else StageColors.Foreground,
+                        maxLines = 1,
+                        modifier = Modifier.clearAndSetSemantics {},
+                    )
+                }
+            }
+        }
+    }
+}

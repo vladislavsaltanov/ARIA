@@ -103,7 +103,6 @@ fun MonitorScreen(viewModel: MonitorViewModel) {
 
 @Composable
 fun MonitorContent(ui: MonitorUi, shown: State<ShownFrame>, keepScreenOn: Boolean, controls: MonitorControls) {
-    KeepScreenOn(keepScreenOn)
     var pairingDismissed by rememberSaveable(ui.needsPairing) { mutableStateOf(false) }
     var kickedDismissed by rememberSaveable(ui.kicked) { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(StageColors.Background).safeDrawingPadding()) {
@@ -153,7 +152,7 @@ private fun rememberShownFrame(viewModel: MonitorViewModel): State<ShownFrame> {
 }
 
 @Composable
-private fun KeepScreenOn(enabled: Boolean) {
+internal fun KeepScreenOn(enabled: Boolean) {
     val view = LocalView.current
     DisposableEffect(view, enabled) {
         view.keepScreenOn = enabled

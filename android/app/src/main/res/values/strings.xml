@@ -55,7 +55,7 @@
 
     <string name="pairing_screen_title">Подключение к монитору</string>
     <string name="scan_hint">Наведите камеру на QR-код монитора на компьютере.</string>
-    <string name="scan_foreign">Это не QR-код монитора ARIA. Покажите QR монитора с компьютера.</string>
+    <string name="scan_foreign">Это не QR-код ARIA. Покажите QR монитора или пульта с компьютера.</string>
     <string name="scanner_description">Камера для сканирования QR-кода монитора</string>
     <string name="camera_denied">Доступ к камере не выдан. Введите данные вручную или разрешите камеру.</string>
     <string name="camera_request">РАЗРЕШИТЬ КАМЕРУ</string>
@@ -95,4 +95,39 @@
     <string name="stopped_body">Звук не идёт. Нажмите «ПОДКЛЮЧИТЬСЯ», чтобы запустить монитор снова.</string>
     <string name="stopped_reconnect">ПОДКЛЮЧИТЬСЯ</string>
     <string name="pairing_not_saved">Не удалось сохранить подключение. После перезапуска понадобится новый QR.</string>
+
+    <string name="tab_monitoring">Мониторинг</string>
+    <string name="tab_control">Управление</string>
+    <string name="subtab_now">Сейчас</string>
+    <string name="subtab_queue">Очередь</string>
+    <string name="subtab_projects">Проекты</string>
+    <string name="subtab_script">Сценарий</string>
+    <string name="subtab_sound">Звук</string>
+    <string name="control_online">ONLINE</string>
+    <string name="control_connecting">ПОДКЛЮЧЕНИЕ</string>
+    <string name="control_offline">OFFLINE</string>
+    <string name="control_listen_only">ПРОСЛУШКА</string>
+    <string name="control_denied">ОТКАЗАНО</string>
+    <string name="command_rejected">Команда отклонена</string>
+    <string name="panic_button">PANIC</string>
+    <string name="panic_confirm_title">Заглушить всё?</string>
+    <string name="panic_confirm_body">Плейбек будет остановлен немедленно.</string>
+    <string name="panic_confirm">ДА, PANIC</string>
+    <string name="panic_cancel">ОТМЕНА</string>
+    <string name="now_status_stop">STOP</string>
+    <string name="badge_locked">LOCKED</string>
+    <string name="label_show_clock">SHOW</string>
+    <string name="label_remaining">ОСТАЛОСЬ</string>
+    <string name="label_bpm">BPM</string>
+    <string name="label_default_end_action">ПО КОНЦУ ТРЕКА</string>
+    <string name="now_seek_description">Позиция в треке</string>
+    <string name="transport_play">PLAY</string>
+    <string name="transport_pause">PAUSE</string>
+    <string name="transport_stop">STOP</string>
+    <string name="transport_next">NEXT</string>
+    <string name="transport_replay">REPLAY</string>
+    <string name="end_action_pause">Пауза</string>
+    <string name="end_action_stop">Стоп</string>
+    <string name="end_action_replay">Повтор</string>
+    <string name="end_action_advance">Далее</string>
 </resources>

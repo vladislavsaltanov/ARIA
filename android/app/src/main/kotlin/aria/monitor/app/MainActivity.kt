@@ -2,15 +2,19 @@ package aria.monitor.app
 
 import aria.monitor.R
 import aria.monitor.app.ui.AppFlowViewModel
+import aria.monitor.app.ui.ControlScreen
 import aria.monitor.app.ui.ControlViewModel
 import aria.monitor.app.ui.Destination
+import aria.monitor.app.ui.KeepScreenOn
 import aria.monitor.app.ui.MonitorScreen
 import aria.monitor.app.ui.MonitorTheme
 import aria.monitor.app.ui.MonitorViewModel
 import aria.monitor.app.ui.OnboardingScreen
 import aria.monitor.app.ui.PairingScreen
+import aria.monitor.app.ui.StageButton
 import aria.monitor.app.ui.StageColors
 import aria.monitor.app.ui.StoppedDialog
+import aria.monitor.core.RemoteRole
 import android.graphics.Color
 import android.os.Bundle
 import android.widget.Toast
@@ -20,16 +24,26 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import androidx.compose.ui.Modifier
 
 class MainActivity : ComponentActivity() {
     private val sessions by lazy { AppStores.sessions(applicationContext) }
@@ -88,9 +102,16 @@ private fun AppRoot(flow: AppFlowViewModel, monitor: MonitorViewModel, control: 
     val destination by flow.destination.collectAsStateWithLifecycle()
     val pairingNotSaved by flow.pairingNotSaved.collectAsStateWithLifecycle()
     val monitorStopped by flow.monitorStopped.collectAsStateWithLifecycle()
+    val keepScreenOn by monitor.keepScreenOn.collectAsStateWithLifecycle()
+    val controlUi by control.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var controlTabSelected by rememberSaveable { mutableStateOf(false) }
+    val showControlTab = controlUi.effectiveRole == RemoteRole.Control
     LaunchedEffect(pairingNotSaved) {
         if (pairingNotSaved) Toast.makeText(context, R.string.pairing_not_saved, Toast.LENGTH_LONG).show()
+    }
+    LaunchedEffect(showControlTab) {
+        if (!showControlTab) controlTabSelected = false
     }
     when (val current = destination) {
         Destination.Loading -> Box(Modifier.fillMaxSize().background(StageColors.Background))
@@ -101,8 +122,36 @@ private fun AppRoot(flow: AppFlowViewModel, monitor: MonitorViewModel, control: 
             onBack = flow::cancelPairing,
         )
         Destination.Monitor -> {
-            MonitorScreen(monitor)
-            if (monitorStopped) StoppedDialog(onReconnect = flow::reconnect)
+            KeepScreenOn(keepScreenOn)
+            Column(modifier = Modifier.fillMaxSize().background(StageColors.Background)) {
+                if (showControlTab) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        StageButton(
+                            text = stringResource(R.string.tab_monitoring),
+                            primary = !controlTabSelected,
+                            onClick = { controlTabSelected = false },
+                            modifier = Modifier.weight(1f),
+                        )
+                        StageButton(
+                            text = stringResource(R.string.tab_control),
+                            primary = controlTabSelected,
+                            onClick = { controlTabSelected = true },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                Box(modifier = Modifier.weight(1f)) {
+                    if (showControlTab && controlTabSelected) {
+                        ControlScreen(control)
+                    } else {
+                        MonitorScreen(monitor)
+                        if (monitorStopped) StoppedDialog(onReconnect = flow::reconnect)
+                    }
+                }
+            }
         }
     }
 }
