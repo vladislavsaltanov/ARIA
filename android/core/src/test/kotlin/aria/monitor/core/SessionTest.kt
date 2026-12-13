@@ -179,7 +179,7 @@ class SessionTest {
             val plan = rig.engine.plans.last()
             assertTrue(plan.trimUs >= previousTrimUs, "trimUs must not retreat while converging: ${plan.trimUs} < $previousTrimUs")
             assertTrue(
-                plan.trimUs - previousTrimUs <= 4_000L,
+                plan.trimUs - previousTrimUs <= 5_000L,
                 "per-publish trimUs delta ${plan.trimUs - previousTrimUs} exceeds snap-safe slew",
             )
             previousTrimUs = plan.trimUs
@@ -218,9 +218,9 @@ class SessionTest {
         assertEquals(40.0, stats.number("outputLatencyMs"))
         assertEquals(100, rig.session.state.value.trimMs)
         val partial = rig.engine.plans.last().trimUs
-        assertTrue(partial > 100_000L && partial < 140_000L, "compensation should still be slewing, got $partial")
+        assertTrue(partial in 100_000L..101_000L, "compensation should barely move at playback slew, got $partial")
 
-        step(8000)
+        step(20000)
 
         assertTrue(kotlin.math.abs(rig.engine.plans.last().trimUs - 140_000L) <= 1_000L)
     }

@@ -5,20 +5,52 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+private const val DT_MS = 250.0
+private const val CORRECTOR_PULL_MS_PER_SECOND = 0.5
+
+private fun rendererErrorAfterStep(errorMs: Double, appliedDeltaMs: Double, dtMs: Double): Double {
+    val shifted = errorMs + appliedDeltaMs
+    val pull = CORRECTOR_PULL_MS_PER_SECOND * dtMs / 1000.0
+    return shifted - shifted.coerceIn(-pull, pull)
+}
+
+private fun sawtoothRaw(trueMs: Double, burstMs: Double, phaseOffsetMs: Double, index: Int): Double {
+    val phase = (index * DT_MS + phaseOffsetMs) % burstMs
+    return trueMs + phase
+}
+
 class OutputLatencyCompensatorTest {
     @Test
-    fun jitterAroundConstantLatencyConvergesWithSnapSafeSteps() {
+    fun sawtoothBurst20ConvergesToTrueLatencyWithinSnapSafeError() {
+        assertSawtoothStaysSnapSafe(trueMs = 40.0, burstMs = 20.0, phaseOffsetMs = 0.0)
+    }
+
+    @Test
+    fun sawtoothBurst40ConvergesToTrueLatencyWithinSnapSafeError() {
+        assertSawtoothStaysSnapSafe(trueMs = 40.0, burstMs = 40.0, phaseOffsetMs = 0.0)
+    }
+
+    @Test
+    fun sawtoothBurst40MidPhaseSeedConvergesAfterLockInWithinSnapSafeError() {
+        assertSawtoothStaysSnapSafe(trueMs = 40.0, burstMs = 40.0, phaseOffsetMs = 30.0)
+    }
+
+    private fun assertSawtoothStaysSnapSafe(trueMs: Double, burstMs: Double, phaseOffsetMs: Double) {
         val compensator = OutputLatencyCompensator()
-        var applied = compensator.sample(25.0, 0.0)
-        assertEquals(25.0, applied)
+        var applied = compensator.sample(sawtoothRaw(trueMs, burstMs, phaseOffsetMs, 0), 0.0)
         var previous = applied
-        repeat(40) { index ->
-            val raw = if (index % 2 == 0) 55.0 else 25.0
-            applied = compensator.sample(raw, (index + 1) * 250.0)
-            assertTrue(abs(applied - previous) <= 2.0 + 1e-9, "step ${applied - previous} at $index")
+        var errorMs = 0.0
+        repeat(240) { index ->
+            val step = index + 1
+            applied = compensator.sample(sawtoothRaw(trueMs, burstMs, phaseOffsetMs, step), step * DT_MS)
+            if (step * DT_MS > 2_000.0) {
+                errorMs = rendererErrorAfterStep(errorMs, applied - previous, DT_MS)
+                assertTrue(abs(errorMs) <= 5.0, "renderer error $errorMs at step $step")
+                assertTrue(abs(applied - previous) <= 0.4 * DT_MS / 1000.0 + 1e-9, "steady step ${applied - previous} at $step")
+            }
             previous = applied
         }
-        assertTrue(abs(applied - 40.0) <= 3.0, "applied $applied did not converge near true latency")
+        assertTrue(abs(applied - trueMs) <= 2.0, "applied $applied did not converge to true $trueMs")
     }
 
     @Test
@@ -29,26 +61,42 @@ class OutputLatencyCompensatorTest {
         var minimum = applied
         repeat(56) { index ->
             val raw = if ((index + 1) % 16 == 0) 0.0 else 40.0
-            applied = compensator.sample(raw, (index + 1) * 250.0)
-            assertTrue(abs(applied - previous) <= 2.0 + 1e-9, "step ${applied - previous} at $index")
+            applied = compensator.sample(raw, (index + 1) * DT_MS)
+            assertTrue(abs(applied - previous) <= 0.4 * DT_MS / 1000.0 + 1e-9, "step ${applied - previous} at $index")
             minimum = minOf(minimum, applied)
             previous = applied
         }
-        assertTrue(minimum >= 34.0, "applied dragged to $minimum by dropouts")
+        assertTrue(minimum >= 39.0, "applied dragged to $minimum by dropouts")
         assertTrue(abs(applied - 40.0) <= 2.0, "applied $applied dragged by dropouts")
     }
 
     @Test
-    fun stepChangeSlewsMonotonicallyWithoutSingleBigJump() {
+    fun sustainedZeroSamplesReseedEstimator() {
         val compensator = OutputLatencyCompensator()
         var applied = compensator.sample(40.0, 0.0)
-        repeat(9) { index -> applied = compensator.sample(40.0, (index + 1) * 250.0) }
+        repeat(10) { index -> applied = compensator.sample(40.0, (index + 1) * DT_MS) }
+        assertEquals(40.0, applied)
+        repeat(7) { index -> applied = compensator.sample(0.0, (index + 11) * DT_MS) }
+        assertEquals(40.0, applied)
+        applied = compensator.sample(0.0, 18 * DT_MS)
+        assertEquals(0.0, applied)
+    }
+
+    @Test
+    fun stepChangeWaitsForSustainedEvidenceThenTravelsFastMonotonically() {
+        val compensator = OutputLatencyCompensator()
+        var applied = compensator.sample(40.0, 0.0)
+        repeat(40) { index -> applied = compensator.sample(40.0, (index + 1) * DT_MS) }
         assertEquals(40.0, applied)
         var previous = applied
         repeat(120) { index ->
-            applied = compensator.sample(240.0, (index + 10) * 250.0)
-            assertTrue(applied >= previous, "not monotonic at $index")
-            assertTrue(applied - previous <= 2.0 + 1e-9, "step ${applied - previous} at $index")
+            val step = index + 1
+            applied = compensator.sample(240.0, (40 + step) * DT_MS)
+            assertTrue(applied >= previous, "not monotonic at $step")
+            assertTrue(applied - previous <= 20.0 * DT_MS / 1000.0 + 1e-9, "step ${applied - previous} at $step")
+            if (step <= 20) {
+                assertTrue(applied - previous <= 0.4 * DT_MS / 1000.0 + 1e-9, "pre-tier step ${applied - previous} at $step")
+            }
             previous = applied
         }
         assertTrue(applied >= 235.0, "applied $applied did not converge after step")
@@ -66,12 +114,13 @@ class OutputLatencyCompensatorTest {
     }
 
     @Test
-    fun nonFiniteSamplesHoldFilteredValue() {
+    fun nonFiniteSamplesHoldAppliedValue() {
         val compensator = OutputLatencyCompensator()
         assertEquals(50.0, compensator.sample(50.0, 0.0))
-        assertEquals(50.0, compensator.sample(Double.NaN, 250.0))
-        assertEquals(50.0, compensator.sample(Double.POSITIVE_INFINITY, 500.0))
-        assertEquals(50.0, compensator.sample(Double.NEGATIVE_INFINITY, 750.0))
+        repeat(20) { index -> compensator.sample(50.0, (index + 1) * DT_MS) }
+        assertEquals(50.0, compensator.sample(Double.NaN, 21 * DT_MS))
+        assertEquals(50.0, compensator.sample(Double.POSITIVE_INFINITY, 22 * DT_MS))
+        assertEquals(50.0, compensator.sample(Double.NEGATIVE_INFINITY, 23 * DT_MS))
     }
 
     @Test
@@ -80,7 +129,7 @@ class OutputLatencyCompensatorTest {
         assertEquals(0.0, negative.sample(-30.0, 0.0))
         val huge = OutputLatencyCompensator()
         var applied = huge.sample(40.0, 0.0)
-        repeat(10) { index -> applied = huge.sample(10_000.0, (index + 1) * 250.0) }
+        repeat(40) { index -> applied = huge.sample(10_000.0, (index + 1) * DT_MS) }
         assertTrue(applied in 40.0..500.0, "applied $applied outside clamp range")
     }
 }
