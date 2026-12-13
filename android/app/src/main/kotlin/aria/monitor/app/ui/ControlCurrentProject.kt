@@ -58,9 +58,10 @@ internal fun activeProject(show: ShowState?): Project? {
 internal fun projectEntryLabel(entry: ProjectEntry, digest: List<TrackDigestEntry>, dangling: String): String =
     when (val content = entry.content) {
         is EntryContent.Track -> {
-            val base = digest.firstOrNull { it.trackId == content.trackId }?.displayName ?: dangling
-            val overrideName = content.overrides?.name?.takeIf { it.isNotEmpty() }
-            if (overrideName != null) "$base → $overrideName" else base
+            val overrideName = content.overrides?.name?.takeIf { it.isNotBlank() }
+            overrideName
+                ?: digest.firstOrNull { it.trackId == content.trackId }?.displayName
+                ?: dangling
         }
 
         is EntryContent.Note -> content.text

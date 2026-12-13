@@ -620,20 +620,7 @@ private fun EntryRow(
     send: (RemoteCommand) -> Unit,
 ) {
     val track = entry.content as? EntryContent.Track
-    val label = when (val content = entry.content) {
-        is EntryContent.Track -> {
-            val base = digest.firstOrNull { it.trackId == content.trackId }?.displayName
-                ?: stringResource(R.string.entry_dangling)
-            val overrideName = content.overrides?.name?.takeIf { it.isNotEmpty() }
-            if (overrideName != null) {
-                stringResource(R.string.entry_name_override_format, base, overrideName)
-            } else {
-                base
-            }
-        }
-
-        is EntryContent.Note -> content.text
-    }
+    val label = projectEntryLabel(entry, digest, stringResource(R.string.entry_dangling))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier

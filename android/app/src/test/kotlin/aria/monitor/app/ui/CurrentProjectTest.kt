@@ -33,7 +33,7 @@ class CurrentProjectTest {
     }
 
     @Test
-    fun projectEntryLabelUsesDigestNameAndOverrideName() {
+    fun projectEntryLabelUsesOverrideOnlyAndDigestOtherwise() {
         val digest = listOf(TrackDigestEntry(trackId = "t1", displayName = "Base", grid = null))
         val plain = ProjectEntry(id = "e1", content = EntryContent.Track(trackId = "t1", overrides = null))
         assertEquals("Base", projectEntryLabel(plain, digest, dangling = "(dangling)"))
@@ -45,7 +45,40 @@ class CurrentProjectTest {
                 overrides = overrides(name = "Alt"),
             ),
         )
-        assertEquals("Base → Alt", projectEntryLabel(overridden, digest, dangling = "(dangling)"))
+        assertEquals("Alt", projectEntryLabel(overridden, digest, dangling = "(dangling)"))
+
+        val violeDigest = listOf(TrackDigestEntry(trackId = "t2", displayName = "ВиОле", grid = null))
+        val viole = ProjectEntry(
+            id = "e3",
+            content = EntryContent.Track(
+                trackId = "t2",
+                overrides = overrides(name = "ВиОле 11:30 - 11:35"),
+            ),
+        )
+        assertEquals("ВиОле 11:30 - 11:35", projectEntryLabel(viole, violeDigest, dangling = "(dangling)"))
+    }
+
+    @Test
+    fun projectEntryLabelFallsBackToDigestForBlankOverrideAndDeduplicatesEqualNames() {
+        val digest = listOf(TrackDigestEntry(trackId = "t1", displayName = "Base", grid = null))
+
+        val equal = ProjectEntry(
+            id = "e1",
+            content = EntryContent.Track(trackId = "t1", overrides = overrides(name = "Base")),
+        )
+        assertEquals("Base", projectEntryLabel(equal, digest, dangling = "(dangling)"))
+
+        val emptyOverride = ProjectEntry(
+            id = "e2",
+            content = EntryContent.Track(trackId = "t1", overrides = overrides(name = "")),
+        )
+        assertEquals("Base", projectEntryLabel(emptyOverride, digest, dangling = "(dangling)"))
+
+        val blankOverride = ProjectEntry(
+            id = "e3",
+            content = EntryContent.Track(trackId = "t1", overrides = overrides(name = "   ")),
+        )
+        assertEquals("Base", projectEntryLabel(blankOverride, digest, dangling = "(dangling)"))
     }
 
     @Test
@@ -57,7 +90,7 @@ class CurrentProjectTest {
             id = "e2",
             content = EntryContent.Track(trackId = "gone", overrides = overrides(name = "Alt")),
         )
-        assertEquals("(dangling) → Alt", projectEntryLabel(danglingOverridden, emptyList(), dangling = "(dangling)"))
+        assertEquals("Alt", projectEntryLabel(danglingOverridden, emptyList(), dangling = "(dangling)"))
 
         val note = ProjectEntry(id = "e3", content = EntryContent.Note(text = "cue here"))
         assertEquals("cue here", projectEntryLabel(note, emptyList(), dangling = "(dangling)"))

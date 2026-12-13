@@ -176,7 +176,6 @@
     <string name="entry_remove_description">Убрать вхождение</string>
     <string name="entry_editor_description">Редактор переопределений</string>
     <string name="entry_dangling">(повисшее упоминание)</string>
-    <string name="entry_name_override_format">%1$s → %2$s</string>
     <string name="overrides_name_label">имя (override)</string>
     <string name="overrides_gain_label">gain, дБ</string>
     <string name="overrides_cue_in_label">cue in, мс</string>
