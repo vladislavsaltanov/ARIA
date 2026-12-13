@@ -14,6 +14,15 @@
                Background="{StaticResource BrushSurfaceAlt}" BorderBrush="{StaticResource BrushLine}"
                CornerRadius="6" VerticalContentAlignment="Center"/>
       <TextBlock Text="токены: {position} {name} {filename} {duration}" Classes="hint" Margin="0,4,0,0"/>
+      <TextBlock Text="Нумерация" Classes="groupLabel" Margin="0,16,0,10"/>
+      <Grid ColumnDefinitions="120,*" VerticalAlignment="Center">
+        <TextBlock Text="режим" Classes="fieldLabel"/>
+        <ComboBox Grid.Column="1" SelectedIndex="{Binding NumberingIndex, Mode=TwoWay}" HorizontalAlignment="Stretch">
+          <ComboBoxItem Content="Все"/>
+          <ComboBoxItem Content="Только треки"/>
+          <ComboBoxItem Content="Выключена"/>
+        </ComboBox>
+      </Grid>
       <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,12,0,0">
         <Button Classes="action" Content="Применить" Command="{Binding SaveRowSettingsCommand}"
                 x:Name="ApplyRowFormatButton"/>

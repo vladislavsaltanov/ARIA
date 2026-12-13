@@ -234,25 +234,6 @@ public sealed partial class AudioSectionVm : ObservableObject
         }
     }
 
-    public NumberingMode Numbering
-    {
-        get => _numbering;
-        set
-        {
-            if (SetProperty(ref _numbering, value))
-            {
-                OnPropertyChanged(nameof(NumberingIndex));
-                SubmitGlobal();
-            }
-        }
-    }
-
-    public int NumberingIndex
-    {
-        get => (int)_numbering;
-        set => Numbering = (NumberingMode)Math.Clamp(value, 0, 2);
-    }
-
     public double NormalizeTargetLufs
     {
         get => _normalizeTargetLufs;
@@ -363,8 +344,6 @@ public sealed partial class AudioSectionVm : ObservableObject
         OnPropertyChanged(nameof(LimiterReleaseMs));
         OnPropertyChanged(nameof(NormalizeTargetLufs));
         OnPropertyChanged(nameof(NormalizeEnabled));
-        OnPropertyChanged(nameof(Numbering));
-        OnPropertyChanged(nameof(NumberingIndex));
         OnPropertyChanged(nameof(ZoneGreenDb));
         OnPropertyChanged(nameof(ZoneYellowDb));
         OnPropertyChanged(nameof(ZoneRedDb));

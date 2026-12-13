@@ -73,15 +73,6 @@
         <Button Content="Измерить весь проект" Classes="action" Command="{Binding MeasureProjectCommand}"/>
         <TextBlock Text="{Binding NormalizeProjectStatus}" Classes="hint" VerticalAlignment="Center"/>
       </StackPanel>
-      <TextBlock Text="Нумерация" Classes="groupLabel" Margin="0,16,0,10"/>
-      <Grid ColumnDefinitions="120,*" VerticalAlignment="Center">
-        <TextBlock Text="режим" Classes="fieldLabel"/>
-        <ComboBox Grid.Column="1" SelectedIndex="{Binding NumberingIndex, Mode=TwoWay}" HorizontalAlignment="Stretch">
-          <ComboBoxItem Content="Все"/>
-          <ComboBoxItem Content="Только треки"/>
-          <ComboBoxItem Content="Выключена"/>
-        </ComboBox>
-      </Grid>
       <TextBlock Text="Шкала LUFS" Classes="groupLabel"/>
       <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
         <TextBlock Text="зелёный от" Classes="fieldLabel"/>

@@ -211,35 +211,19 @@ public sealed class AudioSettingsVmTests : IDisposable
     }
 
     [Fact]
-    public void AudioSection_Numbering_DefaultsTracksOnly_AndSubmitsGlobal()
-    {
-        var submitted = new List<Command>();
-        var section = new AudioSectionVm(submitted.Add);
-
-        Assert.Equal(NumberingMode.TracksOnly, section.Numbering);
-        Assert.Equal(1, section.NumberingIndex);
-        Assert.Equal(NumberingMode.TracksOnly, section.CurrentGlobal().Numbering);
-
-        section.NumberingIndex = 0;
-
-        Assert.Equal(NumberingMode.All, Assert.IsType<SetGlobalAudio>(Assert.Single(submitted)).Value.Numbering);
-
-        section.NumberingIndex = 2;
-
-        Assert.Equal(NumberingMode.Off, Assert.IsType<SetGlobalAudio>(submitted[^1]).Value.Numbering);
-    }
-
-    [Fact]
-    public void AudioSection_ApplyMixer_ReflectsNumberingWithoutSubmitting()
+    public void AudioSection_SubmitGlobal_PreservesNumberingFromMixer()
     {
         var submitted = new List<Command>();
         var section = new AudioSectionVm(submitted.Add);
 
         section.ApplyMixer(new MixerState(0, false, TimeSpan.FromMilliseconds(100), Smoothing.Default, GlobalAudioSettings.Default with { Numbering = NumberingMode.Off }));
-
-        Assert.Equal(NumberingMode.Off, section.Numbering);
-        Assert.Equal(2, section.NumberingIndex);
         Assert.Empty(submitted);
+
+        section.Pan = 0.25;
+
+        var submittedGlobal = Assert.IsType<SetGlobalAudio>(Assert.Single(submitted)).Value;
+        Assert.Equal(NumberingMode.Off, submittedGlobal.Numbering);
+        Assert.Equal(section.CurrentGlobal().Numbering, submittedGlobal.Numbering);
     }
 
     [Fact]

@@ -128,15 +128,19 @@ public sealed class NumberingComboHeadlessTests(HeadlessSessionFixture fixture)
             using var viewModel = new SettingsViewModel(bus, new HotkeyService(HotkeyConfig.Default, _ => { }), hotkeysPath, new AppSettingsStore(settingsPath));
             try
             {
-                viewModel.Audio.ApplyMixer(new Aria.Core.State.MixerState(0, false, TimeSpan.Zero, Smoothing.Default, GlobalAudioSettings.Default with { Numbering = NumberingMode.All }));
+                viewModel.RowFormat.ApplyMixer(new Aria.Core.State.MixerState(0, false, TimeSpan.Zero, Smoothing.Default, GlobalAudioSettings.Default with { Numbering = NumberingMode.All }));
                 var dialog = new SettingsDialog(viewModel);
                 dialog.Show();
                 var nav = dialog.FindControl<ListBox>("SectionNav")!;
                 nav.SelectedIndex = Enumerable.Range(0, nav.ItemCount)
-                    .Single(i => nav.Items[i]?.ToString() == "Звук");
+                    .Single(i => nav.Items[i]?.ToString() == "Формат строк");
                 dialog.UpdateLayout();
                 Dispatcher.UIThread.RunJobs();
-                var combo = dialog.GetVisualDescendants().OfType<AudioSection>().Single()
+                Assert.DoesNotContain(
+                    dialog.GetVisualDescendants().OfType<AudioSection>().Single()
+                        .GetVisualDescendants().OfType<ComboBox>(),
+                    c => c.Items.OfType<ComboBoxItem>().FirstOrDefault()?.Content?.ToString() == "Все");
+                var combo = dialog.GetVisualDescendants().OfType<RowFormatSection>().Single()
                     .GetVisualDescendants().OfType<ComboBox>()
                     .Single(c => c.Items.OfType<ComboBoxItem>().FirstOrDefault()?.Content?.ToString() == "Все");
 
