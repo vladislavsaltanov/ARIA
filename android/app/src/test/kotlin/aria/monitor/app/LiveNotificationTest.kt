@@ -4,6 +4,7 @@ import aria.monitor.R
 import aria.monitor.app.ui.LinkStatus
 import aria.monitor.app.ui.StageColors
 import aria.monitor.app.ui.controlSignalBars
+import aria.monitor.app.ui.headerSignalBars
 import aria.monitor.app.ui.lufsDisplay
 import android.app.Notification
 import androidx.compose.ui.graphics.toArgb
@@ -291,6 +292,15 @@ class LiveNotificationTest {
         assertEquals("control_v2", CONTROL_CHANNEL)
         assertEquals(android.app.NotificationManager.IMPORTANCE_DEFAULT, MONITOR_CHANNEL_IMPORTANCE)
         assertEquals(android.app.NotificationManager.IMPORTANCE_DEFAULT, CONTROL_CHANNEL_IMPORTANCE)
+    }
+
+    @Test
+    fun headerSignalBarsFollowActiveContext() {
+        assertEquals(3, headerSignalBars(monitoringTab = true, monitoringWanted = true, controlBars = 4, monitorBars = 3))
+        assertEquals(4, headerSignalBars(monitoringTab = true, monitoringWanted = false, controlBars = 4, monitorBars = 3))
+        assertEquals(4, headerSignalBars(monitoringTab = false, monitoringWanted = true, controlBars = 4, monitorBars = 3))
+        assertEquals(4, headerSignalBars(monitoringTab = false, monitoringWanted = false, controlBars = 4, monitorBars = 3))
+        assertEquals(0, headerSignalBars(monitoringTab = true, monitoringWanted = true, controlBars = 4, monitorBars = 0))
     }
 
     @Test

@@ -118,6 +118,7 @@ private fun AppRoot(
     val monitoringWanted by flow.monitoringWanted.collectAsStateWithLifecycle()
     val keepScreenOn by monitor.keepScreenOn.collectAsStateWithLifecycle()
     val controlUi by control.state.collectAsStateWithLifecycle()
+    val monitorUi by monitor.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val showControl = controlUi.effectiveRole == RemoteRole.Control
     LaunchedEffect(pairingNotSaved) {
@@ -141,6 +142,7 @@ private fun AppRoot(
                         onToggleMonitoring = flow::setMonitoringWanted,
                         onForgetHost = flow::forgetHost,
                         onStopApp = onStopApp,
+                        monitorSignalBars = monitorUi.signalBars,
                         monitorContent = {
                             MonitorScreen(monitor)
                             if (monitoringWanted && monitorStopped) StoppedDialog(onReconnect = flow::reconnect)

@@ -75,6 +75,7 @@ fun ControlScreen(
     onToggleMonitoring: (Boolean) -> Unit,
     onForgetHost: () -> Unit,
     onStopApp: () -> Unit,
+    monitorSignalBars: Int,
     monitorContent: @Composable () -> Unit,
 ) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
@@ -131,7 +132,14 @@ fun ControlScreen(
                     style = StageText.Title,
                     modifier = Modifier.weight(1f),
                 )
-                SignalBars(controlSignalBars(control, signalNowMs))
+                SignalBars(
+                    headerSignalBars(
+                        monitoringTab = tab == ControlTab.Monitoring,
+                        monitoringWanted = monitoringWanted,
+                        controlBars = controlSignalBars(control, signalNowMs),
+                        monitorBars = monitorSignalBars,
+                    ),
+                )
                 ConnectionChip(control.link)
             }
             FlowRow(
@@ -412,6 +420,14 @@ fun ControlScreen(
         )
     }
 }
+
+internal fun headerSignalBars(
+    monitoringTab: Boolean,
+    monitoringWanted: Boolean,
+    controlBars: Int,
+    monitorBars: Int,
+): Int =
+    if (monitoringTab && monitoringWanted) monitorBars else controlBars
 
 internal fun controlSignalBars(state: ControlState, nowMs: Long): Int {
     val status = state.transport?.status
