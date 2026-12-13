@@ -245,6 +245,122 @@ class ControlCodecTest {
         assertNull(ControlCodec.decode("""{"event":"rejected","reason":"locked"}"""))
     }
 
+    private fun numberingSnapshot(settings: String?, global: String?): ControlFrame.Snapshot {
+        val settingsJson = settings?.let { ",\"settings\":$it" } ?: ""
+        val globalJson = global?.let { ",\"global\":$it" } ?: ""
+        return assertIs<ControlFrame.Snapshot>(
+            ControlCodec.decode(
+                """{"event":"snapshot","show":{"state":{"activeId":"p1","projects":[{"id":"p1","name":"P","entries":[]$settingsJson}]}},"transport":{"state":{}},"queue":{"state":{}},"mixer":{"state":{"masterGainDb":-1.0$globalJson}}}""",
+            ),
+        )
+    }
+
+    @Test
+    fun legacyFixtureNumberingInheritsThenDefaultsToTracksOnly() {
+        val frame = assertIs<ControlFrame.Snapshot>(ControlCodec.decode(fixture("snapshot.json")))
+
+        assertNull(frame.show.projects[0].numbering)
+        assertNull(frame.show.projects[1].numbering)
+        assertNull(frame.mixer.globalNumbering)
+        assertEquals(
+            NumberingMode.TracksOnly,
+            effectiveNumbering(frame.show.projects[0].numbering, frame.mixer.globalNumbering),
+        )
+    }
+
+    @Test
+    fun numberingDecodesProjectModes() {
+        for ((wire, expected) in listOf(
+            "All" to NumberingMode.All,
+            "TracksOnly" to NumberingMode.TracksOnly,
+            "Off" to NumberingMode.Off,
+        )) {
+            val frame = numberingSnapshot(settings = """{"numbering":"$wire"}""", global = null)
+            assertEquals(expected, frame.show.projects[0].numbering, wire)
+            assertEquals(expected, effectiveNumbering(frame.show.projects[0].numbering, frame.mixer.globalNumbering), wire)
+        }
+    }
+
+    @Test
+    fun numberingNullAndUnknownFallThroughToGlobal() {
+        val nullProject = numberingSnapshot(settings = """{"numbering":null}""", global = """{"numbering":"All"}""")
+        assertNull(nullProject.show.projects[0].numbering)
+        assertEquals(NumberingMode.All, nullProject.mixer.globalNumbering)
+        assertEquals(
+            NumberingMode.All,
+            effectiveNumbering(nullProject.show.projects[0].numbering, nullProject.mixer.globalNumbering),
+        )
+
+        val unknownProject = numberingSnapshot(settings = """{"numbering":"Bogus"}""", global = """{"numbering":"Off"}""")
+        assertNull(unknownProject.show.projects[0].numbering)
+        assertEquals(
+            NumberingMode.Off,
+            effectiveNumbering(unknownProject.show.projects[0].numbering, unknownProject.mixer.globalNumbering),
+        )
+
+        val unknownSolo = numberingSnapshot(settings = """{"numbering":"Bogus"}""", global = null)
+        assertNull(unknownSolo.show.projects[0].numbering)
+        assertEquals(
+            NumberingMode.TracksOnly,
+            effectiveNumbering(unknownSolo.show.projects[0].numbering, unknownSolo.mixer.globalNumbering),
+        )
+    }
+
+    @Test
+    fun numberingLegacyCountNotesFallback() {
+        val legacyAll = numberingSnapshot(settings = """{"countNotesInNumbering":true}""", global = """{"numbering":"Off"}""")
+        assertEquals(NumberingMode.All, legacyAll.show.projects[0].numbering)
+
+        val legacyInherit = numberingSnapshot(settings = """{"countNotesInNumbering":false}""", global = """{"numbering":"Off"}""")
+        assertNull(legacyInherit.show.projects[0].numbering)
+        assertEquals(
+            NumberingMode.Off,
+            effectiveNumbering(legacyInherit.show.projects[0].numbering, legacyInherit.mixer.globalNumbering),
+        )
+
+        val newWinsOverLegacyTrue = numberingSnapshot(settings = """{"numbering":"Off","countNotesInNumbering":true}""", global = null)
+        assertEquals(NumberingMode.Off, newWinsOverLegacyTrue.show.projects[0].numbering)
+
+        val newWinsOverLegacyFalse = numberingSnapshot(settings = """{"numbering":"All","countNotesInNumbering":false}""", global = null)
+        assertEquals(NumberingMode.All, newWinsOverLegacyFalse.show.projects[0].numbering)
+    }
+
+    @Test
+    fun numberingAbsentSettingsAndGlobalVariants() {
+        val noSettings = numberingSnapshot(settings = null, global = null)
+        assertNull(noSettings.show.projects[0].settings)
+        assertNull(noSettings.show.projects[0].numbering)
+        assertNull(noSettings.mixer.globalNumbering)
+
+        val globalWithoutNumbering = numberingSnapshot(settings = null, global = """{"normalizeEnabled":true}""")
+        assertNull(globalWithoutNumbering.mixer.globalNumbering)
+
+        val globalUnknown = numberingSnapshot(settings = null, global = """{"numbering":"Bogus"}""")
+        assertNull(globalUnknown.mixer.globalNumbering)
+    }
+
+    @Test
+    fun effectiveNumberingPrefersProjectThenGlobalThenTracksOnly() {
+        assertEquals(NumberingMode.All, effectiveNumbering(NumberingMode.All, NumberingMode.Off))
+        assertEquals(NumberingMode.Off, effectiveNumbering(NumberingMode.Off, NumberingMode.All))
+        assertEquals(NumberingMode.TracksOnly, effectiveNumbering(NumberingMode.TracksOnly, NumberingMode.All))
+        assertEquals(NumberingMode.All, effectiveNumbering(null, NumberingMode.All))
+        assertEquals(NumberingMode.Off, effectiveNumbering(null, NumberingMode.Off))
+        assertEquals(NumberingMode.TracksOnly, effectiveNumbering(null, NumberingMode.TracksOnly))
+        assertEquals(NumberingMode.TracksOnly, effectiveNumbering(null, null))
+    }
+
+    @Test
+    fun deltaMixerDecodesGlobalNumbering() {
+        val frame = assertIs<ControlFrame.MixerUpdated>(
+            ControlCodec.decode(
+                """{"event":"delta","partition":"mixer","version":1,"state":{"masterGainDb":-3.0,"global":{"numbering":"All"}}}""",
+            ),
+        )
+
+        assertEquals(NumberingMode.All, frame.state.globalNumbering)
+    }
+
     private fun encodedCommand(command: RemoteCommand): JsonObject =
         assertIs<JsonObject>(
             Json.parseToJsonElement(ControlCodec.encode("client-1", 7L, command)).jsonObject["command"],

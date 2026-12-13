@@ -5,11 +5,13 @@ import aria.monitor.core.ControlLink
 import aria.monitor.core.ControlState
 import aria.monitor.core.DeckContent
 import aria.monitor.core.EntryContent
+import aria.monitor.core.NumberingMode
 import aria.monitor.core.Project
 import aria.monitor.core.ProjectEntry
 import aria.monitor.core.RemoteCommand
 import aria.monitor.core.ShowState
 import aria.monitor.core.TrackDigestEntry
+import aria.monitor.core.effectiveNumbering
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,6 +44,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -62,6 +65,18 @@ internal fun projectEntryLabel(entry: ProjectEntry, digest: List<TrackDigestEntr
 
         is EntryContent.Note -> content.text
     }
+
+internal fun entryNumbers(entries: List<ProjectEntry>, mode: NumberingMode): List<String?> {
+    var next = 0
+    return entries.map { entry ->
+        when (mode) {
+            NumberingMode.Off -> null
+            NumberingMode.All -> (++next).toString().padStart(2, '0')
+            NumberingMode.TracksOnly ->
+                if (entry.content is EntryContent.Track) (++next).toString().padStart(2, '0') else null
+        }
+    }
+}
 
 internal fun isProjectEntryPlaying(entry: ProjectEntry, current: DeckContent?): Boolean {
     val deck = current ?: return false
@@ -106,7 +121,9 @@ internal fun ControlCurrentProject(control: ControlState, send: (RemoteCommand) 
             }
             val digest = show?.trackDigest.orEmpty()
             val current = control.transport?.current
-            project.entries.forEach { entry ->
+            val numberingMode = effectiveNumbering(project.numbering, control.mixer?.globalNumbering)
+            val numbers = entryNumbers(project.entries, numberingMode)
+            project.entries.forEachIndexed { index, entry ->
                 key(entry.id) {
                     CurrentEntryRow(
                         entry = entry,
@@ -115,6 +132,8 @@ internal fun ControlCurrentProject(control: ControlState, send: (RemoteCommand) 
                         selected = entry.id == selectedEntryId,
                         enabled = online,
                         wrapLongText = wrapLongText,
+                        number = numbers[index],
+                        showNumberGutter = numberingMode != NumberingMode.Off,
                         onSelect = { selectedEntryId = entry.id },
                         send = send,
                     )
@@ -133,6 +152,8 @@ private fun CurrentEntryRow(
     selected: Boolean,
     enabled: Boolean,
     wrapLongText: Boolean,
+    number: String?,
+    showNumberGutter: Boolean,
     onSelect: () -> Unit,
     send: (RemoteCommand) -> Unit,
 ) {
@@ -182,6 +203,16 @@ private fun CurrentEntryRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+        if (showNumberGutter) {
+            Text(
+                text = number ?: "",
+                style = StageText.Meta,
+                color = if (playing) StageColors.Signal else StageColors.Dim,
+                maxLines = 1,
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(36.dp).clearAndSetSemantics {},
+            )
+        }
         if (track != null) {
             Box(
                 modifier = Modifier
