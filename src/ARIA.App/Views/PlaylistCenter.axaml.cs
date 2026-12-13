@@ -538,7 +538,7 @@ public partial class ProjectCenter : UserControl
             var remove = new Button { Content = "Убрать из проекта", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
             var ignore = new Button { Content = "Игнорировать", VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center };
             global::Aria.App.App.AttachToolTipDismiss(dialog);
-        find.Click += (_, _) => dialog.Close("find");
+            find.Click += (_, _) => dialog.Close("find");
             remove.Click += (_, _) => dialog.Close("remove");
             ignore.Click += (_, _) => dialog.Close("ignore");
             buttons.Children.Add(find);
