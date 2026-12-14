@@ -783,24 +783,28 @@ typedef struct
     ma_uint32 pendingCount;
     float* hist;
     float* pending;
+    double tapSin[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
+    double tapCos[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
+    double tapSin32[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
+    double tapCos32[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
+    double tapSin16[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
+    double tapCos16[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
 } aria_cubic_resampler;
 
-static double aria_cubic_weight(double x)
+static void aria_cubic_build_tap_tables(aria_cubic_resampler* r)
 {
-    const double halfWidth = 32.0;
-    if (x <= -halfWidth || x >= halfWidth) return 0.0;
-    double sinc;
-    if (x < 1e-9 && x > -1e-9)
+    double stepScale = (r->ratio > 1.0) ? r->ratio : 1.0;
+    for (int tap = -ARIA_CUBIC_TAPS_BEFORE; tap <= ARIA_CUBIC_TAPS_AFTER; ++tap)
     {
-        sinc = 1.0;
+        int idx = tap + ARIA_CUBIC_TAPS_BEFORE;
+        double a = 3.141592653589793 * (double)tap / stepScale;
+        r->tapSin[idx] = sin(a);
+        r->tapCos[idx] = cos(a);
+        r->tapSin32[idx] = sin(a / 32.0);
+        r->tapCos32[idx] = cos(a / 32.0);
+        r->tapSin16[idx] = sin(a / 16.0);
+        r->tapCos16[idx] = cos(a / 16.0);
     }
-    else
-    {
-        double px = 3.141592653589793 * x;
-        sinc = sin(px) / px;
-    }
-    double window = 0.42 + 0.5 * cos(3.141592653589793 * x / halfWidth) + 0.08 * cos(2.0 * 3.141592653589793 * x / halfWidth);
-    return sinc * window;
 }
 
 static float aria_cubic_frame_at(const aria_cubic_resampler* r, ma_int64 index, ma_uint32 channel)
@@ -838,6 +842,7 @@ static ma_result aria_cubic_resampler_init(void* pUserData, const ma_resampler_c
     r->hist = (float*)((char*)pHeap + sizeof(aria_cubic_resampler));
     r->pending = r->hist + (size_t)pConfig->channels * ARIA_CUBIC_HIST_FRAMES;
     memset(r->hist, 0, (size_t)pConfig->channels * ARIA_CUBIC_HIST_FRAMES * sizeof(float));
+    aria_cubic_build_tap_tables(r);
     *ppBackend = (ma_resampling_backend*)r;
     return MA_SUCCESS;
 }
@@ -874,12 +879,31 @@ static ma_result aria_cubic_resampler_process(void* pUserData, ma_resampling_bac
         ma_int64 i = (ma_int64)r->outPos;
         if (i + ARIA_CUBIC_TAPS_AFTER > lastAvailable) break;
         double frac = r->outPos - (double)i;
+        double phase = 3.141592653589793 * frac / stepScale;
+        double sinPhase = sin(phase);
+        double cosPhase = cos(phase);
+        double sinHalf = sin(phase / 32.0);
+        double cosHalf = cos(phase / 32.0);
+        double sinDouble = 2.0 * sinHalf * cosHalf;
+        double cosDouble = 2.0 * cosHalf * cosHalf - 1.0;
         double weights[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
         double weightSum = 0.0;
         for (int tap = -ARIA_CUBIC_TAPS_BEFORE; tap <= ARIA_CUBIC_TAPS_AFTER; ++tap)
         {
-            double wgt = aria_cubic_weight(((double)tap - frac) / stepScale);
-            weights[tap + ARIA_CUBIC_TAPS_BEFORE] = wgt;
+            int idx = tap + ARIA_CUBIC_TAPS_BEFORE;
+            double y = ((double)tap - frac) / stepScale;
+            double wgt = 0.0;
+            if (y > -32.0 && y < 32.0)
+            {
+                double sinc = (y < 1e-9 && y > -1e-9)
+                    ? 1.0
+                    : (r->tapSin[idx] * cosPhase - r->tapCos[idx] * sinPhase) / (3.141592653589793 * y);
+                double window = 0.42
+                    + 0.5 * (r->tapCos32[idx] * cosHalf + r->tapSin32[idx] * sinHalf)
+                    + 0.08 * (r->tapCos16[idx] * cosDouble + r->tapSin16[idx] * sinDouble);
+                wgt = sinc * window;
+            }
+            weights[idx] = wgt;
             weightSum += wgt;
         }
         for (ma_uint32 ch = 0; ch < r->channels; ++ch)
@@ -925,6 +949,7 @@ static ma_result aria_cubic_resampler_set_rate(void* pUserData, ma_resampling_ba
     aria_cubic_resampler* r = (aria_cubic_resampler*)pBackend;
     if (r == NULL || sampleRateOut == 0) return MA_INVALID_ARGS;
     r->ratio = (double)sampleRateIn / (double)sampleRateOut;
+    aria_cubic_build_tap_tables(r);
     return MA_SUCCESS;
 }
 

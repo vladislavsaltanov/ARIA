@@ -93,6 +93,10 @@ public sealed class MiniaudioSourceFactory : ISourceFactory
             _maxFrames = cueOut is { } cueOutTime
                 ? Math.Max(0, (cueOutTime - cueIn).Ticks * sampleRate / TimeSpan.TicksPerSecond)
                 : long.MaxValue;
+            if (_skipFrames > 0)
+            {
+                Seek(0);
+            }
         }
 
         public int Channels { get; }
