@@ -5,6 +5,7 @@
         x:DataType="vm:SettingsViewModel"
         Title="Настройки"
         Width="760" Height="780" MinWidth="560" MinHeight="500"
+        WindowStartupLocation="CenterOwner"
         Background="{StaticResource BrushBg}" Foreground="{StaticResource BrushFg}"
         CanResize="True">
   <Window.Styles>

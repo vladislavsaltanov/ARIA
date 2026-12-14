@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private DragCoordinator? _drag;
     private bool _paneResizing;
     private bool _explicitPaneClose;
+    private bool _startupPlacementApplied;
     private double _paneResizeStartX;
     private double _paneResizeStartWidth;
     private const double PaneKeyboardStep = 20.0;
@@ -40,6 +41,7 @@ public partial class MainWindow : Window
         ScriptPanelViewModel? scriptViewModel = null)
     {
         InitializeComponent();
+        ApplyStartupPlacement();
         _hotkeys = hotkeys;
         _settingsDialogFactory = settingsDialogFactory;
         if (projectsViewModel is not null)
@@ -216,9 +218,19 @@ public partial class MainWindow : Window
         }
     }
 
+    private void ApplyStartupPlacement()
+    {
+        if (_startupPlacementApplied)
+        {
+            return;
+        }
+        _startupPlacementApplied = WindowPlacement.ApplyStartupPlacement(this);
+    }
+
     private void OnOpened(object? sender, EventArgs e)
     {
         Opened -= OnOpened;
+        ApplyStartupPlacement();
         AddHandler(InputElement.KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         AddHandler(InputElement.KeyUpEvent, OnKeyUp, RoutingStrategies.Tunnel);
         PaneResizer.AddHandler(InputElement.PointerPressedEvent, OnGripPressed, RoutingStrategies.Bubble, handledEventsToo: true);
