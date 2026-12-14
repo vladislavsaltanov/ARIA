@@ -388,6 +388,36 @@ public sealed class MixerBusTests
         Assert.Equal(TimeSpan.FromSeconds(1024.0 / 48000), position);
     }
 
+    [Fact]
+    public void Seek_PendingFlag_SetOnEnqueue_ClearedOnRender()
+    {
+        using var bus = new MixerBus(1, 48000, 512);
+        var output = new float[512];
+        var handle = bus.AddVoice(Config(new SineSource(1, 48000, 440, 0.5)));
+        bus.Render(output);
+
+        bus.Seek(handle, 24000);
+
+        Assert.True(bus.HasPendingSeek(handle));
+        bus.Render(output);
+        Assert.False(bus.HasPendingSeek(handle));
+    }
+
+    [Fact]
+    public void Seek_PendingFlag_UnknownHandle_ClearedOnRender()
+    {
+        using var bus = new MixerBus(1, 48000, 512);
+        var output = new float[512];
+        var handle = bus.AddVoice(Config(new SineSource(1, 48000, 440, 0.5)));
+        bus.Render(output);
+
+        bus.Seek(new StreamHandle(999), 100);
+
+        Assert.True(bus.HasPendingSeek(new StreamHandle(999)));
+        bus.Render(output);
+        Assert.False(bus.HasPendingSeek(new StreamHandle(999)));
+    }
+
     private static VoiceConfig Config(
         ISampleSource source,
         double gainDb = 0.0,

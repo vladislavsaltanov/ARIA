@@ -619,7 +619,9 @@ public sealed class AriaAudioEngine : IAudioEngine, IOutputStampSource, IDisposa
         {
             return;
         }
-        if (!_mixerHandles.TryGetValue(current, out var mixerHandle) || !_mixer.TryGetPosition(mixerHandle, out var position))
+        if (!_mixerHandles.TryGetValue(current, out var mixerHandle)
+            || _mixer.HasPendingSeek(mixerHandle)
+            || !_mixer.TryGetPosition(mixerHandle, out var position))
         {
             return;
         }

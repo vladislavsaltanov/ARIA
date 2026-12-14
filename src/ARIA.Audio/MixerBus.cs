@@ -59,6 +59,7 @@ public sealed class MixerBus : IDisposable
     private readonly int _sampleRate;
     private readonly int _blockSizeFrames;
     private readonly ConcurrentQueue<MixerCommand> _commands = new();
+    private readonly ConcurrentDictionary<int, byte> _pendingSeeks = new();
     private readonly List<MixerVoice> _voices = [];
     private MixerVoice[] _voiceView = [];
     private long _handleCounter;
@@ -141,10 +142,18 @@ public sealed class MixerBus : IDisposable
     }
 
     public void RemoveVoice(StreamHandle handle)
-        => _commands.Enqueue(new MixerCommand(CommandKind.Remove, null, handle, default, null, default));
+    {
+        _pendingSeeks.TryRemove(handle.Value, out _);
+        _commands.Enqueue(new MixerCommand(CommandKind.Remove, null, handle, default, null, default));
+    }
 
     public void Seek(StreamHandle handle, long frameIndex)
-        => _commands.Enqueue(new MixerCommand(CommandKind.Seek, null, handle, default, null, default, frameIndex));
+    {
+        _pendingSeeks[handle.Value] = 0;
+        _commands.Enqueue(new MixerCommand(CommandKind.Seek, null, handle, default, null, default, frameIndex));
+    }
+
+    public bool HasPendingSeek(StreamHandle handle) => _pendingSeeks.ContainsKey(handle.Value);
 
     public void SetMarkers(StreamHandle handle, MarkerSpec[] markers)
     {
@@ -274,6 +283,7 @@ public sealed class MixerBus : IDisposable
                     ApplyAudio(FindVoice(command.Handle), command.Audio!);
                     break;
                 case CommandKind.Seek:
+                    _pendingSeeks.TryRemove(command.Handle.Value, out _);
                     ApplySeek(FindVoice(command.Handle), command.SeekFrame);
                     break;
                 case CommandKind.SetMarkers:
