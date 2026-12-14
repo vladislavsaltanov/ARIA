@@ -1,4 +1,4 @@
-; ARIA -- Windows installer (Inno Setup 6)
+; ARIA -- Windows installer (Inno Setup 7; backward-compatible with 6)
 ; Build on Windows: scripts\build-windows-installer.ps1 (see installer\README.md)
 ; Compiles the stage produced by `dotnet publish -r win-x64 --self-contained`
 ; (publish\win-x64\ARIA\) into ARIA-Setup-win-x64-<version>.exe.

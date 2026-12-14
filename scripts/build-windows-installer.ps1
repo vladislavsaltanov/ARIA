@@ -7,8 +7,8 @@
 .PARAMETER Version
   App version without leading "v", e.g. 0.5.0 (default: 0.5.0).
 .PARAMETER ISCC
-  Path to ISCC.exe. Auto-detected from PATH and the default Inno Setup 6
-  install locations when omitted.
+  Path to ISCC.exe. Auto-detected from PATH and the default Inno Setup 7
+  (preferred) / 6 install locations when omitted.
 .PARAMETER SkipPublish
   Reuse the existing publish\win-x64\ARIA stage instead of publishing.
 .PARAMETER SkipShim
@@ -56,6 +56,9 @@ if (-not $ISCC) {
 }
 if (-not $ISCC) {
     $candidates = @(
+        "${env:ProgramFiles}\Inno Setup 7\ISCC.exe",
+        "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+        "${env:LOCALAPPDATA}\Programs\Inno Setup 7\ISCC.exe",
         "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
         "${env:ProgramFiles}\Inno Setup 6\ISCC.exe",
         "${env:LOCALAPPDATA}\Programs\Inno Setup 6\ISCC.exe"
@@ -63,7 +66,7 @@ if (-not $ISCC) {
     $ISCC = $candidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
 }
 if (-not $ISCC -or -not (Test-Path -LiteralPath $ISCC)) {
-    throw "ISCC.exe (Inno Setup 6) not found. Install: winget install --id JRSoftware.InnoSetup  (or pass -ISCC <path>)."
+    throw "ISCC.exe (Inno Setup 7) not found. Install: winget install --id JRSoftware.InnoSetup.7 -e  (Inno Setup 6 also compiles this script: JRSoftware.InnoSetup; or pass -ISCC <path>)."
 }
 
 $shimDll = "runtimes\$Rid\native\aria_shim.dll"

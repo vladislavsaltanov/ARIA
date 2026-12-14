@@ -21,7 +21,7 @@ mingw-w64 есть в этом репозитории как тулчейн ши
 | --- | ----- | ------------- |
 | Windows 10/11 x64 | хост сборки и запуска | — |
 | .NET 10 SDK (10.0.401, как в CI) | `dotnet publish` | <https://dotnet.microsoft.com/download> |
-| Inno Setup 6 | `ISCC.exe` | `winget install --id JRSoftware.InnoSetup` |
+| Inno Setup 7 (64-битная редакция рекомендуется; v6 тоже компилирует этот скрипт — совместимость полная, редакции сосуществуют) | `ISCC.exe` | `winget install --id JRSoftware.InnoSetup.7 -e -s winget -i` |
 | mingw-w64 gcc (`x86_64-w64-mingw32-gcc`) | нативный шим `aria_shim.dll` | MSYS2: `pacman -S mingw-w64-x86_64-gcc` (<https://www.msys2.org>), либо MinGW-w64 в PATH |
 
 Git Bash / MSYS2 также дают `sh`, и тогда скрипт собирает шим штатным
@@ -44,7 +44,7 @@ scripts\build-windows-installer.cmd -Version 0.6.0
 Что делает `scripts/build-windows-installer.ps1` по шагам:
 
 1. Проверяет `dotnet`, находит `ISCC.exe` (PATH → стандартные места
-   Inno Setup 6), валидирует `-Version`.
+   Inno Setup 7, затем 6), валидирует `-Version`.
 2. Собирает шим: `sh native/aria-shim/build.sh win-x64`, либо напрямую
    тем же mingw-gcc с теми же флагами, что в `build.sh`
    (`-O2 -shared ... -lole32 -lwinmm -luuid -lversion -ladvapi32`).
@@ -75,7 +75,7 @@ dotnet publish src\ARIA.App -c Release -r win-x64 --self-contained -o publish\wi
 :: 3. Проверка stage
 publish\win-x64\ARIA\ARIA.App.exe --selftest
 
-:: 4. Установщик (ISCC из папки Inno Setup 6)
+:: 4. Установщик (ISCC из папки Inno Setup 7)
 ISCC.exe /DAppVersion=0.5.0 installer\ARIA.iss
 ```
 
