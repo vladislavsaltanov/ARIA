@@ -7,6 +7,9 @@
 #include <string.h>
 #include <stdlib.h>
 #include <time.h>
+#if defined(__SSE2__)
+#include <emmintrin.h>
+#endif
 
 struct aria_engine {
     ma_device device;
@@ -773,6 +776,9 @@ static const ma_decoding_backend_vtable* g_aria_vorbis_backends[] = { &g_aria_vo
 #define ARIA_CUBIC_TAPS_BEFORE 32
 #define ARIA_CUBIC_TAPS_AFTER 32
 #define ARIA_CUBIC_HIST_FRAMES 32
+#define ARIA_CUBIC_TAP_COUNT (ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER)
+#define ARIA_CUBIC_PHASES 256
+#define ARIA_CUBIC_PHASE_ROWS (ARIA_CUBIC_PHASES + 1)
 
 typedef struct
 {
@@ -783,27 +789,39 @@ typedef struct
     ma_uint32 pendingCount;
     float* hist;
     float* pending;
-    double tapSin[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
-    double tapCos[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
-    double tapSin32[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
-    double tapCos32[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
-    double tapSin16[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
-    double tapCos16[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
+    float phases[ARIA_CUBIC_PHASE_ROWS * ARIA_CUBIC_TAP_COUNT];
 } aria_cubic_resampler;
 
-static void aria_cubic_build_tap_tables(aria_cubic_resampler* r)
+static void aria_cubic_build_phase_table(aria_cubic_resampler* r)
 {
+    const double pi = 3.141592653589793;
     double stepScale = (r->ratio > 1.0) ? r->ratio : 1.0;
-    for (int tap = -ARIA_CUBIC_TAPS_BEFORE; tap <= ARIA_CUBIC_TAPS_AFTER; ++tap)
+    for (int phase = 0; phase < ARIA_CUBIC_PHASE_ROWS; ++phase)
     {
-        int idx = tap + ARIA_CUBIC_TAPS_BEFORE;
-        double a = 3.141592653589793 * (double)tap / stepScale;
-        r->tapSin[idx] = sin(a);
-        r->tapCos[idx] = cos(a);
-        r->tapSin32[idx] = sin(a / 32.0);
-        r->tapCos32[idx] = cos(a / 32.0);
-        r->tapSin16[idx] = sin(a / 16.0);
-        r->tapCos16[idx] = cos(a / 16.0);
+        double frac = (double)phase / (double)ARIA_CUBIC_PHASES;
+        float* row = r->phases + (size_t)phase * ARIA_CUBIC_TAP_COUNT;
+        double sum = 0.0;
+        for (int tap = -ARIA_CUBIC_TAPS_BEFORE; tap <= ARIA_CUBIC_TAPS_AFTER; ++tap)
+        {
+            double y = ((double)tap - frac) / stepScale;
+            double wgt = 0.0;
+            if (y > -32.0 && y < 32.0)
+            {
+                double sinc = (y < 1e-9 && y > -1e-9) ? 1.0 : sin(pi * y) / (pi * y);
+                double window = 0.42 + 0.5 * cos(pi * y / 32.0) + 0.08 * cos(2.0 * pi * y / 32.0);
+                wgt = sinc * window;
+            }
+            row[tap + ARIA_CUBIC_TAPS_BEFORE] = (float)wgt;
+            sum += wgt;
+        }
+        if (sum != 0.0)
+        {
+            float inv = (float)(1.0 / sum);
+            for (int t = 0; t < ARIA_CUBIC_TAP_COUNT; ++t)
+            {
+                row[t] *= inv;
+            }
+        }
     }
 }
 
@@ -842,7 +860,7 @@ static ma_result aria_cubic_resampler_init(void* pUserData, const ma_resampler_c
     r->hist = (float*)((char*)pHeap + sizeof(aria_cubic_resampler));
     r->pending = r->hist + (size_t)pConfig->channels * ARIA_CUBIC_HIST_FRAMES;
     memset(r->hist, 0, (size_t)pConfig->channels * ARIA_CUBIC_HIST_FRAMES * sizeof(float));
-    aria_cubic_build_tap_tables(r);
+    aria_cubic_build_phase_table(r);
     *ppBackend = (ma_resampling_backend*)r;
     return MA_SUCCESS;
 }
@@ -873,56 +891,79 @@ static ma_result aria_cubic_resampler_process(void* pUserData, ma_resampling_bac
     }
     ma_uint64 produced = 0;
     ma_int64 lastAvailable = r->base + (ma_int64)r->pendingCount - 1;
-    double stepScale = (r->ratio > 1.0) ? r->ratio : 1.0;
+    ma_uint32 channels = r->channels;
     while (produced < outCap)
     {
         ma_int64 i = (ma_int64)r->outPos;
         if (i + ARIA_CUBIC_TAPS_AFTER > lastAvailable) break;
         double frac = r->outPos - (double)i;
-        double phase = 3.141592653589793 * frac / stepScale;
-        double b = phase / 32.0;
-        double b2 = b * b;
-        double sinHalf = b * (1.0 - b2 * (1.0 / 6.0 - b2 * (1.0 / 120.0 - b2 * (1.0 / 5040.0))));
-        double cosHalf = 1.0 - b2 * (0.5 - b2 * (1.0 / 24.0 - b2 * (1.0 / 720.0 - b2 * (1.0 / 40320.0))));
-        double sinDouble = 2.0 * sinHalf * cosHalf;
-        double cosDouble = cosHalf * cosHalf - sinHalf * sinHalf;
-        double sinPhase = sinDouble;
-        double cosPhase = cosDouble;
-        for (int k = 0; k < 4; k++)
+        double phasePos = frac * (double)ARIA_CUBIC_PHASES;
+        int p0 = (int)phasePos;
+        float alpha = (float)(phasePos - (double)p0);
+        const float* rowA = r->phases + (size_t)p0 * ARIA_CUBIC_TAP_COUNT;
+        const float* rowB = r->phases + (size_t)(p0 + 1) * ARIA_CUBIC_TAP_COUNT;
+        int histTaps = (int)(r->base - i + ARIA_CUBIC_TAPS_BEFORE);
+        if (histTaps < 0) histTaps = 0;
+        if (histTaps > ARIA_CUBIC_TAP_COUNT) histTaps = ARIA_CUBIC_TAP_COUNT;
+#if defined(__SSE2__)
+        if (channels == 2 && histTaps == 0)
         {
-            double nextSin = 2.0 * sinPhase * cosPhase;
-            double nextCos = cosPhase * cosPhase - sinPhase * sinPhase;
-            sinPhase = nextSin;
-            cosPhase = nextCos;
-        }
-        double weights[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
-        double weightSum = 0.0;
-        for (int tap = -ARIA_CUBIC_TAPS_BEFORE; tap <= ARIA_CUBIC_TAPS_AFTER; ++tap)
-        {
-            int idx = tap + ARIA_CUBIC_TAPS_BEFORE;
-            double y = ((double)tap - frac) / stepScale;
-            double wgt = 0.0;
-            if (y > -32.0 && y < 32.0)
+            const float* pf = r->pending + (size_t)(i - ARIA_CUBIC_TAPS_BEFORE - r->base) * 2;
+            __m128 alpha4 = _mm_set1_ps(alpha);
+            __m128 acc = _mm_setzero_ps();
+            int t = 0;
+            for (; t + 4 <= ARIA_CUBIC_TAP_COUNT; t += 4)
             {
-                double sinc = (y < 1e-9 && y > -1e-9)
-                    ? 1.0
-                    : (r->tapSin[idx] * cosPhase - r->tapCos[idx] * sinPhase) / (3.141592653589793 * y);
-                double window = 0.42
-                    + 0.5 * (r->tapCos32[idx] * cosHalf + r->tapSin32[idx] * sinHalf)
-                    + 0.08 * (r->tapCos16[idx] * cosDouble + r->tapSin16[idx] * sinDouble);
-                wgt = sinc * window;
+                __m128 wa = _mm_loadu_ps(rowA + t);
+                __m128 wb = _mm_loadu_ps(rowB + t);
+                __m128 w4 = _mm_add_ps(wa, _mm_mul_ps(alpha4, _mm_sub_ps(wb, wa)));
+                __m128 lo = _mm_unpacklo_ps(w4, w4);
+                __m128 hi = _mm_unpackhi_ps(w4, w4);
+                __m128 s0 = _mm_loadu_ps(pf + t * 2);
+                __m128 s1 = _mm_loadu_ps(pf + (t + 2) * 2);
+                acc = _mm_add_ps(acc, _mm_mul_ps(lo, s0));
+                acc = _mm_add_ps(acc, _mm_mul_ps(hi, s1));
             }
-            weights[idx] = wgt;
-            weightSum += wgt;
-        }
-        for (ma_uint32 ch = 0; ch < r->channels; ++ch)
-        {
-            double acc = 0.0;
-            for (int tap = -ARIA_CUBIC_TAPS_BEFORE; tap <= ARIA_CUBIC_TAPS_AFTER; ++tap)
+            __m128 halves = _mm_shuffle_ps(acc, acc, _MM_SHUFFLE(1, 0, 3, 2));
+            __m128 total = _mm_add_ps(acc, halves);
+            float left = _mm_cvtss_f32(total);
+            float right = _mm_cvtss_f32(_mm_shuffle_ps(total, total, _MM_SHUFFLE(1, 1, 1, 1)));
+            for (; t < ARIA_CUBIC_TAP_COUNT; ++t)
             {
-                acc += weights[tap + ARIA_CUBIC_TAPS_BEFORE] * (double)aria_cubic_frame_at(r, i + tap, ch);
+                float w = rowA[t] + alpha * (rowB[t] - rowA[t]);
+                left += w * pf[t * 2];
+                right += w * pf[t * 2 + 1];
             }
-            out[produced * r->channels + ch] = (float)(acc / weightSum);
+            out[produced * 2] = left;
+            out[produced * 2 + 1] = right;
+        }
+        else
+#endif
+        {
+            float weights[ARIA_CUBIC_TAP_COUNT];
+            for (int t = 0; t < ARIA_CUBIC_TAP_COUNT; ++t)
+            {
+                weights[t] = rowA[t] + alpha * (rowB[t] - rowA[t]);
+            }
+            ma_int64 histBase = r->base - ARIA_CUBIC_HIST_FRAMES;
+            for (ma_uint32 ch = 0; ch < channels; ++ch)
+            {
+                float acc = 0.0f;
+                for (int t = 0; t < histTaps; ++t)
+                {
+                    ma_int64 slot = i - ARIA_CUBIC_TAPS_BEFORE + t - histBase;
+                    if (slot < 0) slot = 0;
+                    if (slot > ARIA_CUBIC_HIST_FRAMES - 1) slot = ARIA_CUBIC_HIST_FRAMES - 1;
+                    acc += weights[t] * r->hist[slot * channels + ch];
+                }
+                const float* pf = r->pending + ((i - ARIA_CUBIC_TAPS_BEFORE - r->base) + histTaps) * (ma_int64)channels + ch;
+                for (int t = histTaps; t < ARIA_CUBIC_TAP_COUNT; ++t)
+                {
+                    acc += weights[t] * (*pf);
+                    pf += channels;
+                }
+                out[produced * channels + ch] = acc;
+            }
         }
         produced += 1;
         r->outPos += r->ratio;
@@ -958,7 +999,7 @@ static ma_result aria_cubic_resampler_set_rate(void* pUserData, ma_resampling_ba
     aria_cubic_resampler* r = (aria_cubic_resampler*)pBackend;
     if (r == NULL || sampleRateOut == 0) return MA_INVALID_ARGS;
     r->ratio = (double)sampleRateIn / (double)sampleRateOut;
-    aria_cubic_build_tap_tables(r);
+    aria_cubic_build_phase_table(r);
     return MA_SUCCESS;
 }
 
