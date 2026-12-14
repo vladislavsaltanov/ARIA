@@ -19,7 +19,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.5.0",
+    [string]$Version = "0.5.1",
     [string]$Configuration = "Release",
     [string]$Rid = "win-x64",
     [string]$ISCC,
@@ -111,7 +111,7 @@ if (-not $SkipPublish) {
     Remove-Item -Recurse -Force -LiteralPath $stageDir
 }
 
-$exe = "$finalDir\ARIA.App.exe"
+$exe = Join-Path $repoRoot "$finalDir\ARIA.App.exe"
 if (-not (Test-Path -LiteralPath $exe)) {
     throw "Staged ARIA.App.exe not found at $exe (publish first, without -SkipPublish)."
 }

@@ -1,0 +1,39 @@
+name: Windows installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: App version without leading v (e.g. 0.5.1)
+        required: true
+        default: "0.5.1"
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  DOTNET_NOLOGO: 1
+  DOTNET_SDK_VERSION: 10.0.401
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+      - name: Build installer
+        run: ./scripts/build-windows-installer.ps1 -Version "${{ inputs.version }}" -SkipShim
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-win-x64-${{ inputs.version }}
+          path: publish/win-x64/installer/ARIA-Setup-win-x64-*.exe

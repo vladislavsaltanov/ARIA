@@ -38,7 +38,7 @@ scripts\build-windows-installer.cmd
 scripts\build-windows-installer.cmd -Version 0.6.0
 ```
 
-По умолчанию версия `0.5.0` (как в `scripts/publish.sh`), формат — числа
+По умолчанию версия `0.5.1` (как в `scripts/publish.sh`), формат — числа
 без префикса `v`: `X.Y.Z` или `X.Y.Z.W`.
 
 Что делает `scripts/build-windows-installer.ps1` по шагам:
@@ -76,7 +76,7 @@ dotnet publish src\ARIA.App -c Release -r win-x64 --self-contained -o publish\wi
 publish\win-x64\ARIA\ARIA.App.exe --selftest
 
 :: 4. Установщик (ISCC из папки Inno Setup 7)
-ISCC.exe /DAppVersion=0.5.0 installer\ARIA.iss
+ISCC.exe /DAppVersion=0.5.1 installer\ARIA.iss
 ```
 
 ## Что внутри установщика

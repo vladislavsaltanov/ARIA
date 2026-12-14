@@ -4,7 +4,7 @@
 ; (publish\win-x64\ARIA\) into ARIA-Setup-win-x64-<version>.exe.
 
 #ifndef AppVersion
-  #define AppVersion "0.5.0"
+  #define AppVersion "0.5.1"
 #endif
 #ifndef StageDir
   #define StageDir "..\publish\win-x64\ARIA"

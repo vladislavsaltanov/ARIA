@@ -122,6 +122,19 @@ jobs:
         with:
           name: bundle-win-x64
           path: publish/win-x64/aria-win-x64.zip
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}" -replace '^v', ''
+          ./scripts/build-windows-installer.ps1 -Version $version -SkipShim -SkipPublish
+      - name: Upload installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-win-x64
+          path: publish/win-x64/installer/ARIA-Setup-win-x64-*.exe
   release:
     needs: [package-osx, package-linux, package-win]
     runs-on: ubuntu-latest
@@ -138,3 +151,4 @@ jobs:
           files: |
             dist/**/*.tar.gz
             dist/**/*.zip
+            dist/**/*.exe
