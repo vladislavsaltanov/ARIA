@@ -31,6 +31,7 @@ ARIA — десктопный плеер (театр, концерты, конф
 | `osx-x64` | `publish/osx-x64/ARIA.app` | `publish/osx-x64/ARIA.app/Contents/MacOS/ARIA` |
 | `linux-x64` | `publish/linux-x64/aria-linux-x64.tar.gz` | распаковать, `./ARIA/aria` |
 | `win-x64` | `publish/win-x64/aria-win-x64.zip` | распаковать, `ARIA\ARIA.App.exe` |
+| `win-x64` (установщик) | `publish/win-x64/installer/ARIA-Setup-win-x64-<версия>.exe` | запустить; сборка — `scripts\build-windows-installer.cmd` на Windows, см. `installer/README.md` |
 
 Артефакты `publish/` в git не коммитятся (gitignore). Проверенные стенды: `win-x64`, `osx-arm64`, `linux-x64` (docs/adr/0004-platform-matrix.md). Остальные RID собираются, но «проверено» не заявляется.
 
