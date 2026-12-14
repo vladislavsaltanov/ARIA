@@ -120,7 +120,10 @@ if (-not (Test-Path -LiteralPath "$finalDir\runtimes\$Rid\native\aria_shim.dll")
 }
 
 if (-not $SkipSelfTest) {
-    Invoke-Checked $exe @("--selftest")
+    $selfTest = Start-Process -FilePath $exe -ArgumentList "--selftest" -NoNewWindow -Wait -PassThru
+    if ($selfTest.ExitCode -ne 0) {
+        throw "$exe --selftest failed with exit code $($selfTest.ExitCode)."
+    }
 }
 
 Invoke-Checked $ISCC @("/DAppVersion=$Version", "installer\ARIA.iss")
