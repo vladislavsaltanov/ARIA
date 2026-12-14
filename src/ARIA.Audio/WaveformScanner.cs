@@ -55,10 +55,16 @@ public sealed class WaveformScanner
 
     public WaveformPeaks Scan(string filePath, TrackId trackId, int pointsPerSecond)
     {
+        var (peaks, _) = ScanWithCount(filePath, trackId, pointsPerSecond);
+        return peaks ?? throw new FileNotFoundException(filePath);
+    }
+
+    public (WaveformPeaks? Peaks, long TotalFrames) ScanWithCount(string filePath, TrackId trackId, int pointsPerSecond)
+    {
         var source = _factory.Open(filePath, TimeSpan.Zero, null);
         if (source is null)
         {
-            throw new FileNotFoundException(filePath);
+            return (null, 0);
         }
         using var scope = (IDisposable)source;
 
@@ -70,8 +76,10 @@ public sealed class WaveformScanner
         var points = new List<PeakPoint>();
         var bucket = new Bucket();
 
+        var totalFrames = 0L;
         while (source.ReadFrames(buffer) is var read && read > 0)
         {
+            totalFrames += read;
             for (var frame = 0; frame < read; frame++)
             {
                 bucket.AccumulateFrame(buffer, frame * channels, channels);
@@ -87,6 +95,6 @@ public sealed class WaveformScanner
             points.Add(bucket.Flush());
         }
 
-        return new WaveformPeaks(trackId, pointsPerSecond, sampleRate, [.. points]);
+        return (new WaveformPeaks(trackId, pointsPerSecond, sampleRate, [.. points]), totalFrames);
     }
 }
