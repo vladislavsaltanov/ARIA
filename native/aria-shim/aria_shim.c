@@ -880,12 +880,21 @@ static ma_result aria_cubic_resampler_process(void* pUserData, ma_resampling_bac
         if (i + ARIA_CUBIC_TAPS_AFTER > lastAvailable) break;
         double frac = r->outPos - (double)i;
         double phase = 3.141592653589793 * frac / stepScale;
-        double sinPhase = sin(phase);
-        double cosPhase = cos(phase);
-        double sinHalf = sin(phase / 32.0);
-        double cosHalf = cos(phase / 32.0);
+        double b = phase / 32.0;
+        double b2 = b * b;
+        double sinHalf = b * (1.0 - b2 * (1.0 / 6.0 - b2 * (1.0 / 120.0 - b2 * (1.0 / 5040.0))));
+        double cosHalf = 1.0 - b2 * (0.5 - b2 * (1.0 / 24.0 - b2 * (1.0 / 720.0 - b2 * (1.0 / 40320.0))));
         double sinDouble = 2.0 * sinHalf * cosHalf;
-        double cosDouble = 2.0 * cosHalf * cosHalf - 1.0;
+        double cosDouble = cosHalf * cosHalf - sinHalf * sinHalf;
+        double sinPhase = sinDouble;
+        double cosPhase = cosDouble;
+        for (int k = 0; k < 4; k++)
+        {
+            double nextSin = 2.0 * sinPhase * cosPhase;
+            double nextCos = cosPhase * cosPhase - sinPhase * sinPhase;
+            sinPhase = nextSin;
+            cosPhase = nextCos;
+        }
         double weights[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
         double weightSum = 0.0;
         for (int tap = -ARIA_CUBIC_TAPS_BEFORE; tap <= ARIA_CUBIC_TAPS_AFTER; ++tap)
