@@ -4,6 +4,8 @@
 
 ARIA — десктопный плеер (театр, концерты, конференции): мгновенный отклик, отказоустойчивость, дистанционное управление из браузера по локальной сети. Один Deck «текущий + следующий», кроссфейд внутри микшера, сценарии-ранлисты с упоминаниями треков, PANIC-глушение всего одним жестом.
 
+![Главное окно ARIA](docs/screenshots/main.jpg)
+
 ## Возможности
 
 - Deck: Play / Pause / Stop / Next / Replay с кроссфейдом, SeekFade при ручном seek.
@@ -13,6 +15,8 @@ ARIA — десктопный плеер (театр, концерты, конф
 - PANIC: глушит зал и прослушку фейдом ≤100 мс, восстановление только вручную.
 - Script-панель: строки свободного текста со временем от старта Show и Mention-ами треков; исполнение строки ставит трек в Queue; follow-подсветка по Show clock.
 - Remote-пульт: браузер по LAN, HTTP + WebSocket, pairing «идентификатор + пароль», QR, mDNS-анонс.
+- Проекты: файл, ZIP и папка; импорт перетаскиванием; настройки проекта (переходы, нормализация, эквалайзер), заметки и нумерация строк.
+- Android-клиент ARIA Monitor: мониторинг с телефона и пульт с командами веб-консоли (`android/`).
 - Библиотека SQLite, waveform-кэш, автосейв Show каждые 500 мс, восстановление после сбоя.
 - Форматы: WAV, FLAC, MP3, OGG. Движок: 48 кГц, стерео, блок 512 фреймов.
 
@@ -20,7 +24,7 @@ ARIA — десктопный плеер (театр, концерты, конф
 
 - **SDK для сборки**: .NET 10.0.401+ (`dotnet --list-sdks`).
 - **Рантайм для запуска собранного**: не нужен — паблиш self-contained.
-- **ОС сборки**: macOS (arm64-хост) собирает все 4 RID; нативный шим для linux/win — кросс-компиляторами (см. таблицу).
+- **ОС сборки**: локально macOS (arm64-хост) собирает все 4 RID; CI собирает каждый RID на своём runner (macOS, Ubuntu, Windows). Нативный шим для linux/win — кросс-компиляторами (см. таблицу).
 - **Тулинг нативного шима**: `cc` + Xcode CLT (macOS), `zig` (linux-x64), `mingw-w64` (win-x64). Установка: `brew install zig mingw-w64`.
 
 ## Установка из готовых сборок
@@ -34,6 +38,8 @@ ARIA — десктопный плеер (театр, концерты, конф
 | `win-x64` (установщик) | `publish/win-x64/installer/ARIA-Setup-win-x64-<версия>.exe` | запустить; сборка — `scripts\build-windows-installer.cmd` на Windows, см. `installer/README.md` |
 
 Артефакты `publish/` в git не коммитятся (gitignore). Проверенные стенды: `win-x64`, `osx-arm64`, `linux-x64` (docs/adr/0004-platform-matrix.md). Остальные RID собираются, но «проверено» не заявляется.
+
+Готовые сборки и установщик публикуются в [релизах](https://github.com/vladislavsaltanov/ARIA/releases); для Android там же лежит `ARIA-Monitor-<версия>.apk`.
 
 ## Использование
 
@@ -81,7 +87,7 @@ ARIA --remote-reset-password         # сбросить пароль на слу
 
 ## Разработка
 
-Структура: `src/` — `ARIA.App` (Avalonia UI), `ARIA.Core` (домен, команды, ShowController), `ARIA.Audio` (движок, miniaudio-шим), `ARIA.Persistence` (SQLite + снапшоты), `ARIA.Remote` (HTTP/WS-хост пульта). Тесты зеркально в `tests/`. Терминология домена — CONTEXT.md, решения — docs/adr/.
+Структура: `src/` — `ARIA.App` (Avalonia UI), `ARIA.Core` (домен, команды, ShowController), `ARIA.Audio` (движок, miniaudio-шим), `ARIA.Persistence` (SQLite + снапшоты), `ARIA.Remote` (HTTP/WS-хост пульта); `android/` — клиент ARIA Monitor (Kotlin/Compose, вне солюшена); `tools/Snapshots` — headless-снимки UI. Тесты зеркально в `tests/`. Терминология домена — CONTEXT.md, решения — docs/adr/.
 
 ```bash
 dotnet build        # сборка всего солюшена, 0 предупреждений (TreatWarningsAsErrors)
@@ -105,6 +111,16 @@ dotnet test         # полный прогон перед каждым комм
 sh native/aria-shim/build.sh <RID>   # только нативный шим
 sh scripts/publish.sh <RID>          # шим + dotnet publish + упаковка
 ```
+
+Один самодостаточный файл для Windows (без распаковки папки):
+
+```bash
+dotnet publish src/ARIA.App -c Release -r win-x64 --self-contained \
+  -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true \
+  -p:PublishTrimmed=false -o publish-single/win-x64
+```
+
+Android-клиент собирается отдельно: `sh scripts/android-publish.sh` (JDK 21, Android SDK; см. `android/README.md`).
 
 Матрица (хост сборки — macOS arm64):
 
