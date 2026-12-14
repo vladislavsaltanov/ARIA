@@ -15,6 +15,14 @@ public sealed partial class ProjectSettingsVm : ObservableObject
         Off,
     }
 
+    public enum NumberingModeChoice
+    {
+        Global,
+        All,
+        TracksOnly,
+        Off,
+    }
+
     private readonly Action<Command> _submit;
     private readonly ProjectId _projectId;
     private bool _ownDefaultEndAction;
@@ -38,7 +46,7 @@ public sealed partial class ProjectSettingsVm : ObservableObject
     private bool _ownEq;
     private bool _ownGainOffsetDb;
     private double _gainOffsetDb;
-    private bool _countNotesInNumbering;
+    private NumberingModeChoice _numberingChoice = NumberingModeChoice.Global;
 
     public ProjectSettingsVm(Action<Command> submit, ProjectId projectId, ProjectSettings? initial, string projectName = "")
     {
@@ -79,7 +87,13 @@ public sealed partial class ProjectSettingsVm : ObservableObject
         EqBands = [.. eq.Bands.Select((b, i) => new AudioSectionVm.EqBandVm(AudioSectionVm.BandLabel(i, b.FrequencyHz), b.FrequencyHz, b.GainDb, () => { }, b.Q))];
         _ownGainOffsetDb = settings.GainOffsetDb is not null;
         _gainOffsetDb = settings.GainOffsetDb ?? 0;
-        _countNotesInNumbering = settings.CountNotesInNumbering;
+        _numberingChoice = settings.Numbering switch
+        {
+            NumberingMode.All => NumberingModeChoice.All,
+            NumberingMode.TracksOnly => NumberingModeChoice.TracksOnly,
+            NumberingMode.Off => NumberingModeChoice.Off,
+            _ => NumberingModeChoice.Global,
+        };
     }
 
     public string ProjectName { get; }
@@ -236,10 +250,22 @@ public sealed partial class ProjectSettingsVm : ObservableObject
         set => SetProperty(ref _gainOffsetDb, Math.Clamp(value, -60.0, 12.0));
     }
 
-    public bool CountNotesInNumbering
+    public NumberingModeChoice NumberingChoice
     {
-        get => _countNotesInNumbering;
-        set => SetProperty(ref _countNotesInNumbering, value);
+        get => _numberingChoice;
+        set
+        {
+            if (SetProperty(ref _numberingChoice, value))
+            {
+                OnPropertyChanged(nameof(NumberingChoiceIndex));
+            }
+        }
+    }
+
+    public int NumberingChoiceIndex
+    {
+        get => (int)_numberingChoice;
+        set => NumberingChoice = (NumberingModeChoice)Math.Clamp(value, 0, 3);
     }
 
     public ProjectSettings Build() => new(
@@ -265,7 +291,13 @@ public sealed partial class ProjectSettingsVm : ObservableObject
         NormalizeTargetLufs: _ownNormalizeTargetLufs ? _normalizeTargetLufs : null,
         Eq: _ownEq ? new AudioEq([.. EqBands.Select(b => new EqBand(b.FrequencyHz, (float)b.GainDb, b.Q))]) : null,
         GainOffsetDb: _ownGainOffsetDb ? _gainOffsetDb : null,
-        CountNotesInNumbering: _countNotesInNumbering);
+        Numbering: _numberingChoice switch
+        {
+            NumberingModeChoice.All => NumberingMode.All,
+            NumberingModeChoice.TracksOnly => NumberingMode.TracksOnly,
+            NumberingModeChoice.Off => NumberingMode.Off,
+            _ => null,
+        });
 
     [RelayCommand]
     private void Save() => _submit(new SetProjectSettings(_projectId, Build()));

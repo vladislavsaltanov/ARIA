@@ -2,6 +2,8 @@ package aria.monitor.app
 
 import aria.monitor.app.ui.OnboardingStore
 import aria.monitor.core.Pairing
+import aria.monitor.core.PreviewSettings
+import aria.monitor.core.RemoteRole
 import aria.monitor.core.Settings
 import aria.monitor.core.SettingsStore
 import androidx.datastore.core.DataStore
@@ -17,7 +19,10 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import java.io.File
 import java.io.IOException
 
@@ -31,7 +36,12 @@ private val PAIRING_HOST = stringPreferencesKey("pairing_host")
 private val PAIRING_PORT = intPreferencesKey("pairing_port")
 private val PAIRING_ID = stringPreferencesKey("pairing_id")
 private val PAIRING_KEY = stringPreferencesKey("pairing_key")
+private val PAIRING_ROLE = stringPreferencesKey("pairing_role")
+private val PREVIEW_MUTED = booleanPreferencesKey("preview_muted")
+private val PREVIEW_GAIN_PCT = doublePreferencesKey("preview_gain_pct")
 private val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+private val WRAP_LONG_TEXT = booleanPreferencesKey("wrap_long_text")
+private val LIVE_NOTIFICATIONS = booleanPreferencesKey("live_notifications")
 private val PORTS = 1..65535
 private const val TAG = "AriaMonitor"
 
@@ -78,6 +88,7 @@ internal class DataStoreSettings(
     }
 
     override suspend fun savePairing(pairing: Pairing?) = write {
+        it.remove(PAIRING_ROLE)
         if (pairing == null) {
             it.remove(PAIRING_HOST)
             it.remove(PAIRING_PORT)
@@ -90,6 +101,50 @@ internal class DataStoreSettings(
             it[PAIRING_KEY] = pairing.password
         }
     }
+
+    override suspend fun loadPairingRole(): RemoteRole? = when (read()[PAIRING_ROLE] as? String) {
+        "listen" -> RemoteRole.Listen
+        "control" -> RemoteRole.Control
+        else -> null
+    }
+
+    override suspend fun savePairingRole(role: RemoteRole?) = write {
+        if (role == null) {
+            it.remove(PAIRING_ROLE)
+        } else {
+            it[PAIRING_ROLE] = when (role) {
+                RemoteRole.Listen -> "listen"
+                RemoteRole.Control -> "control"
+            }
+        }
+    }
+
+    override suspend fun loadPreviewSettings(): PreviewSettings {
+        val stored = read()
+        return PreviewSettings(
+            muted = stored[PREVIEW_MUTED] as? Boolean ?: false,
+            gainPct = (stored[PREVIEW_GAIN_PCT] as? Number)?.toDouble()
+                ?.takeIf { it.isFinite() }
+                ?.coerceIn(0.0, 125.0) ?: 100.0,
+        )
+    }
+
+    override suspend fun savePreviewSettings(settings: PreviewSettings) = write {
+        it[PREVIEW_MUTED] = settings.muted
+        it[PREVIEW_GAIN_PCT] = settings.gainPct
+    }
+
+    override suspend fun loadWrapLongText(): Boolean = read()[WRAP_LONG_TEXT] as? Boolean ?: false
+
+    override suspend fun saveWrapLongText(wrap: Boolean) = write { it[WRAP_LONG_TEXT] = wrap }
+
+    override suspend fun loadLiveNotifications(): Boolean = read()[LIVE_NOTIFICATIONS] as? Boolean ?: true
+
+    override suspend fun saveLiveNotifications(enabled: Boolean) = write { it[LIVE_NOTIFICATIONS] = enabled }
+
+    val liveNotifications: Flow<Boolean> = dataStore.data
+        .map { it[LIVE_NOTIFICATIONS] ?: true }
+        .catch { emit(true) }
 
     override suspend fun isDone(): Boolean = read()[ONBOARDING_DONE] as? Boolean == true
 

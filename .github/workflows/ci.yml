@@ -88,14 +88,24 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+      - name: Restore once (retries only cover the restore itself)
+        run: |
+          for attempt in 1 2 3 4 5; do
+            dotnet restore && break
+            echo "restore attempt $attempt failed (nuget.org 5xx?), retrying in 30s"
+            sleep 30
+          done
       - name: Fail on vulnerable packages including transitive
         run: |
           fail=0
           for p in src/*/*.csproj tests/*/*.csproj; do
+            # --no-restore: the audit reads the restored graph + vulnerability
+            # data; nuget.org 500s during per-project restores must not mask it.
             out=$(dotnet list "$p" package \
-              --vulnerable --include-transitive 2>&1) || fail=1
+              --vulnerable --include-transitive --no-restore 2>&1) || fail=1
             echo "$out"
             echo "$out" | grep -qi "following vulnerable" && fail=1
+            echo "$out" | grep -q "has no vulnerable packages" || fail=1
           done
           exit "$fail"
   native-linux-windows:
@@ -113,6 +123,10 @@ jobs:
         run: sh native/aria-shim/build.sh linux-x64
       - name: Build win-x64 shim
         run: sh native/aria-shim/build.sh win-x64
+      - name: Build and run resampler harness
+        run: |
+          cc -O2 -o /tmp/cubic_resampler_test native/aria-shim/cubic_resampler_test.c native/aria-shim/aria_shim.c native/aria-shim/stb_vorbis.c -lm -lpthread -ldl
+          /tmp/cubic_resampler_test
       - name: Upload shims
         uses: actions/upload-artifact@v7
         with:
@@ -186,6 +200,14 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_SDK_VERSION }}
+      - name: Download freshly built win shim
+        uses: actions/download-artifact@v7
+        with:
+          name: shims-linux-windows
+          path: shims
+      - name: Install freshly built win shim
+        shell: bash
+        run: cp shims/win-x64/native/aria_shim.dll runtimes/win-x64/native/aria_shim.dll
       - name: Publish package
         env:
           MSYS_NO_PATHCONV: 1

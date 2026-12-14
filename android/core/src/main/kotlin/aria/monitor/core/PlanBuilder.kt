@@ -1,7 +1,10 @@
 package aria.monitor.core
 
+import kotlin.math.roundToLong
+
 private const val MASTER_UNITY_GAIN = 1.0f
-private const val MICROS_PER_MILLI = 1000L
+private const val MICROS_PER_MILLI = 1000.0
+private const val MAX_LATENCY_COMPENSATION_MS = 500.0
 
 object PlanBuilder {
     fun build(
@@ -12,6 +15,7 @@ object PlanBuilder {
         timeMap: TimeMap,
         generation: Long,
         masterRampSeconds: Float = 0.02f,
+        outputLatencyMs: Double = 0.0,
     ): RenderPlan {
         val backingOpen = !testClick && levels.backingOn
         val clickOpen = if (testClick) timeline.test != null else levels.clickOn
@@ -25,9 +29,18 @@ object PlanBuilder {
             clickGain = if (clickOpen) dbToGain(levels.clickDb).toFloat() else 0f,
             masterGain = MASTER_UNITY_GAIN,
             masterRampSeconds = masterRampSeconds,
-            trimUs = trimMs.toLong() * MICROS_PER_MILLI,
+            trimUs = effectiveTrimUs(trimMs, outputLatencyMs),
             timeMap = timeMap,
         )
+    }
+
+    private fun effectiveTrimUs(trimMs: Int, outputLatencyMs: Double): Long {
+        val latencyMs = if (outputLatencyMs.isFinite()) {
+            outputLatencyMs.coerceIn(0.0, MAX_LATENCY_COMPENSATION_MS)
+        } else {
+            0.0
+        }
+        return ((trimMs + latencyMs) * MICROS_PER_MILLI).roundToLong()
     }
 
     private fun voicePlanOrNull(voice: VoiceTimeline): VoicePlan? {

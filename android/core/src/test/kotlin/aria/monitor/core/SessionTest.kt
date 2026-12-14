@@ -162,6 +162,74 @@ class SessionTest {
     }
 
     @Test
+    fun latencyChangeRepublishesPlanWithSlewedTrimWithoutTimelineReset() = runTest {
+        val rig = playing()
+        rig.engine.latencyMs = 10.0
+        step(3000)
+        rig.session.setTrim(100)
+        runCurrent()
+        assertEquals(110_000L, rig.engine.plans.last().trimUs)
+        val before = rig.engine.plans.last()
+
+        rig.engine.latencyMs = 40.0
+        var previousTrimUs = before.trimUs
+        var converged = false
+        repeat(600) {
+            val published = rig.engine.plans.size
+            step(250)
+            assertTrue(rig.engine.plans.size > published)
+            val plan = rig.engine.plans.last()
+            assertTrue(plan.trimUs >= previousTrimUs, "trimUs must not retreat while converging: ${plan.trimUs} < $previousTrimUs")
+            assertTrue(
+                plan.trimUs - previousTrimUs <= 100L,
+                "per-publish trimUs delta ${plan.trimUs - previousTrimUs} exceeds playback slew cap 0.4ms/s at 250ms tick",
+            )
+            previousTrimUs = plan.trimUs
+            if (kotlin.math.abs(plan.trimUs - 140_000L) <= 1_000L) converged = true
+        }
+        assertTrue(converged, "trimUs did not converge to compensated value within slew")
+        val plan = rig.engine.plans.last()
+        assertEquals(before.voices, plan.voices)
+        assertTrue(plan.generation > before.generation)
+    }
+
+    @Test
+    fun streamReopenAdoptsFreshLatencyImmediately() = runTest {
+        val rig = playing()
+        assertEquals(0L, rig.engine.plans.last().trimUs)
+
+        rig.engine.latencyMs = 200.0
+        rig.engine.reopen()
+        runCurrent()
+        step(500)
+
+        assertEquals(200_000L, rig.engine.plans.last().trimUs)
+    }
+
+    @Test
+    fun statsKeepManualTrimAndMeasuredLatencyWhilePlanCompensates() = runTest {
+        val rig = playing()
+        rig.engine.latencyMs = 10.0
+        step(3000)
+        rig.session.setTrim(100)
+        runCurrent()
+        rig.engine.latencyMs = 40.0
+
+        step(2000)
+
+        val stats = rig.socket.sent("stats").last()
+        assertEquals(100.0, stats.number("trimMs"))
+        assertEquals(40.0, stats.number("outputLatencyMs"))
+        assertEquals(100, rig.session.state.value.trimMs)
+        val partial = rig.engine.plans.last().trimUs
+        assertTrue(partial in 110_000L..111_000L, "compensation should barely move at playback slew, got $partial")
+
+        step(120000)
+
+        assertTrue(kotlin.math.abs(rig.engine.plans.last().trimUs - 140_000L) <= 1_000L)
+    }
+
+    @Test
     fun staleTimelineSeqIgnored() = runTest {
         val rig = connected()
         val accepted = showTimeline(5)

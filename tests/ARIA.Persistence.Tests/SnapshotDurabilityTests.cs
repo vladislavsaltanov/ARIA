@@ -239,7 +239,7 @@ public sealed class SnapshotDurabilityTests : IDisposable
         NormalizeTargetLufs: -18.5,
         Eq: new AudioEq([.. AudioEq.DefaultFrequencies.Select((f, i) => new EqBand(f, i - 3, 0.7f + i * 0.1f))]),
         GainOffsetDb: -3.5,
-        CountNotesInNumbering: true);
+        Numbering: NumberingMode.All);
 
     private static void AssertSettingsEqual(ProjectSettings expected, ProjectSettings? actual)
     {
@@ -255,7 +255,7 @@ public sealed class SnapshotDurabilityTests : IDisposable
         Assert.Equal(expected.NormalizeEnabled, actual.NormalizeEnabled);
         Assert.Equal(expected.NormalizeTargetLufs, actual.NormalizeTargetLufs);
         Assert.Equal(expected.GainOffsetDb, actual.GainOffsetDb);
-        Assert.Equal(expected.CountNotesInNumbering, actual.CountNotesInNumbering);
+        Assert.Equal(expected.Numbering, actual.Numbering);
         if (expected.Eq is null)
         {
             Assert.Null(actual.Eq);
@@ -280,7 +280,7 @@ public sealed class SnapshotDurabilityTests : IDisposable
     {
         public int Upserts { get; private set; }
 
-        public void Upsert(ImmutableArray<Track> tracks, ImmutableArray<Project> projects) => Upserts++;
+        public void Upsert(ImmutableArray<Track> tracks, ImmutableArray<Project> projects, NumberingMode globalNumbering = NumberingMode.TracksOnly) => Upserts++;
 
         public (ImmutableArray<Track> Tracks, ImmutableArray<Project> Projects) Load() => ([], []);
 

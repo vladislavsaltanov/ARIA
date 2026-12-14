@@ -1,0 +1,517 @@
+{
+  "event": "snapshot",
+  "show": {
+    "version": 7,
+    "state": {
+      "projects": [
+        {
+          "id": "66666666-6666-6666-6666-666666666666",
+          "name": "Main",
+          "entries": [
+            {
+              "id": "77777777-7777-7777-7777-777777777777",
+              "content": {
+                "kind": "track",
+                "trackId": "11111111-1111-1111-1111-111111111111",
+                "overrides": {
+                  "name": "Opening (edit)",
+                  "color": "#3a7bd5",
+                  "note": "проверить уровни",
+                  "gainDb": -2.5,
+                  "endAction": "Pause",
+                  "in": {
+                    "duration": "00:00:00.5000000",
+                    "curve": "Linear"
+                  },
+                  "out": {
+                    "duration": "00:00:02",
+                    "curve": "SCurve"
+                  },
+                  "cueIn": "00:00:01.2500000",
+                  "cueOut": "00:02:50",
+                  "audio": {
+                    "gainDb": 1.5,
+                    "pan": -0.25,
+                    "eq": {
+                      "bands": [
+                        {
+                          "frequencyHz": 63,
+                          "gainDb": 0,
+                          "q": 1
+                        },
+                        {
+                          "frequencyHz": 160,
+                          "gainDb": 0,
+                          "q": 1
+                        },
+                        {
+                          "frequencyHz": 400,
+                          "gainDb": 0,
+                          "q": 1
+                        },
+                        {
+                          "frequencyHz": 1000,
+                          "gainDb": 0,
+                          "q": 1
+                        },
+                        {
+                          "frequencyHz": 2500,
+                          "gainDb": 0,
+                          "q": 1
+                        },
+                        {
+                          "frequencyHz": 6300,
+                          "gainDb": 0,
+                          "q": 1
+                        },
+                        {
+                          "frequencyHz": 12000,
+                          "gainDb": 0,
+                          "q": 1
+                        }
+                      ]
+                    },
+                    "normalizeEnabled": true,
+                    "measuredLufs": -18.5,
+                    "normalizeTargetLufs": -16
+                  },
+                  "markers": [
+                    {
+                      "name": "Intro",
+                      "position": "00:00:00",
+                      "action": "Restart"
+                    },
+                    {
+                      "name": "Bridge",
+                      "position": "00:01:00",
+                      "action": "Pause"
+                    },
+                    {
+                      "name": "Finale",
+                      "position": "00:02:30",
+                      "action": "RepeatFromPrevious"
+                    },
+                    {
+                      "name": "Outro",
+                      "position": "00:02:45",
+                      "action": "None"
+                    }
+                  ],
+                  "backing": "22222222-2222-2222-2222-222222222222"
+                }
+              }
+            },
+            {
+              "id": "88888888-8888-8888-8888-888888888888",
+              "content": {
+                "kind": "track",
+                "trackId": "33333333-3333-3333-3333-333333333333",
+                "overrides": null
+              }
+            },
+            {
+              "id": "99999999-9999-9999-9999-999999999999",
+              "content": {
+                "kind": "note",
+                "text": "Антракт — проверить пульт"
+              }
+            }
+          ],
+          "settings": {
+            "defaultEndAction": "Pause",
+            "smoothingEnabled": true,
+            "manualCrossfade": "00:00:00.4000000",
+            "autoCrossfade": null,
+            "startFade": null,
+            "stopFade": null,
+            "seekFade": null,
+            "markerFade": null,
+            "normalizeEnabled": false,
+            "normalizeTargetLufs": -14,
+            "eq": {
+              "bands": [
+                {
+                  "frequencyHz": 63,
+                  "gainDb": -2,
+                  "q": 1
+                },
+                {
+                  "frequencyHz": 160,
+                  "gainDb": 0,
+                  "q": 1
+                },
+                {
+                  "frequencyHz": 400,
+                  "gainDb": 1.5,
+                  "q": 0.9
+                },
+                {
+                  "frequencyHz": 1000,
+                  "gainDb": -1,
+                  "q": 1.1
+                },
+                {
+                  "frequencyHz": 2500,
+                  "gainDb": 2,
+                  "q": 1
+                },
+                {
+                  "frequencyHz": 6300,
+                  "gainDb": 0.5,
+                  "q": 0.8
+                },
+                {
+                  "frequencyHz": 12000,
+                  "gainDb": -3,
+                  "q": 1.2
+                }
+              ]
+            },
+            "gainOffsetDb": 1,
+            "numbering": "All"
+          }
+        },
+        {
+          "id": "12121212-1212-1212-1212-121212121212",
+          "name": "Second",
+          "entries": [],
+          "settings": {
+            "defaultEndAction": null,
+            "smoothingEnabled": false,
+            "manualCrossfade": null,
+            "autoCrossfade": null,
+            "startFade": null,
+            "stopFade": null,
+            "seekFade": null,
+            "markerFade": null,
+            "normalizeEnabled": null,
+            "normalizeTargetLufs": null,
+            "eq": null,
+            "gainOffsetDb": null,
+            "numbering": null
+          }
+        }
+      ],
+      "activeId": "66666666-6666-6666-6666-666666666666",
+      "locked": false,
+      "clock": {
+        "elapsed": "01:02:03",
+        "running": true
+      },
+      "scripts": [
+        {
+          "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+          "name": "Вечер",
+          "lines": [
+            {
+              "id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+              "atElapsed": "00:00:00",
+              "text": "добрый вечер",
+              "mentions": []
+            },
+            {
+              "id": "dddddddd-dddd-dddd-dddd-dddddddddddd",
+              "atElapsed": "00:10:00",
+              "text": "звучат фанфары",
+              "mentions": [
+                {
+                  "track": "11111111-1111-1111-1111-111111111111"
+                }
+              ]
+            },
+            {
+              "id": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+              "atElapsed": "00:20:00",
+              "text": "финал",
+              "mentions": [
+                {
+                  "track": "11111111-1111-1111-1111-111111111111"
+                },
+                {
+                  "track": "33333333-3333-3333-3333-333333333333"
+                }
+              ]
+            }
+          ],
+          "project": null
+        },
+        {
+          "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+          "name": "Утро",
+          "lines": [],
+          "project": null
+        }
+      ],
+      "trackDigest": {
+        "entries": [
+          {
+            "track": "11111111-1111-1111-1111-111111111111",
+            "displayName": "Opening",
+            "grid": {
+              "bpm": 120,
+              "beatsPerBar": 4,
+              "firstBeat": "00:00:00.5000000"
+            }
+          },
+          {
+            "track": "33333333-3333-3333-3333-333333333333",
+            "displayName": "Next song",
+            "grid": null
+          },
+          {
+            "track": "22222222-2222-2222-2222-222222222222",
+            "displayName": "Backing",
+            "grid": {
+              "bpm": 118.5,
+              "beatsPerBar": 3,
+              "firstBeat": "00:00:01"
+            }
+          },
+          {
+            "track": "44444444-4444-4444-4444-444444444444",
+            "displayName": "Broken",
+            "grid": null
+          }
+        ]
+      },
+      "defaultEndAction": "Pause"
+    }
+  },
+  "transport": {
+    "version": 3,
+    "state": {
+      "status": "Playing",
+      "current": {
+        "entryId": "77777777-7777-7777-7777-777777777777",
+        "trackId": "11111111-1111-1111-1111-111111111111",
+        "displayName": "Opening",
+        "color": "#3a7bd5",
+        "endAction": "Pause",
+        "duration": "00:03:00",
+        "cueIn": "00:00:01.2500000",
+        "cueOut": "00:02:50",
+        "grid": {
+          "bpm": 120,
+          "beatsPerBar": 4,
+          "firstBeat": "00:00:00.5000000"
+        },
+        "markers": [
+          {
+            "name": "Intro",
+            "position": "00:00:00",
+            "action": "Restart"
+          },
+          {
+            "name": "Bridge",
+            "position": "00:01:00",
+            "action": "Pause"
+          },
+          {
+            "name": "Finale",
+            "position": "00:02:30",
+            "action": "RepeatFromPrevious"
+          },
+          {
+            "name": "Outro",
+            "position": "00:02:45",
+            "action": "None"
+          }
+        ],
+        "backing": "22222222-2222-2222-2222-222222222222"
+      },
+      "next": {
+        "entryId": "88888888-8888-8888-8888-888888888888",
+        "trackId": "33333333-3333-3333-3333-333333333333",
+        "displayName": "Next song",
+        "color": null,
+        "endAction": "Advance",
+        "duration": "00:03:20",
+        "cueIn": "00:00:00",
+        "cueOut": null,
+        "grid": null,
+        "markers": [],
+        "backing": null
+      },
+      "faulted": [
+        "44444444-4444-4444-4444-444444444444",
+        "55555555-5555-5555-5555-555555555555"
+      ],
+      "faultCauses": [
+        {
+          "track": "44444444-4444-4444-4444-444444444444",
+          "cause": "Missing"
+        },
+        {
+          "track": "55555555-5555-5555-5555-555555555555",
+          "cause": "Undecodable"
+        }
+      ]
+    }
+  },
+  "queue": {
+    "version": 2,
+    "state": {
+      "items": [
+        {
+          "entryId": "77777777-7777-7777-7777-777777777777",
+          "trackId": "11111111-1111-1111-1111-111111111111",
+          "displayName": "Opening",
+          "color": "#3a7bd5"
+        },
+        {
+          "entryId": null,
+          "trackId": "33333333-3333-3333-3333-333333333333",
+          "displayName": "Next song",
+          "color": null
+        },
+        {
+          "entryId": "88888888-8888-8888-8888-888888888888",
+          "trackId": "22222222-2222-2222-2222-222222222222",
+          "displayName": "Backing",
+          "color": "#22aa66"
+        }
+      ]
+    }
+  },
+  "mixer": {
+    "version": 2,
+    "state": {
+      "masterGainDb": -3.5,
+      "muted": false,
+      "panicFade": "00:00:00.7500000",
+      "smoothing": {
+        "enabled": true,
+        "manualCrossfade": "00:00:00.3500000",
+        "autoCrossfade": "00:00:00.8000000",
+        "startFade": "00:00:00.2500000",
+        "stopFade": "00:00:00.2500000",
+        "seekFade": "00:00:00.3500000",
+        "markerFade": "00:00:00.5000000"
+      },
+      "global": {
+        "pan": 0.1,
+        "mono": false,
+        "hpfHz": 80,
+        "eq": {
+          "bands": [
+            {
+              "frequencyHz": 63,
+              "gainDb": -2,
+              "q": 1
+            },
+            {
+              "frequencyHz": 160,
+              "gainDb": 0,
+              "q": 1
+            },
+            {
+              "frequencyHz": 400,
+              "gainDb": 1.5,
+              "q": 0.9
+            },
+            {
+              "frequencyHz": 1000,
+              "gainDb": -1,
+              "q": 1.1
+            },
+            {
+              "frequencyHz": 2500,
+              "gainDb": 2,
+              "q": 1
+            },
+            {
+              "frequencyHz": 6300,
+              "gainDb": 0.5,
+              "q": 0.8
+            },
+            {
+              "frequencyHz": 12000,
+              "gainDb": -3,
+              "q": 1.2
+            }
+          ]
+        },
+        "limiter": {
+          "enabled": false,
+          "thresholdDb": -2,
+          "releaseMs": 50
+        },
+        "normalizeTargetLufs": -16,
+        "meterZones": {
+          "greenDb": -18,
+          "yellowDb": -9,
+          "redDb": -4
+        },
+        "normalizeEnabled": true,
+        "numbering": "Off",
+        "effectiveZones": {
+          "greenDb": -18,
+          "yellowDb": -9,
+          "redDb": -4
+        }
+      },
+      "effectiveGlobal": {
+        "pan": 0.1,
+        "mono": false,
+        "hpfHz": 80,
+        "eq": {
+          "bands": [
+            {
+              "frequencyHz": 63,
+              "gainDb": -2,
+              "q": 1
+            },
+            {
+              "frequencyHz": 160,
+              "gainDb": 0,
+              "q": 1
+            },
+            {
+              "frequencyHz": 400,
+              "gainDb": 1.5,
+              "q": 0.9
+            },
+            {
+              "frequencyHz": 1000,
+              "gainDb": -1,
+              "q": 1.1
+            },
+            {
+              "frequencyHz": 2500,
+              "gainDb": 2,
+              "q": 1
+            },
+            {
+              "frequencyHz": 6300,
+              "gainDb": 0.5,
+              "q": 0.8
+            },
+            {
+              "frequencyHz": 12000,
+              "gainDb": -3,
+              "q": 1.2
+            }
+          ]
+        },
+        "limiter": {
+          "enabled": false,
+          "thresholdDb": -2,
+          "releaseMs": 50
+        },
+        "normalizeTargetLufs": -16,
+        "meterZones": {
+          "greenDb": -18,
+          "yellowDb": -9,
+          "redDb": -4
+        },
+        "normalizeEnabled": true,
+        "numbering": "Off",
+        "effectiveZones": {
+          "greenDb": -18,
+          "yellowDb": -9,
+          "redDb": -4
+        }
+      }
+    }
+  }
+}

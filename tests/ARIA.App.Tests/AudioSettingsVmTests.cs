@@ -211,6 +211,22 @@ public sealed class AudioSettingsVmTests : IDisposable
     }
 
     [Fact]
+    public void AudioSection_SubmitGlobal_PreservesNumberingFromMixer()
+    {
+        var submitted = new List<Command>();
+        var section = new AudioSectionVm(submitted.Add);
+
+        section.ApplyMixer(new MixerState(0, false, TimeSpan.FromMilliseconds(100), Smoothing.Default, GlobalAudioSettings.Default with { Numbering = NumberingMode.Off }));
+        Assert.Empty(submitted);
+
+        section.Pan = 0.25;
+
+        var submittedGlobal = Assert.IsType<SetGlobalAudio>(Assert.Single(submitted)).Value;
+        Assert.Equal(NumberingMode.Off, submittedGlobal.Numbering);
+        Assert.Equal(section.CurrentGlobal().Numbering, submittedGlobal.Numbering);
+    }
+
+    [Fact]
     public void AudioSection_HasSevenBandsWithLabels()
     {
         var section = new AudioSectionVm(_ => { });

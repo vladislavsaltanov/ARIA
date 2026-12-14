@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
@@ -103,10 +102,9 @@ fun MonitorScreen(viewModel: MonitorViewModel) {
 
 @Composable
 fun MonitorContent(ui: MonitorUi, shown: State<ShownFrame>, keepScreenOn: Boolean, controls: MonitorControls) {
-    KeepScreenOn(keepScreenOn)
     var pairingDismissed by rememberSaveable(ui.needsPairing) { mutableStateOf(false) }
     var kickedDismissed by rememberSaveable(ui.kicked) { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(StageColors.Background).safeDrawingPadding()) {
+    Box(Modifier.fillMaxSize().background(StageColors.Background)) {
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -153,7 +151,7 @@ private fun rememberShownFrame(viewModel: MonitorViewModel): State<ShownFrame> {
 }
 
 @Composable
-private fun KeepScreenOn(enabled: Boolean) {
+internal fun KeepScreenOn(enabled: Boolean) {
     val view = LocalView.current
     DisposableEffect(view, enabled) {
         view.keepScreenOn = enabled
@@ -173,6 +171,7 @@ private fun StatusRow(ui: MonitorUi, showPairingAction: Boolean, showRetryAction
             LinkStatus.NoAudio -> Chip(stringResource(R.string.status_no_audio), Tone.Alarm)
             is LinkStatus.Locked -> Chip(stringResource(R.string.status_locked, status.uncertaintyMs), Tone.Ok)
         }
+        SignalBars(ui.signalBars)
         if (ui.outputMissing) Chip(stringResource(R.string.badge_no_output), Tone.Alarm)
         if (ui.backingFallback) Chip(stringResource(R.string.badge_no_backing), Tone.Neutral)
         if (ui.needsPairing && showPairingAction) ActionChip(stringResource(R.string.pairing_action), controls::openPairing)
@@ -449,6 +448,7 @@ private fun RowScope.StepButton(step: Int, enabled: Boolean, controls: MonitorCo
 @Composable
 private fun DevicePanel(ui: MonitorUi, keepScreenOn: Boolean, controls: MonitorControls) {
     var confirmForget by remember { mutableStateOf(false) }
+    var confirmStopApp by remember { mutableStateOf(false) }
     Panel {
         Text(stringResource(R.string.label_device), style = StageText.Label)
         NameField(ui.name, ui.hasSession, controls::setName)
@@ -466,6 +466,23 @@ private fun DevicePanel(ui: MonitorUi, keepScreenOn: Boolean, controls: MonitorC
             DialogAction(stringResource(R.string.host_change), controls::openPairing)
             DialogAction(stringResource(R.string.host_forget)) { confirmForget = true }
         }
+        Row(modifier = Modifier.fillMaxWidth()) {
+            DialogAction(stringResource(R.string.settings_stop_app)) { confirmStopApp = true }
+        }
+    }
+    if (confirmStopApp) {
+        AlertDialog(
+            onDismissRequest = { confirmStopApp = false },
+            title = { Text(stringResource(R.string.stop_app_title)) },
+            text = { Text(stringResource(R.string.stop_app_body)) },
+            confirmButton = {
+                DialogAction(stringResource(R.string.stop_app_confirm)) {
+                    confirmStopApp = false
+                    controls.stopApp()
+                }
+            },
+            dismissButton = { DialogAction(stringResource(R.string.dialog_dismiss)) { confirmStopApp = false } },
+        )
     }
     if (confirmForget) {
         AlertDialog(

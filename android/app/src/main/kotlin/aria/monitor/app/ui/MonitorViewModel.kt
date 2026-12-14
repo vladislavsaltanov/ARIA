@@ -42,6 +42,8 @@ interface MonitorControls {
     fun openPairing()
 
     fun forgetHost()
+
+    fun stopApp()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -49,6 +51,7 @@ class MonitorViewModel(
     private val source: SessionSource,
     private val pairingRequested: () -> Unit = {},
     private val onForgetHost: () -> Unit = {},
+    private val onStopApp: () -> Unit = {},
 ) : ViewModel(), MonitorControls {
     val ui: StateFlow<MonitorUi> = source.session
         .flatMapLatest { session -> session?.state?.map(SessionState::toUi) ?: flowOf(MonitorUi.NoSession) }
@@ -97,6 +100,8 @@ class MonitorViewModel(
     override fun openPairing() = pairingRequested()
 
     override fun forgetHost() = onForgetHost()
+
+    override fun stopApp() = onStopApp()
 
     override fun setKeepScreenOn(on: Boolean) {
         keepOn.value = on

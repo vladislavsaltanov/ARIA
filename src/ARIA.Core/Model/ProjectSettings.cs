@@ -1,5 +1,12 @@
 namespace Aria.Core.Model;
 
+public enum NumberingMode
+{
+    All,
+    TracksOnly,
+    Off,
+}
+
 public sealed record ProjectSettings(
     EndAction? DefaultEndAction = null,
     bool? SmoothingEnabled = null,
@@ -13,9 +20,13 @@ public sealed record ProjectSettings(
     double? NormalizeTargetLufs = null,
     AudioEq? Eq = null,
     double? GainOffsetDb = null,
-    bool CountNotesInNumbering = false)
+    NumberingMode? Numbering = null)
 {
     public static ProjectSettings Empty { get; } = new();
+
+    public NumberingMode EffectiveNumbering(GlobalAudioSettings global) => Numbering ?? global.Numbering;
+
+    public NumberingMode EffectiveNumbering(NumberingMode globalNumbering) => Numbering ?? globalNumbering;
 }
 
 public static class ProjectSettingsValidation

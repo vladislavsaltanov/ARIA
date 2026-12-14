@@ -46,65 +46,73 @@ internal static class CommandCodec
             {
                 return false;
             }
-            command = typeElement.GetString() switch
+            try
             {
-                "play" => new Play(),
-                "pause" => new Pause(),
-                "stop" => new Stop(),
-                "next" => new Next(),
-                "replay" => new Replay(),
-                "panic" => new Panic(),
-                "clear_queue" => new ClearQueue(),
-                "jump_to" => new JumpTo(new EntryId(GuidOf(commandElement, "entry"))),
-                "enqueue_entry" => new EnqueueEntry(new EntryId(GuidOf(commandElement, "entry"))),
-                "enqueue_track" => new EnqueueTrack(new TrackId(GuidOf(commandElement, "track"))),
-                "play_track" => new PlayTrack(new TrackId(GuidOf(commandElement, "track"))),
-                "remove_from_queue" => new RemoveFromQueue(IntOf(commandElement, "index")),
-                "create_playlist" or "create_project" => new CreateProject(StringOf(commandElement, "name")),
-                "rename_playlist" or "rename_project" => new RenameProject(new ProjectId(GuidOf(commandElement, "id")), StringOf(commandElement, "name")),
-                "delete_playlist" or "delete_project" => new DeleteProject(new ProjectId(GuidOf(commandElement, "id"))),
-                "set_active_playlist" or "set_active_project" => new SetActiveProject(new ProjectId(GuidOf(commandElement, "id"))),
-                "add_entry" => ParseAddEntry(commandElement),
-                "remove_entry" => new RemoveEntry(new EntryId(GuidOf(commandElement, "entry"))),
-                "move_entry" => new MoveEntry(new EntryId(GuidOf(commandElement, "entry")), IntOf(commandElement, "new_index")),
-                "set_entry_overrides" => ParseSetEntryOverrides(commandElement),
-                "move_queue_item" => new MoveQueueItem(IntOf(commandElement, "from"), IntOf(commandElement, "to")),
-                "set_master_gain" => new SetMasterGain(DoubleOf(commandElement, "gain_db")),
-                "set_muted" => new SetMuted(BoolOf(commandElement, "muted")),
-                "set_global_audio" => ParseSetGlobalAudio(commandElement),
-                "set_project_settings" or "set_playlist_settings" => ParseSetProjectSettings(commandElement),
-                "set_track_audio" => ParseSetTrackAudio(commandElement),
-                "set_track_grid" => ParseSetTrackGrid(commandElement),
-                "set_entry_audio" => ParseSetEntryAudio(commandElement),
-                "start_preview_track" => new StartPreviewTrack(new TrackId(GuidOf(commandElement, "track")),
-                    StringOrNullOf(commandElement, "entry") is { } entryId && Guid.TryParse(entryId, out var entryGuid) ? new EntryId(entryGuid) : null),
-                "stop_preview" => new StopPreview(),
-                "set_preview_gain" => new SetPreviewGain(DoubleOf(commandElement, "gain_db")),
-                "set_preview_muted" => new SetPreviewMuted(BoolOf(commandElement, "muted")),
-                "normalize_track" => new NormalizeTrack(new TrackId(GuidOf(commandElement, "track"))),
-                "normalize_playlist" or "normalize_project" => new NormalizeProject(new ProjectId(GuidOf(commandElement, "playlist"))),
-                "seek_to" => new SeekTo(TimeSpan.FromMilliseconds(LongOf(commandElement, "position_ms"))),
-                "set_panic_fade" => new SetPanicFade(TimeSpan.FromMilliseconds(IntOf(commandElement, "duration_ms"))),
-                "set_default_end_action" => new SetDefaultEndAction(EndActionOf(commandElement, "end_action")),
-                "create_script" => new CreateScript(StringOf(commandElement, "name")),
-                "rename_script" => new RenameScript(new ScriptId(GuidOf(commandElement, "id")), StringOf(commandElement, "name")),
-                "delete_script" => new DeleteScript(new ScriptId(GuidOf(commandElement, "id"))),
-                "add_script_line" => new AddScriptLine(
-                    new ScriptId(GuidOf(commandElement, "script")),
-                    TimeSpan.FromMilliseconds(LongOf(commandElement, "at_ms")),
-                    TextOf(commandElement),
-                    MentionsOf(commandElement)),
-                "update_script_line" => new UpdateScriptLine(
-                    new ScriptId(GuidOf(commandElement, "script")),
-                    new ScriptLineId(GuidOf(commandElement, "line")),
-                    TimeSpan.FromMilliseconds(LongOf(commandElement, "at_ms")),
-                    TextOf(commandElement),
-                    MentionsOf(commandElement)),
-                "remove_script_line" => new RemoveScriptLine(
-                    new ScriptId(GuidOf(commandElement, "script")),
-                    new ScriptLineId(GuidOf(commandElement, "line"))),
-                _ => null,
-            };
+                command = typeElement.GetString() switch
+                {
+                    "play" => new Play(),
+                    "pause" => new Pause(),
+                    "stop" => new Stop(),
+                    "next" => new Next(),
+                    "replay" => new Replay(),
+                    "panic" => new Panic(),
+                    "clear_queue" => new ClearQueue(),
+                    "jump_to" => new JumpTo(new EntryId(GuidOf(commandElement, "entry"))),
+                    "enqueue_entry" => new EnqueueEntry(new EntryId(GuidOf(commandElement, "entry"))),
+                    "enqueue_track" => new EnqueueTrack(new TrackId(GuidOf(commandElement, "track"))),
+                    "play_track" => new PlayTrack(new TrackId(GuidOf(commandElement, "track"))),
+                    "remove_from_queue" => new RemoveFromQueue(IntOf(commandElement, "index")),
+                    "create_playlist" or "create_project" => new CreateProject(StringOf(commandElement, "name")),
+                    "rename_playlist" or "rename_project" => new RenameProject(new ProjectId(GuidOf(commandElement, "id")), StringOf(commandElement, "name")),
+                    "delete_playlist" or "delete_project" => new DeleteProject(new ProjectId(GuidOf(commandElement, "id"))),
+                    "set_active_playlist" or "set_active_project" => new SetActiveProject(new ProjectId(GuidOf(commandElement, "id"))),
+                    "add_entry" => ParseAddEntry(commandElement),
+                    "remove_entry" => new RemoveEntry(new EntryId(GuidOf(commandElement, "entry"))),
+                    "move_entry" => new MoveEntry(new EntryId(GuidOf(commandElement, "entry")), IntOf(commandElement, "new_index")),
+                    "set_entry_overrides" => ParseSetEntryOverrides(commandElement),
+                    "move_queue_item" => new MoveQueueItem(IntOf(commandElement, "from"), IntOf(commandElement, "to")),
+                    "set_master_gain" => new SetMasterGain(DoubleOf(commandElement, "gain_db")),
+                    "set_muted" => new SetMuted(BoolOf(commandElement, "muted")),
+                    "set_global_audio" => ParseSetGlobalAudio(commandElement),
+                    "set_project_settings" or "set_playlist_settings" => ParseSetProjectSettings(commandElement),
+                    "set_normalize_settings" => ParseSetNormalizeSettings(commandElement),
+                    "set_track_audio" => ParseSetTrackAudio(commandElement),
+                    "set_track_grid" => ParseSetTrackGrid(commandElement),
+                    "set_entry_audio" => ParseSetEntryAudio(commandElement),
+                    "start_preview_track" => new StartPreviewTrack(new TrackId(GuidOf(commandElement, "track")),
+                        StringOrNullOf(commandElement, "entry") is { } entryId && Guid.TryParse(entryId, out var entryGuid) ? new EntryId(entryGuid) : null),
+                    "stop_preview" => new StopPreview(),
+                    "set_preview_gain" => new SetPreviewGain(DoubleOf(commandElement, "gain_db")),
+                    "set_preview_muted" => new SetPreviewMuted(BoolOf(commandElement, "muted")),
+                    "normalize_track" => new NormalizeTrack(new TrackId(GuidOf(commandElement, "track"))),
+                    "normalize_playlist" or "normalize_project" => new NormalizeProject(new ProjectId(GuidOf(commandElement, "playlist"))),
+                    "seek_to" => new SeekTo(TimeSpan.FromMilliseconds(LongOf(commandElement, "position_ms"))),
+                    "set_panic_fade" => new SetPanicFade(TimeSpan.FromMilliseconds(IntOf(commandElement, "duration_ms"))),
+                    "set_default_end_action" => new SetDefaultEndAction(EndActionOf(commandElement, "end_action")),
+                    "create_script" => new CreateScript(StringOf(commandElement, "name")),
+                    "rename_script" => new RenameScript(new ScriptId(GuidOf(commandElement, "id")), StringOf(commandElement, "name")),
+                    "delete_script" => new DeleteScript(new ScriptId(GuidOf(commandElement, "id"))),
+                    "add_script_line" => new AddScriptLine(
+                        new ScriptId(GuidOf(commandElement, "script")),
+                        TimeSpan.FromMilliseconds(LongOf(commandElement, "at_ms")),
+                        TextOf(commandElement),
+                        MentionsOf(commandElement)),
+                    "update_script_line" => new UpdateScriptLine(
+                        new ScriptId(GuidOf(commandElement, "script")),
+                        new ScriptLineId(GuidOf(commandElement, "line")),
+                        TimeSpan.FromMilliseconds(LongOf(commandElement, "at_ms")),
+                        TextOf(commandElement),
+                        MentionsOf(commandElement)),
+                    "remove_script_line" => new RemoveScriptLine(
+                        new ScriptId(GuidOf(commandElement, "script")),
+                        new ScriptLineId(GuidOf(commandElement, "line"))),
+                    _ => null,
+                };
+            }
+            catch (Exception e) when (e is FormatException or KeyNotFoundException or InvalidOperationException)
+            {
+                return false;
+            }
             return true;
         }
     }
@@ -119,7 +127,8 @@ internal static class CommandCodec
             ParseLimiter(element.GetProperty("limiter")),
             OptionalDouble(element, "normalize_target_lufs", -16.0),
             ParseMeterZones(element),
-            OptionalBool(element, "normalize_enabled", false));
+            OptionalBool(element, "normalize_enabled", false),
+            OptionalNumbering(element, "numbering"));
         if (AudioValidation.ValidateGlobal(value) is { } reason)
         {
             throw new FormatException(reason);
@@ -137,6 +146,12 @@ internal static class CommandCodec
         return new SetProjectSettings(new ProjectId(ProjectGuidOf(element)), value);
     }
 
+    private static SetNormalizeSettings ParseSetNormalizeSettings(JsonElement element) =>
+        new(
+            new ProjectId(ProjectGuidOf(element)),
+            StrictNullableBool(element, "enabled"),
+            StrictNullableDouble(element, "target_lufs"));
+
     private static ProjectSettings ParseProjectSettings(JsonElement element) =>
         new(
             DefaultEndAction: EndActionOrNull(element, "default_end_action"),
@@ -151,7 +166,7 @@ internal static class CommandCodec
             NormalizeTargetLufs: OptionalNullableDouble(element, "normalize_target_lufs"),
             Eq: EqOrNull(element),
             GainOffsetDb: OptionalNullableDouble(element, "gain_offset_db"),
-            CountNotesInNumbering: OptionalBool(element, "count_notes_in_numbering", false));
+            Numbering: ParseNumbering(element));
 
     private static SetTrackGrid ParseSetTrackGrid(JsonElement element)
     {
@@ -217,6 +232,40 @@ internal static class CommandCodec
             ? ParseAudioEq(eq)
             : null;
 
+    private static NumberingMode? ParseNumbering(JsonElement element)
+    {
+        if (element.TryGetProperty("numbering", out var value))
+        {
+            if (value.ValueKind == JsonValueKind.Null)
+            {
+                return null;
+            }
+            if (value.ValueKind == JsonValueKind.String
+                && Enum.TryParse<NumberingMode>(value.GetString(), ignoreCase: true, out var mode)
+                && Enum.IsDefined(mode))
+            {
+                return mode;
+            }
+            throw new FormatException("numbering");
+        }
+        return OptionalBool(element, "count_notes_in_numbering", false) ? NumberingMode.All : null;
+    }
+
+    private static NumberingMode OptionalNumbering(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            return NumberingMode.TracksOnly;
+        }
+        if (value.ValueKind == JsonValueKind.String
+            && Enum.TryParse<NumberingMode>(value.GetString(), ignoreCase: true, out var mode)
+            && Enum.IsDefined(mode))
+        {
+            return mode;
+        }
+        throw new FormatException(name);
+    }
+
     private static bool OptionalBool(JsonElement element, string name, bool fallback) =>
         element.TryGetProperty(name, out var flag) && flag.ValueKind is JsonValueKind.True or JsonValueKind.False
             ? flag.GetBoolean()
@@ -231,6 +280,35 @@ internal static class CommandCodec
         element.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.Number
             ? property.GetDouble()
             : null;
+
+    private static bool? StrictNullableBool(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty(name, out var flag))
+        {
+            return null;
+        }
+        return flag.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.Null => null,
+            _ => throw new FormatException(name),
+        };
+    }
+
+    private static double? StrictNullableDouble(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty(name, out var property))
+        {
+            return null;
+        }
+        return property.ValueKind switch
+        {
+            JsonValueKind.Number => property.GetDouble(),
+            JsonValueKind.Null => null,
+            _ => throw new FormatException(name),
+        };
+    }
 
     private static double OptionalDouble(JsonElement element, string name, double fallback) =>
         element.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.Number

@@ -17,6 +17,8 @@ import aria.monitor.core.MonitorTransport
 import aria.monitor.core.MonotonicClock
 import aria.monitor.core.OutputStamp
 import aria.monitor.core.Pairing
+import aria.monitor.core.PreviewSettings
+import aria.monitor.core.RemoteRole
 import aria.monitor.core.PcmResult
 import aria.monitor.core.PcmSource
 import aria.monitor.core.RenderPlan
@@ -97,6 +99,18 @@ internal class RecordingStore : SettingsStore {
     @Volatile
     var pairing: Pairing? = null
 
+    @Volatile
+    var pairingRole: RemoteRole? = null
+
+    @Volatile
+    var previewSettings: PreviewSettings = PreviewSettings()
+
+    @Volatile
+    var wrapLongText: Boolean = false
+
+    @Volatile
+    var liveNotifications: Boolean = true
+
     override suspend fun load(): Settings = Settings.sanitized()
 
     override suspend fun save(settings: Settings) {
@@ -107,6 +121,31 @@ internal class RecordingStore : SettingsStore {
 
     override suspend fun savePairing(pairing: Pairing?) {
         this.pairing = pairing
+        pairingRole = null
+    }
+
+    override suspend fun loadPairingRole(): RemoteRole? = pairingRole
+
+    override suspend fun savePairingRole(role: RemoteRole?) {
+        pairingRole = role
+    }
+
+    override suspend fun loadPreviewSettings(): PreviewSettings = previewSettings
+
+    override suspend fun savePreviewSettings(settings: PreviewSettings) {
+        previewSettings = settings
+    }
+
+    override suspend fun loadWrapLongText(): Boolean = wrapLongText
+
+    override suspend fun saveWrapLongText(wrap: Boolean) {
+        wrapLongText = wrap
+    }
+
+    override suspend fun loadLiveNotifications(): Boolean = liveNotifications
+
+    override suspend fun saveLiveNotifications(enabled: Boolean) {
+        liveNotifications = enabled
     }
 }
 

@@ -24,10 +24,10 @@ public sealed class DefaultEndActionCodecTests
     }
 
     [Fact]
-    public void SetDefaultEndAction_UnknownAction_Throws()
+    public void SetDefaultEndAction_UnknownAction_FailsToParse()
     {
         var json = "{\"client\":\"pult-1\",\"seq\":7,\"command\":{\"type\":\"set_default_end_action\",\"end_action\":\"loop\"}}";
 
-        Assert.Throws<FormatException>(() => CommandCodec.TryParse(json, out _, out _, out _));
+        Assert.False(CommandCodec.TryParse(json, out _, out _, out _));
     }
 }

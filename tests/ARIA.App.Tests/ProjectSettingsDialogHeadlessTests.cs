@@ -23,7 +23,7 @@ public sealed class ProjectSettingsDialogHeadlessTests
         await _session.Dispatch(() =>
         {
             var submitted = new List<Aria.Core.Commands.Command>();
-            var vm = new ProjectSettingsVm(submitted.Add, ProjectId.New(), null) { CountNotesInNumbering = true };
+            var vm = new ProjectSettingsVm(submitted.Add, ProjectId.New(), null) { NumberingChoice = ProjectSettingsVm.NumberingModeChoice.All };
             var dialog = new ProjectSettingsDialog(vm);
             dialog.Show();
 
@@ -38,7 +38,7 @@ public sealed class ProjectSettingsDialogHeadlessTests
 
             tabs.SelectedIndex = 3;
             dialog.UpdateLayout();
-            Assert.NotNull(dialog.FindControl<CheckBox>("CountNotesCheck"));
+            Assert.NotNull(dialog.FindControl<ComboBox>("NumberingChoiceBox"));
 
             var saveButton = dialog.FindControl<Button>("SaveProjectSettingsButton");
             Assert.NotNull(saveButton);
@@ -46,7 +46,7 @@ public sealed class ProjectSettingsDialogHeadlessTests
             saveButton!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var command = Assert.IsType<Aria.Core.Commands.SetProjectSettings>(Assert.Single(submitted));
             Assert.NotNull(command.Value);
-            Assert.True(command.Value.CountNotesInNumbering);
+            Assert.Equal(NumberingMode.All, command.Value.Numbering);
 
             dialog.Close();
             return 0;

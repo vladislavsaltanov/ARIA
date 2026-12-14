@@ -2,6 +2,7 @@ package aria.monitor.app.ui
 
 import aria.monitor.R
 import aria.monitor.core.Pairing
+import aria.monitor.core.PairingKind
 import aria.monitor.core.pairingFromScan
 import androidx.annotation.OptIn
 import androidx.camera.core.ExperimentalGetImage
@@ -38,6 +39,7 @@ internal class PairingScanAnalyzer(
     private val detector: FrameDetector,
     private val onPairing: (Pairing) -> Unit,
     private val onForeign: () -> Unit,
+    private val acceptedKind: () -> PairingKind,
 ) : ImageAnalysis.Analyzer {
     private val finished = AtomicBoolean(false)
 
@@ -66,7 +68,9 @@ internal class PairingScanAnalyzer(
     }
 
     private fun inspect(payloads: List<String>) {
-        val pairing = payloads.firstNotNullOfOrNull(::pairingFromScan)
+        val pairing = payloads.firstNotNullOfOrNull { raw ->
+            if (scanAccepted(acceptedKind(), raw)) pairingFromScan(raw) else null
+        }
         when {
             pairing != null -> if (finished.compareAndSet(false, true)) onPairing(pairing)
             payloads.isNotEmpty() && !finished.get() -> onForeign()
@@ -89,11 +93,17 @@ internal class MlKitFrameDetector(private val scanner: BarcodeScanner) : FrameDe
 }
 
 @Composable
-fun QrScanner(onPairing: (Pairing) -> Unit, onForeign: () -> Unit, modifier: Modifier = Modifier) {
+fun QrScanner(
+    onPairing: (Pairing) -> Unit,
+    onForeign: () -> Unit,
+    acceptedKind: PairingKind,
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val paired by rememberUpdatedState(onPairing)
     val foreign by rememberUpdatedState(onForeign)
+    val acceptedKindState = rememberUpdatedState(acceptedKind)
     val scanner = remember {
         BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build())
     }
@@ -113,6 +123,7 @@ fun QrScanner(onPairing: (Pairing) -> Unit, onForeign: () -> Unit, modifier: Mod
                 paired(it)
             },
             onForeign = { foreign() },
+            acceptedKind = { acceptedKindState.value },
         )
         controller.setEnabledUseCases(CameraController.IMAGE_ANALYSIS)
         controller.setImageAnalysisBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)

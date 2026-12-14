@@ -15,6 +15,15 @@ import kotlinx.coroutines.launch
 
 data class ServiceStop(val serial: Int, val deliberate: Boolean)
 
+internal class MonitorForeground {
+    private val latest = MutableStateFlow(false)
+    val active: StateFlow<Boolean> = latest.asStateFlow()
+
+    fun setForeground(value: Boolean) {
+        latest.value = value
+    }
+}
+
 internal class StopReports {
     private val latest = MutableStateFlow<ServiceStop?>(null)
     val stops: StateFlow<ServiceStop?> = latest.asStateFlow()

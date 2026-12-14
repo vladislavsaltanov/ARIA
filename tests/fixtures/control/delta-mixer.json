@@ -1,0 +1,78 @@
+{
+  "event": "delta",
+  "partition": "mixer",
+  "version": 3,
+  "state": {
+    "masterGainDb": -6,
+    "muted": true,
+    "panicFade": "00:00:00.7500000",
+    "smoothing": {
+      "enabled": true,
+      "manualCrossfade": "00:00:00.3500000",
+      "autoCrossfade": "00:00:00.8000000",
+      "startFade": "00:00:00.2500000",
+      "stopFade": "00:00:00.2500000",
+      "seekFade": "00:00:00.3500000",
+      "markerFade": "00:00:00.5000000"
+    },
+    "global": null,
+    "effectiveGlobal": {
+      "pan": 0,
+      "mono": false,
+      "hpfHz": 0,
+      "eq": {
+        "bands": [
+          {
+            "frequencyHz": 63,
+            "gainDb": 0,
+            "q": 1
+          },
+          {
+            "frequencyHz": 160,
+            "gainDb": 0,
+            "q": 1
+          },
+          {
+            "frequencyHz": 400,
+            "gainDb": 0,
+            "q": 1
+          },
+          {
+            "frequencyHz": 1000,
+            "gainDb": 0,
+            "q": 1
+          },
+          {
+            "frequencyHz": 2500,
+            "gainDb": 0,
+            "q": 1
+          },
+          {
+            "frequencyHz": 6300,
+            "gainDb": 0,
+            "q": 1
+          },
+          {
+            "frequencyHz": 12000,
+            "gainDb": 0,
+            "q": 1
+          }
+        ]
+      },
+      "limiter": {
+        "enabled": true,
+        "thresholdDb": -1,
+        "releaseMs": 100
+      },
+      "normalizeTargetLufs": -16,
+      "meterZones": null,
+      "normalizeEnabled": false,
+      "numbering": "TracksOnly",
+      "effectiveZones": {
+        "greenDb": -15,
+        "yellowDb": -9,
+        "redDb": -5
+      }
+    }
+  }
+}

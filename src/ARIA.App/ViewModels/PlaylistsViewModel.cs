@@ -60,6 +60,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     private TrackId? _linkedTrackId;
     private EntryId? _currentEntryId;
     private AppSettings _rowSettings = AppSettings.Default;
+    private NumberingMode _globalNumbering = NumberingMode.TracksOnly;
     private const int MaxListedImportErrors = 30;
     private long _seq;
     private string? _lastKey;
@@ -210,6 +211,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         LoadProjectFiles();
         _subscription = bus.Subscribe(Apply);
         var snapshot = bus.Snapshot();
+        _globalNumbering = snapshot.Mixer.EffectiveGlobal.Numbering;
         foreach (var id in snapshot.Transport.Faulted)
         {
             _faulted.Add(id);
@@ -861,7 +863,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             File.Copy(source, dest, overwrite: true);
         }
-        File.WriteAllText(ProjectFolder.ProjectPath(dir), ProjectFormat.Export(target.Name, entries, scripts, settings));
+        File.WriteAllText(ProjectFolder.ProjectPath(dir), ProjectFormat.Export(target.Name, entries, scripts, settings, LiveGlobalNumbering()));
         _projectDirs[target.Id] = dir;
         RecordProjectFile(target.Id, ProjectSaveKind.Folder, dir);
     }
@@ -960,7 +962,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     public void ExportZipToFile(string zipPath, ProjectVm target)
     {
         var (entries, scripts, settings, copies) = BuildPackagedModel(target, null);
-        ProjectFolder.BuildZip(zipPath, ProjectFormat.Export(target.Name, entries, scripts, settings), copies.Select(copy => copy.Source));
+        ProjectFolder.BuildZip(zipPath, ProjectFormat.Export(target.Name, entries, scripts, settings, LiveGlobalNumbering()), copies.Select(copy => copy.Source));
         RecordProjectFile(target.Id, ProjectSaveKind.Zip, zipPath);
     }
 
@@ -1148,8 +1150,10 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     private string ExportDocument(ProjectVm target)
     {
         var (entries, scripts, settings) = CollectExportModel(target, path => path);
-        return ProjectFormat.Export(target.Name, entries, scripts, settings);
+        return ProjectFormat.Export(target.Name, entries, scripts, settings, LiveGlobalNumbering());
     }
+
+    private NumberingMode LiveGlobalNumbering() => _bus.Snapshot().Mixer.EffectiveGlobal.Numbering;
 
     private (List<ProjectExportEntry> Entries, List<ProjectExportScript> Scripts, ProjectSettings? Settings) CollectExportModel(ProjectVm target, Func<string, string> mapPath)
     {
@@ -1857,6 +1861,17 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                 Rebuild(delta.State, _trackSource?.Invoke() ?? []);
                 FlushProjectScripts(delta.State);
                 break;
+            case MixerDelta delta:
+                var globalNumbering = delta.State.EffectiveGlobal.Numbering;
+                if (globalNumbering != _globalNumbering)
+                {
+                    _globalNumbering = globalNumbering;
+                    if (_lastShow is { } lastShow)
+                    {
+                        Rebuild(lastShow, _trackSource?.Invoke() ?? []);
+                    }
+                }
+                break;
             case TransportDelta delta:
                 var incoming = new HashSet<TrackId>(delta.State.Faulted);
                 var incomingCauses = FaultCauseMap(delta.State);
@@ -1979,7 +1994,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         {
             expandedHash ^= id.GetHashCode();
         }
-        sb.Append('|').Append(faultedHash).Append('|').Append(expandedHash).Append('|').Append(_editingNote).Append('|').Append(_renamingEntry).Append('|').Append(_linkedTrackId).Append('|').Append(_currentEntryId).Append('|').Append(_rowSettings);
+        sb.Append('|').Append(faultedHash).Append('|').Append(expandedHash).Append('|').Append(_editingNote).Append('|').Append(_renamingEntry).Append('|').Append(_linkedTrackId).Append('|').Append(_currentEntryId).Append('|').Append(_rowSettings).Append('|').Append(_globalNumbering);
         return sb.ToString();
     }
 
@@ -2076,6 +2091,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         foreach (var project in state.Projects)
         {
             var projectVm = new ProjectVm(project.Id, project.Name, project.Id == state.ActiveId, project.Settings);
+            var numbering = project.Settings?.EffectiveNumbering(_globalNumbering) ?? _globalNumbering;
             var projectOrdinal = 0;
             for (var index = 0; index < project.Entries.Length; index++)
             {
@@ -2083,7 +2099,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                 if (entry.Content is NoteContent note)
                 {
                     var notePosition = string.Empty;
-                    if (project.Settings?.CountNotesInNumbering == true)
+                    if (numbering == NumberingMode.All)
                     {
                         projectOrdinal++;
                         notePosition = $"{projectOrdinal:00}";
@@ -2110,8 +2126,12 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                     continue;
                 }
                 var content = (TrackContent)entry.Content;
-                projectOrdinal++;
-                var position = $"{projectOrdinal:00}";
+                var position = string.Empty;
+                if (numbering != NumberingMode.Off)
+                {
+                    projectOrdinal++;
+                    position = $"{projectOrdinal:00}";
+                }
                 var displayName = content.Overrides?.Name ?? trackNames.GetValueOrDefault(content.TrackId, $"track {content.TrackId.Value:N}");
                 var fileName = trackFiles.GetValueOrDefault(content.TrackId, displayName);
                 var duration = trackDurations.GetValueOrDefault(content.TrackId, TimeSpan.Zero);

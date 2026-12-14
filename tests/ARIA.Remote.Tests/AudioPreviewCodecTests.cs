@@ -145,22 +145,22 @@ public sealed class AudioPreviewCodecTests : IAsyncLifetime
     }
 
     [Fact]
-    public void SetGlobalAudio_WrongBandCount_Throws()
+    public void SetGlobalAudio_WrongBandCount_FailsToParse()
     {
         var json = "{\"client\":\"c\",\"seq\":1,\"command\":{\"type\":\"set_global_audio\","
             + "\"pan\":0,\"mono\":false,\"hpf_hz\":0,\"eq\":{\"bands\":[]}"
             + ",\"limiter\":{\"enabled\":true,\"threshold_db\":-1,\"release_ms\":100}}}";
 
-        Assert.Throws<FormatException>(() => CommandCodec.TryParse(json, out _, out _, out _));
+        Assert.False(CommandCodec.TryParse(json, out _, out _, out _));
     }
 
     [Fact]
-    public void SetTrackAudio_GainOutOfRange_Throws()
+    public void SetTrackAudio_GainOutOfRange_FailsToParse()
     {
         var json = "{\"client\":\"c\",\"seq\":1,\"command\":{\"type\":\"set_track_audio\","
             + "\"track\":\"" + Guid.NewGuid() + "\",\"gain_db\":99,\"pan\":0,\"eq\":" + EqJson() + "}}";
 
-        Assert.Throws<FormatException>(() => CommandCodec.TryParse(json, out _, out _, out _));
+        Assert.False(CommandCodec.TryParse(json, out _, out _, out _));
     }
 
     [Fact]

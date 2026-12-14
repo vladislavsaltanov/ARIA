@@ -50,7 +50,7 @@ public sealed class SaveProjectHotkeyHeadlessTests
                 bus.Submit(
                     new ClientId("test"),
                     1000,
-                    new SetProjectSettings(projectId, new ProjectSettings(GainOffsetDb: 7.5, CountNotesInNumbering: true)));
+                    new SetProjectSettings(projectId, new ProjectSettings(GainOffsetDb: 7.5, Numbering: NumberingMode.All)));
 
                 var window = new MainWindow(null, vm);
                 window.Show();

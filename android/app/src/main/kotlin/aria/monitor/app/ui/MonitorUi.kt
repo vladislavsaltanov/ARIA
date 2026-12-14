@@ -5,6 +5,7 @@ import aria.monitor.core.Levels
 import aria.monitor.core.LinkState
 import aria.monitor.core.SessionState
 import aria.monitor.core.formatUncertaintyMs
+import aria.monitor.core.monitorSignalLevel
 
 sealed interface LinkStatus {
     data object Offline : LinkStatus
@@ -35,6 +36,7 @@ data class MonitorUi(
     val name: String,
     val kicked: Boolean,
     val needsPairing: Boolean,
+    val signalBars: Int = 0,
 ) {
     companion object {
         val NoSession = MonitorUi(
@@ -64,6 +66,7 @@ fun SessionState.toUi(): MonitorUi =
         name = name,
         kicked = kicked,
         needsPairing = needsPairing,
+        signalBars = monitorSignalLevel(link, uncertaintyUs),
     )
 
 private fun SessionState.linkStatus(): LinkStatus =

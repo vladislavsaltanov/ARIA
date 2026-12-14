@@ -79,7 +79,10 @@
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
     <Style Selector="ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+      <Setter Property="Background" Value="{StaticResource BrushSignalSoft}"/>
+    </Style>
+    <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSignalSoft}"/>
     </Style>
     <Style Selector="ComboBox">
       <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
@@ -87,12 +90,14 @@
       <Setter Property="CornerRadius" Value="6"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="MinHeight" Value="30"/>
-      <Setter Property="Padding" Value="10,0"/>
+      <Setter Property="Padding" Value="10,5"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
     <Style Selector="ComboBoxItem">
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="MinHeight" Value="30"/>
+      <Setter Property="Padding" Value="9,6,11,6"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
     <Style Selector="CheckBox">
       <Setter Property="FontSize" Value="12"/>
@@ -242,7 +247,15 @@
                   <Slider Grid.Column="1" Minimum="-60" Maximum="12" Value="{Binding GainOffsetDb, Mode=TwoWay}" Margin="14,0"/>
                   <TextBlock Grid.Column="2" Text="{Binding GainOffsetDb, StringFormat={}{0:0.0} дБ}" Classes="value" Width="64"/>
                 </Grid>
-                <CheckBox x:Name="CountNotesCheck" Content="Заметки в общей нумерации" IsChecked="{Binding CountNotesInNumbering}" Margin="0,12,0,0"/>
+                <Grid ColumnDefinitions="150,*" VerticalAlignment="Center" Margin="0,12,0,0">
+                  <TextBlock Text="нумерация" Classes="fieldLabel"/>
+                  <ComboBox Grid.Column="1" x:Name="NumberingChoiceBox" SelectedIndex="{Binding NumberingChoiceIndex, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="Глобал"/>
+                    <ComboBoxItem Content="Все"/>
+                    <ComboBoxItem Content="Только треки"/>
+                    <ComboBoxItem Content="Выключена"/>
+                  </ComboBox>
+                </Grid>
               </StackPanel>
             </Border>
           </StackPanel>

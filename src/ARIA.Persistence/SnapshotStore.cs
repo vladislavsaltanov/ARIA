@@ -96,7 +96,7 @@ public sealed class JsonSnapshotStore : ISnapshotStore
     private static ShowDocumentDto ToDto(ShowDocument document) => new()
     {
         Tracks = [.. document.Tracks.Select(TrackMapper.ToDto)],
-        Projects = [.. document.Projects.Select(ProjectMapper.ToDto)],
+        Projects = [.. document.Projects.Select(project => ProjectMapper.ToDto(project, document.EffectiveGlobal.Numbering))],
         ActiveId = document.ActiveId?.Value,
         Queue = [.. document.Queue.Select(q => new QueueItemDto
         {

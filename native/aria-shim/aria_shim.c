@@ -769,6 +769,216 @@ static ma_decoding_backend_vtable g_aria_vorbis_backend_vtable =
 
 static const ma_decoding_backend_vtable* g_aria_vorbis_backends[] = { &g_aria_vorbis_backend_vtable };
 
+#define ARIA_CUBIC_PENDING_CAP 4096
+#define ARIA_CUBIC_TAPS_BEFORE 32
+#define ARIA_CUBIC_TAPS_AFTER 32
+#define ARIA_CUBIC_HIST_FRAMES 32
+
+typedef struct
+{
+    ma_uint32 channels;
+    double ratio;
+    double outPos;
+    ma_int64 base;
+    ma_uint32 pendingCount;
+    float* hist;
+    float* pending;
+} aria_cubic_resampler;
+
+static double aria_cubic_weight(double x)
+{
+    const double halfWidth = 32.0;
+    if (x <= -halfWidth || x >= halfWidth) return 0.0;
+    double sinc;
+    if (x < 1e-9 && x > -1e-9)
+    {
+        sinc = 1.0;
+    }
+    else
+    {
+        double px = 3.141592653589793 * x;
+        sinc = sin(px) / px;
+    }
+    double window = 0.42 + 0.5 * cos(3.141592653589793 * x / halfWidth) + 0.08 * cos(2.0 * 3.141592653589793 * x / halfWidth);
+    return sinc * window;
+}
+
+static float aria_cubic_frame_at(const aria_cubic_resampler* r, ma_int64 index, ma_uint32 channel)
+{
+    ma_int64 histBase = r->base - ARIA_CUBIC_HIST_FRAMES;
+    if (index < r->base)
+    {
+        ma_int64 slot = index - histBase;
+        if (slot < 0) slot = 0;
+        if (slot > ARIA_CUBIC_HIST_FRAMES - 1) slot = ARIA_CUBIC_HIST_FRAMES - 1;
+        return r->hist[slot * r->channels + channel];
+    }
+    return r->pending[(index - r->base) * (ma_int64)r->channels + channel];
+}
+
+static ma_result aria_cubic_resampler_get_heap_size(void* pUserData, const ma_resampler_config* pConfig, size_t* pHeapSizeInBytes)
+{
+    (void)pUserData;
+    if (pConfig == NULL || pHeapSizeInBytes == NULL) return MA_INVALID_ARGS;
+    *pHeapSizeInBytes = sizeof(aria_cubic_resampler) + (size_t)pConfig->channels * (ARIA_CUBIC_HIST_FRAMES + ARIA_CUBIC_PENDING_CAP) * sizeof(float);
+    return MA_SUCCESS;
+}
+
+static ma_result aria_cubic_resampler_init(void* pUserData, const ma_resampler_config* pConfig, void* pHeap, ma_resampling_backend** ppBackend)
+{
+    (void)pUserData;
+    if (pConfig == NULL || pHeap == NULL || ppBackend == NULL) return MA_INVALID_ARGS;
+    if (pConfig->format != ma_format_f32 || pConfig->channels == 0 || pConfig->sampleRateIn == 0 || pConfig->sampleRateOut == 0) return MA_INVALID_ARGS;
+    aria_cubic_resampler* r = (aria_cubic_resampler*)pHeap;
+    memset(r, 0, sizeof(*r));
+    r->channels = pConfig->channels;
+    r->ratio = (double)pConfig->sampleRateIn / (double)pConfig->sampleRateOut;
+    r->outPos = 0.0;
+    r->base = 0;
+    r->hist = (float*)((char*)pHeap + sizeof(aria_cubic_resampler));
+    r->pending = r->hist + (size_t)pConfig->channels * ARIA_CUBIC_HIST_FRAMES;
+    memset(r->hist, 0, (size_t)pConfig->channels * ARIA_CUBIC_HIST_FRAMES * sizeof(float));
+    *ppBackend = (ma_resampling_backend*)r;
+    return MA_SUCCESS;
+}
+
+static void aria_cubic_resampler_uninit(void* pUserData, ma_resampling_backend* pBackend, const ma_allocation_callbacks* pAllocationCallbacks)
+{
+    (void)pUserData;
+    (void)pBackend;
+    (void)pAllocationCallbacks;
+}
+
+static ma_result aria_cubic_resampler_process(void* pUserData, ma_resampling_backend* pBackend, const void* pFramesIn, ma_uint64* pFrameCountIn, void* pFramesOut, ma_uint64* pFrameCountOut)
+{
+    (void)pUserData;
+    aria_cubic_resampler* r = (aria_cubic_resampler*)pBackend;
+    const float* in = (const float*)pFramesIn;
+    float* out = (float*)pFramesOut;
+    ma_uint64 inCount = (pFrameCountIn != NULL) ? *pFrameCountIn : 0;
+    ma_uint64 outCap = (pFrameCountOut != NULL) ? *pFrameCountOut : 0;
+    if (r == NULL) return MA_INVALID_ARGS;
+    ma_uint64 consumed = 0;
+    if (in != NULL && inCount > 0)
+    {
+        ma_uint64 space = (ma_uint64)ARIA_CUBIC_PENDING_CAP - r->pendingCount;
+        consumed = (inCount < space) ? inCount : space;
+        memcpy(r->pending + (size_t)r->pendingCount * r->channels, in, (size_t)consumed * r->channels * sizeof(float));
+        r->pendingCount += (ma_uint32)consumed;
+    }
+    ma_uint64 produced = 0;
+    ma_int64 lastAvailable = r->base + (ma_int64)r->pendingCount - 1;
+    double stepScale = (r->ratio > 1.0) ? r->ratio : 1.0;
+    while (produced < outCap)
+    {
+        ma_int64 i = (ma_int64)r->outPos;
+        if (i + ARIA_CUBIC_TAPS_AFTER > lastAvailable) break;
+        double frac = r->outPos - (double)i;
+        double weights[ARIA_CUBIC_TAPS_BEFORE + 1 + ARIA_CUBIC_TAPS_AFTER];
+        double weightSum = 0.0;
+        for (int tap = -ARIA_CUBIC_TAPS_BEFORE; tap <= ARIA_CUBIC_TAPS_AFTER; ++tap)
+        {
+            double wgt = aria_cubic_weight(((double)tap - frac) / stepScale);
+            weights[tap + ARIA_CUBIC_TAPS_BEFORE] = wgt;
+            weightSum += wgt;
+        }
+        for (ma_uint32 ch = 0; ch < r->channels; ++ch)
+        {
+            double acc = 0.0;
+            for (int tap = -ARIA_CUBIC_TAPS_BEFORE; tap <= ARIA_CUBIC_TAPS_AFTER; ++tap)
+            {
+                acc += weights[tap + ARIA_CUBIC_TAPS_BEFORE] * (double)aria_cubic_frame_at(r, i + tap, ch);
+            }
+            out[produced * r->channels + ch] = (float)(acc / weightSum);
+        }
+        produced += 1;
+        r->outPos += r->ratio;
+    }
+    ma_int64 dropTo = (ma_int64)r->outPos - ARIA_CUBIC_TAPS_BEFORE;
+    if (dropTo > r->base)
+    {
+        ma_int64 drop = dropTo - r->base;
+        if (drop > (ma_int64)r->pendingCount) drop = (ma_int64)r->pendingCount;
+        if (drop > 0)
+        {
+            for (ma_uint32 ch = 0; ch < r->channels; ++ch)
+            {
+                for (int slot = 0; slot < ARIA_CUBIC_HIST_FRAMES; ++slot)
+                {
+                    r->hist[slot * r->channels + ch] = aria_cubic_frame_at(r, r->base + drop - ARIA_CUBIC_HIST_FRAMES + slot, ch);
+                }
+            }
+            ma_uint32 remaining = r->pendingCount - (ma_uint32)drop;
+            memmove(r->pending, r->pending + (size_t)drop * r->channels, (size_t)remaining * r->channels * sizeof(float));
+            r->pendingCount = remaining;
+            r->base += drop;
+        }
+    }
+    if (pFrameCountIn != NULL) *pFrameCountIn = consumed;
+    if (pFrameCountOut != NULL) *pFrameCountOut = produced;
+    return MA_SUCCESS;
+}
+
+static ma_result aria_cubic_resampler_set_rate(void* pUserData, ma_resampling_backend* pBackend, ma_uint32 sampleRateIn, ma_uint32 sampleRateOut)
+{
+    (void)pUserData;
+    aria_cubic_resampler* r = (aria_cubic_resampler*)pBackend;
+    if (r == NULL || sampleRateOut == 0) return MA_INVALID_ARGS;
+    r->ratio = (double)sampleRateIn / (double)sampleRateOut;
+    return MA_SUCCESS;
+}
+
+static ma_uint64 aria_cubic_resampler_get_input_latency(void* pUserData, const ma_resampling_backend* pBackend)
+{
+    (void)pUserData;
+    (void)pBackend;
+    return ARIA_CUBIC_TAPS_AFTER;
+}
+
+static ma_result aria_cubic_resampler_get_required_input_frame_count(void* pUserData, const ma_resampling_backend* pBackend, ma_uint64 outputFrameCount, ma_uint64* pInputFrameCount)
+{
+    (void)pUserData;
+    const aria_cubic_resampler* r = (const aria_cubic_resampler*)pBackend;
+    if (r == NULL || pInputFrameCount == NULL) return MA_INVALID_ARGS;
+    *pInputFrameCount = (ma_uint64)((double)outputFrameCount * r->ratio) + 4;
+    return MA_SUCCESS;
+}
+
+static ma_result aria_cubic_resampler_get_expected_output_frame_count(void* pUserData, const ma_resampling_backend* pBackend, ma_uint64 inputFrameCount, ma_uint64* pOutputFrameCount)
+{
+    (void)pUserData;
+    const aria_cubic_resampler* r = (const aria_cubic_resampler*)pBackend;
+    if (r == NULL || pOutputFrameCount == NULL) return MA_INVALID_ARGS;
+    *pOutputFrameCount = (r->ratio > 0.0) ? (ma_uint64)((double)inputFrameCount / r->ratio) : 0;
+    return MA_SUCCESS;
+}
+
+static ma_result aria_cubic_resampler_reset(void* pUserData, ma_resampling_backend* pBackend)
+{
+    (void)pUserData;
+    aria_cubic_resampler* r = (aria_cubic_resampler*)pBackend;
+    if (r == NULL) return MA_INVALID_ARGS;
+    r->outPos = 0.0;
+    r->base = 0;
+    r->pendingCount = 0;
+    memset(r->hist, 0, (size_t)r->channels * ARIA_CUBIC_HIST_FRAMES * sizeof(float));
+    return MA_SUCCESS;
+}
+
+static ma_resampling_backend_vtable g_aria_cubic_resampler_vtable =
+{
+    aria_cubic_resampler_get_heap_size,
+    aria_cubic_resampler_init,
+    aria_cubic_resampler_uninit,
+    aria_cubic_resampler_process,
+    aria_cubic_resampler_set_rate,
+    aria_cubic_resampler_get_input_latency,
+    NULL,
+    aria_cubic_resampler_get_required_input_frame_count,
+    aria_cubic_resampler_get_expected_output_frame_count,
+    aria_cubic_resampler_reset
+};
+
 struct aria_decoder
 {
     ma_decoder decoder;
@@ -787,6 +997,9 @@ static int aria_decoder_open_impl(const void* path, int wide, int sample_rate, i
         return MA_OUT_OF_MEMORY;
     }
     ma_decoder_config config = ma_decoder_config_init(ma_format_f32, (ma_uint32)channels, (ma_uint32)sample_rate);
+    config.resampling.algorithm = ma_resample_algorithm_custom;
+    config.resampling.pBackendVTable = &g_aria_cubic_resampler_vtable;
+    config.resampling.pBackendUserData = NULL;
     config.ppCustomBackendVTables = (ma_decoding_backend_vtable**)g_aria_vorbis_backends;
     config.customBackendCount = 1;
     config.pCustomBackendUserData = NULL;

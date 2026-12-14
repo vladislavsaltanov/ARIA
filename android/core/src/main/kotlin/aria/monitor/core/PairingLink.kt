@@ -5,6 +5,8 @@ import java.net.URLDecoder
 
 data class Pairing(val host: String, val port: Int, val identifier: String, val password: String)
 
+enum class PairingKind { Monitor, Control }
+
 object PairingLink {
     private const val DEFAULT_HTTP_PORT = 80
     private const val UTF_8 = "UTF-8"
@@ -15,7 +17,7 @@ object PairingLink {
         } catch (malformed: Exception) {
             return null
         }
-        if (!"http".equals(uri.scheme, ignoreCase = true) || uri.rawPath != "/monitor") return null
+        if (!"http".equals(uri.scheme, ignoreCase = true) || !(uri.rawPath == "/monitor" || uri.rawPath == "/")) return null
         val host = uri.host?.takeIf { it.isNotEmpty() } ?: return null
         val port = if (uri.port == -1) DEFAULT_HTTP_PORT else uri.port
         if (port !in 1..65535) return null
@@ -46,4 +48,20 @@ private const val MAX_SCAN_LENGTH = 2048
 fun pairingFromScan(raw: String?): Pairing? {
     val payload = raw?.trim() ?: return null
     return if (payload.length in 1..MAX_SCAN_LENGTH) PairingLink.parse(payload) else null
+}
+
+fun pairingKindOf(raw: String?): PairingKind? {
+    val payload = raw?.trim() ?: return null
+    if (payload.length !in 1..MAX_SCAN_LENGTH) return null
+    PairingLink.parse(payload) ?: return null
+    val path = try {
+        URI(payload).rawPath
+    } catch (malformed: Exception) {
+        return null
+    }
+    return when (path) {
+        "/monitor" -> PairingKind.Monitor
+        "/" -> PairingKind.Control
+        else -> null
+    }
 }

@@ -6,7 +6,7 @@ using Microsoft.Data.Sqlite;
 
 public interface ILibraryStore : IDisposable
 {
-    void Upsert(ImmutableArray<Track> tracks, ImmutableArray<Project> projects);
+    void Upsert(ImmutableArray<Track> tracks, ImmutableArray<Project> projects, NumberingMode globalNumbering = NumberingMode.TracksOnly);
 
     (ImmutableArray<Track> Tracks, ImmutableArray<Project> Projects) Load();
 }
@@ -28,7 +28,7 @@ public sealed class SqliteLibraryStore : ILibraryStore
         EnsureColumn(connection, "projects", "settings", "TEXT");
     }
 
-    public void Upsert(ImmutableArray<Track> tracks, ImmutableArray<Project> projects)
+    public void Upsert(ImmutableArray<Track> tracks, ImmutableArray<Project> projects, NumberingMode globalNumbering = NumberingMode.TracksOnly)
     {
         using var connection = Open();
         using var transaction = connection.BeginTransaction();
@@ -69,7 +69,7 @@ public sealed class SqliteLibraryStore : ILibraryStore
 
         for (var i = 0; i < projects.Length; i++)
         {
-            var projectDto = ProjectMapper.ToDto(projects[i]);
+            var projectDto = ProjectMapper.ToDto(projects[i], globalNumbering);
             var command = connection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = "INSERT INTO projects(id, name, position, settings) VALUES($id, $name, $position, $settings)";

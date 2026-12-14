@@ -1,6 +1,7 @@
 package aria.monitor.app
 
 import aria.monitor.core.AuthResult
+import aria.monitor.core.RemoteRole
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -42,12 +43,26 @@ class HttpAuthenticatorTest {
 
         val result = authenticator().authenticate(server.pairing())
 
-        assertEquals(AuthResult.Ok("abc123"), result)
+        assertEquals(AuthResult.Ok("abc123", RemoteRole.Listen), result)
         val request = server.nextRequest()
         assertEquals("POST", request.method)
         assertEquals("/auth", request.url.encodedPath)
         assertTrue(request.headers["Content-Type"].orEmpty().startsWith("application/json"))
         assertEquals("""{"identifier":"ana","password":"secret"}""", request.body?.utf8())
+    }
+
+    @Test
+    fun authControlRoleReturnsControl() = realTest {
+        server.enqueue(jsonResponse(200, """{"token":"t","role":"control"}"""))
+
+        assertEquals(AuthResult.Ok("t", RemoteRole.Control), authenticator().authenticate(server.pairing()))
+    }
+
+    @Test
+    fun authUnknownRoleIsListen() = realTest {
+        server.enqueue(jsonResponse(200, """{"token":"t","role":"admin"}"""))
+
+        assertEquals(AuthResult.Ok("t", RemoteRole.Listen), authenticator().authenticate(server.pairing()))
     }
 
     @Test
@@ -142,7 +157,7 @@ class HttpAuthenticatorTest {
 
         withTimeout(1000) { sibling.await() }
         assertFalse(auth.isCompleted)
-        assertEquals(AuthResult.Ok("t"), auth.await())
+        assertEquals(AuthResult.Ok("t", RemoteRole.Listen), auth.await())
     }
 
     @Test

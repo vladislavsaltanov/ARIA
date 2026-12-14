@@ -39,9 +39,19 @@ data class Settings(val name: String, val levels: Levels, val trimMs: Int) {
     }
 }
 
+data class PreviewSettings(val muted: Boolean = false, val gainPct: Double = 100.0)
+
 interface SettingsStore {
     suspend fun load(): Settings
     suspend fun save(settings: Settings)
     suspend fun loadPairing(): Pairing?
     suspend fun savePairing(pairing: Pairing?)
+    suspend fun loadPairingRole(): RemoteRole?
+    suspend fun savePairingRole(role: RemoteRole?)
+    suspend fun loadPreviewSettings(): PreviewSettings
+    suspend fun savePreviewSettings(settings: PreviewSettings)
+    suspend fun loadWrapLongText(): Boolean
+    suspend fun saveWrapLongText(wrap: Boolean)
+    suspend fun loadLiveNotifications(): Boolean
+    suspend fun saveLiveNotifications(enabled: Boolean)
 }

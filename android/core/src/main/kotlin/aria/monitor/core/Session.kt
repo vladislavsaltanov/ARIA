@@ -41,6 +41,7 @@ class Session(
     private val control = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]) + serial(scope))
     private val loader = ChunkLoader(control, pcm, engine, { clock.nowMs().toLong() }, onUnauthorized = { onControl { pcmUnauthorized() } })
     private val estimator = TimeMapEstimator()
+    private val latencyCompensator = OutputLatencyCompensator()
     private val mutableState = MutableStateFlow(idle(Settings.sanitized(), needsPairing = false))
     val state: StateFlow<SessionState> = mutableState.asStateFlow()
     private val settingsLoaded = control.async(start = CoroutineStart.LAZY) {
@@ -390,6 +391,7 @@ class Session(
         when (event) {
             EngineEvent.StreamReopened -> {
                 estimator.reset()
+                latencyCompensator.reset()
                 reportAudio(ok = false)
             }
         }
@@ -407,6 +409,7 @@ class Session(
             testClick = current.testClick,
             timeMap = timeMap,
             generation = ++generation,
+            outputLatencyMs = latencyCompensator.sample(engine.outputLatencyMs(), clock.nowMs()),
         )
         engine.publish(if (silenced) plan.copy(masterGain = 0f, masterRampSeconds = SILENCE_RAMP_SECONDS) else plan)
     }

@@ -14,8 +14,12 @@ class PairingLinkTest {
     }
 
     @Test
-    fun parseRejectsControlQr() {
-        assertNull(PairingLink.parse("http://192.168.1.10:5000/?id=abc&key=xyz"))
+    fun parseAcceptsControlQr() {
+        assertEquals(
+            Pairing("192.168.1.10", 5000, "abc", "xyz"),
+            PairingLink.parse("http://192.168.1.10:5000/?id=abc&key=xyz"),
+        )
+        assertNull(PairingLink.parse("http://192.168.1.10:5000/?id=abc"))
         assertNull(PairingLink.parse("http://192.168.1.10:5000/?id=abc&password=xyz"))
     }
 
@@ -103,6 +107,41 @@ class PairingLinkTest {
         val pairing = PairingLink.parse("http://[fe80::1]:48713/monitor?id=a&key=b")
         assertEquals(Pairing("[fe80::1]", 48713, "a", "b"), pairing)
         assertEquals("http://[fe80::1]:48713/", "http://${pairing?.host}:${pairing?.port}/")
+    }
+
+    @Test
+    fun kindOfMonitorQr() {
+        assertEquals(PairingKind.Monitor, pairingKindOf("http://192.168.1.10:5000/monitor?id=abc&key=xyz"))
+        assertEquals(PairingKind.Monitor, pairingKindOf("http://192.168.1.10/monitor?id=a&key=b"))
+        assertEquals(PairingKind.Monitor, pairingKindOf("  http://192.168.1.10:5000/monitor?id=abc&key=xyz\n"))
+    }
+
+    @Test
+    fun kindOfControlQr() {
+        assertEquals(PairingKind.Control, pairingKindOf("http://192.168.1.10:5000/?id=abc&key=xyz"))
+        assertEquals(PairingKind.Control, pairingKindOf("  http://[fe80::1]:5000/?id=a&key=b  "))
+    }
+
+    @Test
+    fun kindOfRejectsInvalid() {
+        assertNull(pairingKindOf(null))
+        assertNull(pairingKindOf(""))
+        assertNull(pairingKindOf("   "))
+        assertNull(pairingKindOf("hello"))
+        assertNull(pairingKindOf("https://192.168.1.10:5000/monitor?id=abc&key=xyz"))
+        assertNull(pairingKindOf("https://192.168.1.10:5000/?id=abc&key=xyz"))
+        assertNull(pairingKindOf("http://192.168.1.10:5000/monitor/?id=abc&key=xyz"))
+        assertNull(pairingKindOf("http://192.168.1.10:5000/monitor?id=abc"))
+        assertNull(pairingKindOf("http://192.168.1.10:5000/?id=abc&key="))
+        assertNull(pairingKindOf("http://192.168.1.10:5000?id=abc&key=xyz"))
+        assertNull(pairingKindOf("http://192.168.1.10:5000/monitor?id=%zz&key=b"))
+    }
+
+    @Test
+    fun kindOfRejectsOversized() {
+        val prefix = "http://192.168.1.10:5000/monitor?id=abc&key="
+        assertEquals(PairingKind.Monitor, pairingKindOf(prefix + "k".repeat(2048 - prefix.length)))
+        assertNull(pairingKindOf(prefix + "k".repeat(2049 - prefix.length)))
     }
 
     @Test

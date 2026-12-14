@@ -214,7 +214,7 @@ public sealed class NoteEntryViewModelTests
     [Fact]
     public void NotesNumbering_On_NotesConsumeNumbers()
     {
-        var (_, _, vm) = SetupWith(new ProjectSettings(CountNotesInNumbering: true), TrackEntry(), NoteEntry("два"), TrackEntry());
+        var (_, _, vm) = SetupWith(new ProjectSettings(Numbering: NumberingMode.All), TrackEntry(), NoteEntry("два"), TrackEntry());
         using var _ = vm;
 
         Assert.Equal(["01", "02", "03"], vm.Projects[0].Entries.Select(row => row.Position));
@@ -236,9 +236,74 @@ public sealed class NoteEntryViewModelTests
         using var _ = vm;
         Assert.Equal(["01", "", "02"], vm.Projects[0].Entries.Select(row => row.Position));
 
-        bus.Submit(new ClientId("test"), 99, new SetProjectSettings(project.Id, new ProjectSettings(CountNotesInNumbering: true)));
+        bus.Submit(new ClientId("test"), 99, new SetProjectSettings(project.Id, new ProjectSettings(Numbering: NumberingMode.All)));
 
         Assert.Equal(["01", "02", "03"], vm.Projects[0].Entries.Select(row => row.Position));
+    }
+
+    [Fact]
+    public void Numbering_TracksOnly_TracksNumberedNotesEmpty()
+    {
+        var (_, _, vm) = SetupWith(new ProjectSettings(Numbering: NumberingMode.TracksOnly), TrackEntry(), NoteEntry("два"), TrackEntry());
+        using var _ = vm;
+
+        Assert.Equal(["01", "", "02"], vm.Projects[0].Entries.Select(row => row.Position));
+    }
+
+    [Fact]
+    public void Numbering_Off_AllPositionsEmpty()
+    {
+        var (_, _, vm) = SetupWith(new ProjectSettings(Numbering: NumberingMode.Off), TrackEntry(), NoteEntry("два"), TrackEntry());
+        using var _ = vm;
+
+        Assert.Equal(["", "", ""], vm.Projects[0].Entries.Select(row => row.Position));
+    }
+
+    [Fact]
+    public void Numbering_GlobalAll_ProjectInherits()
+    {
+        var (bus, _, vm) = Setup(TrackEntry(), NoteEntry("два"), TrackEntry());
+        using var _ = vm;
+
+        bus.Submit(new ClientId("test"), 50, new SetGlobalAudio(GlobalAudioSettings.Default with { Numbering = NumberingMode.All }));
+
+        Assert.Equal(["01", "02", "03"], vm.Projects[0].Entries.Select(row => row.Position));
+    }
+
+    [Fact]
+    public void Numbering_GlobalOff_ProjectInherits()
+    {
+        var (bus, _, vm) = Setup(TrackEntry(), NoteEntry("два"), TrackEntry());
+        using var _ = vm;
+
+        bus.Submit(new ClientId("test"), 51, new SetGlobalAudio(GlobalAudioSettings.Default with { Numbering = NumberingMode.Off }));
+
+        Assert.Equal(["", "", ""], vm.Projects[0].Entries.Select(row => row.Position));
+    }
+
+    [Fact]
+    public void Numbering_ProjectOff_BeatsGlobalAll()
+    {
+        var (bus, _, vm) = SetupWith(new ProjectSettings(Numbering: NumberingMode.Off), TrackEntry(), NoteEntry("два"), TrackEntry());
+        using var _ = vm;
+
+        bus.Submit(new ClientId("test"), 52, new SetGlobalAudio(GlobalAudioSettings.Default with { Numbering = NumberingMode.All }));
+
+        Assert.Equal(["", "", ""], vm.Projects[0].Entries.Select(row => row.Position));
+    }
+
+    [Fact]
+    public void Export_InheritingProject_GlobalAll_WritesLegacyTrue()
+    {
+        var (bus, _, vm) = SetupWith(new ProjectSettings(), TrackEntry());
+        using var _ = vm;
+
+        bus.Submit(new ClientId("test"), 60, new SetGlobalAudio(GlobalAudioSettings.Default with { Numbering = NumberingMode.All }));
+
+        var json = vm.ExportSelectedDocument();
+
+        Assert.Contains("\"countNotesInNumbering\": true", json);
+        Assert.Contains("\"numbering\": null", json);
     }
 
     [Fact]

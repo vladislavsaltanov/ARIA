@@ -2,6 +2,8 @@ package aria.monitor.app
 
 import aria.monitor.core.Levels
 import aria.monitor.core.Pairing
+import aria.monitor.core.PreviewSettings
+import aria.monitor.core.RemoteRole
 import aria.monitor.core.Settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -44,6 +46,9 @@ class DataStoreSettingsTest {
     fun emptyStoreLoadsDefaults() = realTest {
         assertEquals(Settings.sanitized(), store.load())
         assertNull(store.loadPairing())
+        assertNull(store.loadPairingRole())
+        assertEquals(PreviewSettings(), store.loadPreviewSettings())
+        assertFalse(store.loadWrapLongText())
     }
 
     @Test
@@ -75,11 +80,17 @@ class DataStoreSettingsTest {
 
         assertEquals(Settings.sanitized(), broken.load())
         assertNull(broken.loadPairing())
+        assertNull(broken.loadPairingRole())
+        assertEquals(PreviewSettings(), broken.loadPreviewSettings())
+        assertFalse(broken.loadWrapLongText())
         broken.save(Settings("Ana", Levels(-1.0, true, -2.0, true), 5))
         broken.savePairing(Pairing("host", 80, "id", "key"))
         broken.savePairing(null)
+        broken.savePairingRole(RemoteRole.Control)
+        broken.savePreviewSettings(PreviewSettings(muted = true, gainPct = 10.0))
+        broken.saveWrapLongText(true)
 
-        assertEquals(3, warnings.size)
+        assertEquals(6, warnings.size)
     }
 
     @Test
@@ -154,6 +165,114 @@ class DataStoreSettingsTest {
         store.savePairing(pairing)
 
         assertEquals(pairing, store.loadPairing())
+    }
+
+    @Test
+    fun pairingRoleRoundTrip() = realTest {
+        store.savePairingRole(RemoteRole.Control)
+
+        assertEquals(RemoteRole.Control, store.loadPairingRole())
+
+        store.savePairingRole(RemoteRole.Listen)
+
+        assertEquals(RemoteRole.Listen, store.loadPairingRole())
+
+        store.savePairingRole(null)
+
+        assertNull(store.loadPairingRole())
+    }
+
+    @Test
+    fun savingAPairingResetsTheStoredRole() = realTest {
+        store.savePairingRole(RemoteRole.Control)
+
+        store.savePairing(Pairing("192.168.1.30", 8080, "ana", "s3cret"))
+
+        assertNull(store.loadPairingRole())
+    }
+
+    @Test
+    fun forgettingAHostResetsTheStoredRole() = realTest {
+        store.savePairingRole(RemoteRole.Control)
+
+        store.savePairing(null)
+
+        assertNull(store.loadPairingRole())
+    }
+
+    @Test
+    fun unknownStoredPairingRoleLoadsAsNull() = realTest {
+        dataStore.edit { it[stringPreferencesKey("pairing_role")] = "bogus" }
+
+        assertNull(store.loadPairingRole())
+    }
+
+    @Test
+    fun previewSettingsRoundTrip() = realTest {
+        val settings = PreviewSettings(muted = true, gainPct = 42.5)
+
+        store.savePreviewSettings(settings)
+
+        assertEquals(settings, store.loadPreviewSettings())
+    }
+
+    @Test
+    fun liveNotificationsRoundTrip() = realTest {
+        assertTrue(store.loadLiveNotifications())
+
+        store.saveLiveNotifications(false)
+
+        assertFalse(store.loadLiveNotifications())
+
+        store.saveLiveNotifications(true)
+
+        assertTrue(store.loadLiveNotifications())
+
+        dataStore.edit { it[stringPreferencesKey("live_notifications")] = "false" }
+
+        assertTrue(store.loadLiveNotifications())
+    }
+
+    @Test
+    fun wrapLongTextRoundTrip() = realTest {
+        assertFalse(store.loadWrapLongText())
+
+        store.saveWrapLongText(true)
+
+        assertTrue(store.loadWrapLongText())
+
+        store.saveWrapLongText(false)
+
+        assertFalse(store.loadWrapLongText())
+
+        dataStore.edit { it[stringPreferencesKey("wrap_long_text")] = "true" }
+
+        assertFalse(store.loadWrapLongText())
+    }
+
+    @Test
+    fun storedPreviewGainIsClampedOnLoad() = realTest {
+        dataStore.edit { it[doublePreferencesKey("preview_gain_pct")] = 250.0 }
+
+        assertEquals(125.0, store.loadPreviewSettings().gainPct)
+
+        dataStore.edit { it[doublePreferencesKey("preview_gain_pct")] = -5.0 }
+
+        assertEquals(0.0, store.loadPreviewSettings().gainPct)
+    }
+
+    @Test
+    fun mistypedOrNonFinitePreviewSettingsLoadAsDefaults() = realTest {
+        dataStore.edit {
+            it[stringPreferencesKey("preview_gain_pct")] = "50"
+            it[stringPreferencesKey("preview_muted")] = "true"
+        }
+
+        assertEquals(PreviewSettings(), store.loadPreviewSettings())
+
+        dataStore.edit { it[doublePreferencesKey("preview_gain_pct")] = Double.NaN }
+
+        assertEquals(PreviewSettings(), store.loadPreviewSettings())
     }
 
     @Test

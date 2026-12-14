@@ -24,7 +24,7 @@ public sealed class SetProjectSettingsCodecTests
             + "\"manual_crossfade_ms\":1000,\"auto_crossfade_ms\":2000,\"start_fade_ms\":100,"
             + "\"stop_fade_ms\":200,\"seek_fade_ms\":300,\"marker_fade_ms\":400,"
             + "\"normalize_enabled\":false,\"normalize_target_lufs\":-20,\"gain_offset_db\":-3,"
-            + "\"count_notes_in_numbering\":true,\"eq\":" + EqJson() + "}}";
+            + "\"numbering\":\"All\",\"eq\":" + EqJson() + "}}";
 
         Assert.True(CommandCodec.TryParse(Json(command), out _, out _, out var parsedCommand));
         var parsed = Assert.IsType<SetProjectSettings>(parsedCommand);
@@ -41,7 +41,7 @@ public sealed class SetProjectSettingsCodecTests
         Assert.Equal((bool?)false, value.NormalizeEnabled);
         Assert.Equal(-20, value.NormalizeTargetLufs);
         Assert.Equal(-3, value.GainOffsetDb);
-        Assert.True(value.CountNotesInNumbering);
+        Assert.Equal(NumberingMode.All, value.Numbering);
         Assert.NotNull(value.Eq);
         Assert.Equal(7, value.Eq!.Bands.Length);
         Assert.Equal(new EqBand(63, 2, 1), value.Eq.Bands[0]);
@@ -100,18 +100,55 @@ public sealed class SetProjectSettingsCodecTests
         Assert.Null(value.NormalizeTargetLufs);
         Assert.Null(value.Eq);
         Assert.Null(value.GainOffsetDb);
-        Assert.False(value.CountNotesInNumbering);
+        Assert.Null(value.Numbering);
+    }
+
+    [Theory]
+    [InlineData("\"count_notes_in_numbering\":true", NumberingMode.All)]
+    [InlineData("\"count_notes_in_numbering\":false", null)]
+    [InlineData("\"numbering\":\"TracksOnly\"", NumberingMode.TracksOnly)]
+    [InlineData("\"numbering\":\"Off\",\"count_notes_in_numbering\":true", NumberingMode.Off)]
+    [InlineData("\"numbering\":null,\"count_notes_in_numbering\":true", null)]
+    [InlineData("\"numbering\":\"All\",\"count_notes_in_numbering\":false", NumberingMode.All)]
+    public void Numbering_NewKeyWins_LegacyBoolFallback(string fields, NumberingMode? expected)
+    {
+        var project = Guid.NewGuid();
+        var command = "{\"type\":\"set_project_settings\",\"project\":\"" + project + "\",\"settings\":{" + fields + "}}";
+
+        Assert.True(CommandCodec.TryParse(Json(command), out _, out _, out var parsedCommand));
+        Assert.Equal(expected, Assert.IsType<ProjectSettings>(Assert.IsType<SetProjectSettings>(parsedCommand).Value).Numbering);
     }
 
     [Fact]
-    public void InvalidEqBandCount_Throws()
+    public void Numbering_InvalidString_FailsToParse()
+    {
+        var project = Guid.NewGuid();
+        var command = "{\"type\":\"set_project_settings\",\"project\":\"" + project + "\",\"settings\":{\"numbering\":\"Everything\"}}";
+
+        Assert.False(CommandCodec.TryParse(Json(command), out _, out _, out _));
+    }
+
+    [Theory]
+    [InlineData(",\"numbering\":\"Off\"", NumberingMode.Off)]
+    [InlineData(",\"numbering\":\"All\"", NumberingMode.All)]
+    [InlineData("", NumberingMode.TracksOnly)]
+    public void GlobalAudio_Numbering_ParsesOrDefaultsToTracksOnly(string numberingField, NumberingMode expected)
+    {
+        var command = "{\"type\":\"set_global_audio\",\"pan\":0,\"mono\":false,\"hpf_hz\":0,\"eq\":" + EqJson()
+            + ",\"limiter\":{\"enabled\":true,\"threshold_db\":-1,\"release_ms\":100}" + numberingField + "}";
+
+        Assert.True(CommandCodec.TryParse(Json(command), out _, out _, out var parsedCommand));
+        Assert.Equal(expected, Assert.IsType<SetGlobalAudio>(parsedCommand).Value.Numbering);
+    }
+
+    [Fact]
+    public void InvalidEqBandCount_FailsToParse()
     {
         var project = Guid.NewGuid();
         var command = "{\"type\":\"set_project_settings\",\"project\":\"" + project
             + "\",\"settings\":{\"eq\":" + EqJson(bands: 6) + "}}";
 
-        Assert.Throws<FormatException>(() =>
-            CommandCodec.TryParse(Json(command), out _, out _, out _));
+        Assert.False(CommandCodec.TryParse(Json(command), out _, out _, out _));
     }
 
     [Fact]
