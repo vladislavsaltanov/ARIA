@@ -30,6 +30,7 @@ public partial class PlaybackHeader : UserControl
     private const string MarkerHint = "ЛКМ — перейти · 2×ЛКМ — переименовать · ПКМ — удалить · ПКМ+протяжка — сдвинуть · навести — действие";
     private const double MarkerActionDelayMs = 500.0;
     private const double MarkerCloseDelayMs = 150.0;
+    private const long SeekPendingTimeoutMs = 3000;
 
     private static readonly IBrush WaveBrush = new ImmutableSolidColorBrush(Color.Parse("#ECECEC"));
     private static readonly IBrush MarkerBrush = new ImmutableSolidColorBrush(Color.Parse("#8A8A8A"));
@@ -43,6 +44,9 @@ public partial class PlaybackHeader : UserControl
     private WaveformPeaks? _peaks;
     private bool _dragging;
     private TimeSpan _dragTarget;
+    private TimeSpan? _pendingSeek;
+    private TrackId? _pendingSeekTrackId;
+    private long _pendingSeekAtTicks;
     private Marker? _pendingMarker;
     private Marker? _hoverMarker;
     private DispatcherTimer? _hoverTimer;
@@ -188,8 +192,31 @@ public partial class PlaybackHeader : UserControl
         {
             return;
         }
+        if (_pendingSeek is { } pending)
+        {
+            var elapsed = Environment.TickCount64 - _pendingSeekAtTicks;
+            if (snapshot.Deck.TrackId != _pendingSeekTrackId
+                || ShouldClearPendingSeek(snapshot.FilePosition, pending, snapshot.Deck.Duration, elapsed))
+            {
+                _pendingSeek = null;
+            }
+            else
+            {
+                SetPlayhead(FileFraction(snapshot.Deck, pending));
+                return;
+            }
+        }
         SetPlayhead(FileFraction(snapshot.Deck, snapshot.FilePosition));
     }
+
+    internal static bool SeekPendingCaughtUp(TimeSpan position, TimeSpan pending, TimeSpan duration)
+    {
+        var toleranceMs = Math.Clamp(duration.TotalMilliseconds / 100, 100, 1000);
+        return Math.Abs((position - pending).TotalMilliseconds) <= toleranceMs;
+    }
+
+    internal static bool ShouldClearPendingSeek(TimeSpan position, TimeSpan pending, TimeSpan duration, long elapsedMs) =>
+        elapsedMs >= SeekPendingTimeoutMs || SeekPendingCaughtUp(position, pending, duration);
 
     private void SetPlayhead(double fraction)
     {
@@ -319,6 +346,10 @@ public partial class PlaybackHeader : UserControl
             }
             else
             {
+                _pendingSeek = marker.Position;
+                _pendingSeekTrackId = _latest.Deck.TrackId;
+                _pendingSeekAtTicks = Environment.TickCount64;
+                SetPlayhead(FileFraction(_latest.Deck, marker.Position));
                 _viewModel.SeekToFilePosition(marker.Position);
             }
             return;
@@ -396,6 +427,9 @@ public partial class PlaybackHeader : UserControl
             return;
         }
         _dragging = false;
+        _pendingSeek = _dragTarget;
+        _pendingSeekTrackId = _latest?.Deck.TrackId;
+        _pendingSeekAtTicks = Environment.TickCount64;
         if (DataContext is TransportViewModel viewModel)
         {
             viewModel.SeekToFilePosition(_dragTarget);
