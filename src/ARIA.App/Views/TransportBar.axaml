@@ -34,7 +34,18 @@
               <Thumb Name="PART_Thumb" Width="10" Height="18" Background="#E7E8E8" BorderBrush="#0A0B0C" BorderThickness="1" CornerRadius="2" VerticalAlignment="Center">
                 <Thumb.Template>
                   <ControlTemplate TargetType="Thumb">
-                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"/>
+                    <Border BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}">
+                      <Border.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                          <GradientStop Offset="0" Color="#E7E8E8"/>
+                          <GradientStop Offset="0.4" Color="#E7E8E8"/>
+                          <GradientStop Offset="0.4" Color="#ABADAE"/>
+                          <GradientStop Offset="0.6" Color="#ABADAE"/>
+                          <GradientStop Offset="0.6" Color="#E7E8E8"/>
+                          <GradientStop Offset="1" Color="#E7E8E8"/>
+                        </LinearGradientBrush>
+                      </Border.Background>
+                    </Border>
                   </ControlTemplate>
                 </Thumb.Template>
               </Thumb>

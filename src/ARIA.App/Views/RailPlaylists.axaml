@@ -11,19 +11,37 @@
       <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
-      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderThickness" Value="0"/>
     </Style>
-    <Style Selector="ListBox#ProjectNames ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="ListBox#ProjectNames Border.projRow">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="Padding" Value="10,0"/>
+    </Style>
+    <Style Selector="ListBox#ProjectNames ListBoxItem:pointerover Border.projRow">
       <Setter Property="Background" Value="{StaticResource BrushPanel2}"/>
     </Style>
-    <Style Selector="ListBox#ProjectNames ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="ListBox#ProjectNames ListBoxItem:selected Border.projRow">
       <Setter Property="Background" Value="{StaticResource BrushRaise}"/>
       <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
-      <Setter Property="BorderThickness" Value="1"/>
     </Style>
-    <Style Selector="ListBoxItem:selected TextBlock">
+    <Style Selector="ListBox#ProjectNames TextBlock.projName">
+      <Setter Property="Foreground" Value="{StaticResource BrushFg2}"/>
+    </Style>
+    <Style Selector="ListBox#ProjectNames ListBoxItem:pointerover TextBlock.projName">
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="ListBox#ProjectNames ListBoxItem:selected TextBlock.projName">
+      <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+    </Style>
+    <Style Selector="ListBox#ProjectNames Path.projIcon">
+      <Setter Property="Stroke" Value="{StaticResource BrushDim}"/>
+    </Style>
+    <Style Selector="ListBox#ProjectNames ListBoxItem:selected Path.projIcon">
+      <Setter Property="Stroke" Value="{StaticResource BrushFg2}"/>
     </Style>
     <Style Selector="Button.railChip">
       <Setter Property="Width" Value="30"/>
@@ -60,15 +78,17 @@
       <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
-    <Style Selector="ListBox#ProjectNames Border.projRow">
-      <Setter Property="Padding" Value="10,0"/>
-    </Style>
     <Style Selector="ListBox#ProjectNames ListBoxItem:selected TextBlock">
       <Setter Property="FontWeight" Value="Medium"/>
     </Style>
+    <Style Selector="ListBox#ProjectNames StackPanel.projContent">
+      <Setter Property="HorizontalAlignment" Value="Left"/>
+    </Style>
     <Style Selector="ListBox#ProjectNames.collapsed Border.projRow">
-      <Setter Property="HorizontalAlignment" Value="Center"/>
       <Setter Property="Padding" Value="0"/>
+    </Style>
+    <Style Selector="ListBox#ProjectNames.collapsed StackPanel.projContent">
+      <Setter Property="HorizontalAlignment" Value="Center"/>
     </Style>
     <Style Selector="ListBox#ProjectNames.collapsed TextBlock.projName">
       <Setter Property="IsVisible" Value="False"/>
@@ -76,7 +96,7 @@
   </UserControl.Styles>
   <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,0,1,0">
     <Grid RowDefinitions="Auto,*" DragDrop.AllowDrop="True" DragDrop.Drop="OnRailDropped" DragDrop.DragOver="OnRailDragOver">
-      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="20,14,10,8">
+      <Grid Grid.Row="0" x:Name="RailHeaderGrid" ColumnDefinitions="*,Auto" Margin="20,14,10,8">
         <TextBlock x:Name="RailTitle" Text="ПРОЕКТЫ" Classes="railMicro" VerticalAlignment="Center"/>
         <Button x:Name="RailExpandButton" Grid.ColumnSpan="2" Classes="railChip" HorizontalAlignment="Center" IsVisible="False"
                 Click="OnRailExpandClick" ToolTip.Tip="Показать панель проектов">
@@ -130,7 +150,7 @@
                ItemContainerTheme="{StaticResource PlainRowItem}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:ProjectsViewModel+ProjectVm">
-            <Border Classes="projRow" Height="38" CornerRadius="5" Background="Transparent" Margin="0,0,0,2">
+            <Border Classes="projRow" Height="38" Margin="0,0,0,2">
               <Border.ContextMenu>
                 <ContextMenu>
                   <MenuItem Header="Настройки проекта…" Click="OnProjectSettingsClick"/>
@@ -138,13 +158,13 @@
                   <MenuItem Header="Закрыть проект" Click="OnDeleteClick"/>
                 </ContextMenu>
               </Border.ContextMenu>
-              <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+              <StackPanel Classes="projContent" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
                 <Viewbox Width="15" Height="15" VerticalAlignment="Center">
                   <Canvas Width="24" Height="24">
-                    <Path Data="{StaticResource icon_folder_line}" Fill="Transparent" Stroke="{StaticResource BrushDim}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+                    <Path Classes="projIcon" Data="{StaticResource icon_folder_line}" Fill="Transparent" StrokeThickness="1.7" StrokeLineCap="Round"/>
                   </Canvas>
                 </Viewbox>
-                <TextBlock Classes="projName" Text="{Binding Name}" FontSize="13" FontWeight="Medium" Foreground="{StaticResource BrushFg2}" VerticalAlignment="Center"
+                <TextBlock Classes="projName" Text="{Binding Name}" FontSize="13" FontWeight="Medium" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"/>
               </StackPanel>
             </Border>

@@ -293,7 +293,9 @@ public partial class MainWindow : Window
         RailCollapseButton.IsVisible = !collapsed;
         QueueLabel.IsVisible = !collapsed;
         RailFooter.Padding = collapsed ? new Thickness(8) : new Thickness(10);
-        QueueButton.Padding = collapsed ? new Thickness(0) : new Thickness(9, 0);
+        RailFooterGrid.ColumnDefinitions = new ColumnDefinitions(collapsed ? "*" : "*,Auto");
+        RailFooterGrid.ColumnSpacing = collapsed ? 0 : 6;
+        QueueButton.Padding = collapsed ? new Thickness(0) : new Thickness(10, 0);
         RefreshWorkspaceColumns();
     }
 

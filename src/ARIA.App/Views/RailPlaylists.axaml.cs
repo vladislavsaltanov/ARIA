@@ -22,6 +22,7 @@ public partial class RailProjects : UserControl
         RailTitle.IsVisible = !collapsed;
         RailActions.IsVisible = !collapsed;
         RailExpandButton.IsVisible = collapsed;
+        RailHeaderGrid.Margin = collapsed ? new Avalonia.Thickness(0, 12, 0, 8) : new Avalonia.Thickness(20, 14, 10, 8);
         ProjectNames.Classes.Set("collapsed", collapsed);
         ProjectNames.Margin = collapsed ? new Avalonia.Thickness(8, 0, 8, 4) : new Avalonia.Thickness(10, 0, 10, 4);
     }
