@@ -88,7 +88,7 @@
     </Style>
     <Style Selector="TextBlock.micro">
       <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
-      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="FontSize" Value="11"/>
       <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="LetterSpacing" Value="1"/>
       <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
@@ -102,20 +102,18 @@
       </StackPanel>
       <Border Grid.Column="1" Width="1" Height="26" Background="{StaticResource BrushLine}" Margin="16,0" VerticalAlignment="Center"/>
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
-        <StackPanel VerticalAlignment="Center" Spacing="1">
+        <StackPanel VerticalAlignment="Center" Spacing="4">
           <TextBlock Text="ЧАСЫ ШОУ" Classes="micro"/>
-          <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-            <TextBlock x:Name="ShowClockBig" Text="{Binding ShowClockText}" FontFamily="{StaticResource MonoFont}" FontSize="25" FontWeight="Medium" LetterSpacing="0.3" Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"/>
-            <StackPanel VerticalAlignment="Center" Spacing="2">
-              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                <Ellipse x:Name="ClockDot" Width="6" Height="6" Fill="{StaticResource BrushSignalBright}" VerticalAlignment="Center" IsVisible="{Binding ClockRunning}"/>
-                <Ellipse Width="6" Height="6" Fill="{StaticResource BrushFaint}" VerticalAlignment="Center" IsVisible="{Binding !ClockRunning}"/>
-                <TextBlock Text="ИДУТ" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" LetterSpacing="1" Foreground="{StaticResource BrushSignalBright}" IsVisible="{Binding ClockRunning}"/>
-                <TextBlock Text="СТОП" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" LetterSpacing="1" Foreground="{StaticResource BrushDim}" IsVisible="{Binding !ClockRunning}"/>
-              </StackPanel>
-              <TextBlock x:Name="WallClockText" Text="{Binding WallClockText}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}"/>
-            </StackPanel>
+          <TextBlock x:Name="ShowClockBig" Text="{Binding ShowClockText}" FontFamily="{StaticResource MonoFont}" FontSize="25" FontWeight="Medium" LetterSpacing="0.25" Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel VerticalAlignment="Center" Spacing="5">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Ellipse x:Name="ClockDot" Width="6" Height="6" Fill="{StaticResource BrushSignalBright}" VerticalAlignment="Center" IsVisible="{Binding ClockRunning}"/>
+            <Ellipse Width="6" Height="6" Fill="{StaticResource BrushFaint}" VerticalAlignment="Center" IsVisible="{Binding !ClockRunning}"/>
+            <TextBlock Text="ИДУТ" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" LetterSpacing="1" Foreground="{StaticResource BrushSignalBright}" IsVisible="{Binding ClockRunning}"/>
+            <TextBlock Text="СТОП" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" LetterSpacing="1" Foreground="{StaticResource BrushDim}" IsVisible="{Binding !ClockRunning}"/>
           </StackPanel>
+          <TextBlock x:Name="WallClockText" Text="{Binding WallClockText}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}"/>
         </StackPanel>
         <Border Background="{StaticResource BrushPanel2}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="6" Padding="2" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="2">
@@ -178,7 +176,7 @@
         <Button x:Name="LockIcon" Classes="mastIcon" Command="{Binding ToggleLockCommand}" ToolTip.Tip="Блокировка управления">
           <Viewbox Width="17" Height="17">
             <Canvas Width="24" Height="24">
-              <Path Data="{StaticResource icon_lock_line}" Fill="Transparent" Stroke="{Binding LockBrush}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+              <Path Data="{StaticResource icon_lock_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"/>
             </Canvas>
           </Viewbox>
         </Button>

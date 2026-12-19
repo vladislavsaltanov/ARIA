@@ -159,7 +159,7 @@ public sealed class MarkerLaneHeadlessTests
             var texts = lane.MarkerCanvas.Children.OfType<TextBlock>().ToList();
 
             Assert.Equal(0, texts.Count(text => text.FontSize == 10));
-            Assert.Equal("первая", Assert.Single(texts, text => text.FontSize == 11).Text);
+            Assert.Equal("ПЕРВАЯ", Assert.Single(texts, text => text.FontSize == 11).Text);
             return 0;
         }, CancellationToken.None);
     }

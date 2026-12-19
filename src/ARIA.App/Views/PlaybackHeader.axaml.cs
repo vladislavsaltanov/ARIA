@@ -34,7 +34,7 @@ public partial class PlaybackHeader : UserControl
 
     private static readonly IBrush WaveBrush = new ImmutableSolidColorBrush(Color.Parse("#717375"));
     private static readonly IBrush SignalWaveBrush = new ImmutableSolidColorBrush(Color.Parse("#F2A93B"));
-    private static readonly IBrush MarkerBrush = new ImmutableSolidColorBrush(Color.Parse("#8A8C8D"));
+    private static readonly IBrush MarkerBrush = new ImmutableSolidColorBrush(Color.Parse("#A5A7A9"));
     private static readonly IBrush MarkerHoverBrush = new ImmutableSolidColorBrush(Color.Parse("#EEEEEC"));
     private static readonly IBrush GridLineBrush = new ImmutableSolidColorBrush(Color.Parse("#262728"));
     private static readonly IBrush RulerTextBrush = new ImmutableSolidColorBrush(Color.Parse("#8A8C8D"));
@@ -269,6 +269,8 @@ public partial class PlaybackHeader : UserControl
         var at = Math.Clamp(fraction, 0.0, 1.0) * width;
         Canvas.SetLeft(WaveCursor, at);
         WaveCursor.IsVisible = true;
+        Canvas.SetLeft(WaveCursorCap, at - 5);
+        WaveCursorCap.IsVisible = true;
         WavePlayed.Width = at;
         Canvas.SetLeft(WaveRemain, at);
         WaveRemain.Width = Math.Max(0.0, width - at);
@@ -284,6 +286,7 @@ public partial class PlaybackHeader : UserControl
     private void HidePlayhead()
     {
         WaveCursor.IsVisible = false;
+        WaveCursorCap.IsVisible = false;
         WavePlayed.IsVisible = false;
         WaveRemain.IsVisible = false;
         var empty = new RectangleGeometry(new Rect(0, 0, 0, WaveformCanvas.Bounds.Height));
@@ -563,8 +566,10 @@ public partial class PlaybackHeader : UserControl
             var brush = _hoverMarker is { } hover && hover == marker ? MarkerHoverBrush : MarkerBrush;
             var block = new TextBlock
             {
-                Text = marker.Name,
+                Text = marker.Name.ToUpperInvariant(),
                 FontSize = 11,
+                FontWeight = FontWeight.Medium,
+                LetterSpacing = 0.9,
                 FontFamily = MonoFont,
                 Foreground = brush,
                 MaxWidth = MarkerTextMaxWidth,
@@ -650,7 +655,7 @@ public partial class PlaybackHeader : UserControl
             var label = new TextBlock
             {
                 Text = FormatRulerTime(TimeSpan.FromSeconds(t)),
-                FontSize = 10,
+                FontSize = 11,
                 FontFamily = MonoFont,
                 Foreground = RulerTextBrush,
                 IsHitTestVisible = false,
@@ -661,7 +666,7 @@ public partial class PlaybackHeader : UserControl
         var endLabel = new TextBlock
         {
             Text = FormatRulerTime(duration),
-            FontSize = 10,
+            FontSize = 11,
             FontFamily = MonoFont,
             Foreground = RulerTextBrush,
             IsHitTestVisible = false,

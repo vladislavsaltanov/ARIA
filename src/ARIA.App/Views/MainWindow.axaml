@@ -92,6 +92,10 @@
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="5"/>
     </Style>
+    <Style Selector="Button.queueToggle.expanded Border.queueBadge">
+      <Setter Property="Background" Value="{StaticResource BrushSurface}"/>
+      <Setter Property="BorderBrush" Value="#333536"/>
+    </Style>
     <Style Selector="Button.railToggle">
       <Setter Property="Width" Value="30"/>
       <Setter Property="Height" Value="30"/>
@@ -150,7 +154,7 @@
                     </Canvas>
                   </Viewbox>
                   <TextBlock x:Name="QueueLabel" Grid.Column="1" Text="Очередь" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="9,0,0,0"/>
-                  <Border Grid.Column="2" x:Name="QueueBadge" MinWidth="18" Height="18" Background="{StaticResource BrushRaise}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="3" Padding="5,0" VerticalAlignment="Center">
+                  <Border Grid.Column="2" x:Name="QueueBadge" Classes="queueBadge" MinWidth="18" Height="18" Background="{StaticResource BrushRaise}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="3" Padding="5,0" VerticalAlignment="Center">
                     <TextBlock Text="{ReflectionBinding Items.Count}" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" Foreground="{StaticResource BrushFg2}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                 </Grid>

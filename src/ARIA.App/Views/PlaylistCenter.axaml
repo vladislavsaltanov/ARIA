@@ -76,7 +76,9 @@
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
     </Style>
     <Style Selector="Button.chip">
+      <Setter Property="Height" Value="32"/>
       <Setter Property="MinHeight" Value="32"/>
+      <Setter Property="Margin" Value="0,3,0,3"/>
       <Setter Property="Padding" Value="11,0"/>
       <Setter Property="FontSize" Value="12.5"/>
       <Setter Property="FontWeight" Value="Medium"/>
@@ -103,7 +105,9 @@
       <Setter Property="Opacity" Value="0.45"/>
     </Style>
     <Style Selector="Button.ghost">
+      <Setter Property="Height" Value="32"/>
       <Setter Property="MinHeight" Value="32"/>
+      <Setter Property="Margin" Value="0,3,0,3"/>
       <Setter Property="Padding" Value="11,0"/>
       <Setter Property="FontSize" Value="12.5"/>
       <Setter Property="FontWeight" Value="Medium"/>
@@ -132,7 +136,7 @@
       <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushFg2}"/>
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
@@ -218,20 +222,20 @@
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
     </Style>
   </UserControl.Styles>
-  <Grid RowDefinitions="Auto,Auto,*" Margin="16,0,16,0">
-    <Grid Grid.Row="0" RowDefinitions="Auto,Auto" Margin="0,12,0,8">
+  <Grid RowDefinitions="Auto,Auto,*" Margin="20,0,20,0">
+    <Grid Grid.Row="0" RowDefinitions="Auto,Auto" Margin="0,16,0,12">
       <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Grid.Column="0" Spacing="3" VerticalAlignment="Center">
+        <StackPanel Grid.Column="0" Spacing="0" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <TextBlock x:Name="TitleText" Text="{Binding SelectedProject.Name}" FontSize="19" FontWeight="SemiBold"
+            <TextBlock x:Name="TitleText" Text="{Binding SelectedProject.Name}" FontSize="19" FontWeight="SemiBold" LetterSpacing="-0.2" LineHeight="24"
                        DoubleTapped="OnTitleDoubleTapped" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
             <TextBox x:Name="TitleBox" Text="{Binding SelectedProject.Name, Mode=OneWay}" FontSize="19" FontWeight="SemiBold"
                      IsVisible="False" MinWidth="200" KeyDown="OnTitleKeyDown" LostFocus="OnTitleCommit"/>
           </StackPanel>
           <TextBlock x:Name="EntryCountText" Text="{Binding EntryCountText}" FontFamily="{StaticResource MonoFont}" FontSize="11"
-                     Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+                     Foreground="{StaticResource BrushDim}" VerticalAlignment="Center" Margin="0,5,0,0"/>
           <TextBlock Text="{Binding ProjectIoStatus}" FontSize="12" Foreground="{StaticResource BrushDim}"
-                     VerticalAlignment="Center"
+                     VerticalAlignment="Center" Margin="0,3,0,0"
                      IsVisible="{Binding ProjectIoStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
@@ -307,15 +311,16 @@
         </Grid>
       </Border>
     </Grid>
-    <Grid Grid.Row="1" ColumnDefinitions="32,*,96,62,136,24" Margin="13,0,11,6"
-          IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}">
-      <TextBlock Grid.Column="0" Text="№" Classes="col"/>
-      <TextBlock Grid.Column="1" Text="ТРЕК" Classes="col" Margin="8,0,0,0"/>
-      <TextBlock Grid.Column="2" Text="ДЕЙСТВИЕ" Classes="col" HorizontalAlignment="Right"/>
-      <TextBlock Grid.Column="3" Text="ДЛИТ." Classes="col" HorizontalAlignment="Right"/>
-      <TextBlock Grid.Column="4" Text="ВОЛНА" Classes="col" Margin="10,0,0,0"/>
-      <Border Grid.ColumnSpan="6" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,0,0,1" VerticalAlignment="Bottom" Margin="0,0,0,-3"/>
-    </Grid>
+    <Border Grid.Row="1" Height="32" Margin="0,0,0,2" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,0,0,1"
+            IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <Grid ColumnDefinitions="32,*,96,62,136,24" Margin="13,0,10,8">
+        <TextBlock Grid.Column="0" Text="№" Classes="col"/>
+        <TextBlock Grid.Column="1" Text="ТРЕК" Classes="col" Margin="8,0,0,0"/>
+        <TextBlock Grid.Column="2" Text="ДЕЙСТВИЕ" Classes="col" HorizontalAlignment="Right"/>
+        <TextBlock Grid.Column="3" Text="ДЛИТ." Classes="col" HorizontalAlignment="Right"/>
+        <TextBlock Grid.Column="4" Text="ВОЛНА" Classes="col" Margin="10,0,0,0"/>
+      </Grid>
+    </Border>
     <Grid Grid.Row="2" x:Name="PlaylistArea" ToolTip.Tip="Перетащите файлы для импорта · ПКМ — импорт и экспорт"
            DragDrop.AllowDrop="True" DragDrop.Drop="OnFilesDropped" DragDrop.DragOver="OnFilesDragOver">
       <Grid.ContextMenu>
@@ -336,7 +341,7 @@
       </Grid.ContextMenu>
       <ListBox Grid.Row="0" x:Name="EntryList" ItemsSource="{Binding VisibleEntries}" SelectedItem="{Binding SelectedEntry}"
                DoubleTapped="OnEntryDoubleTapped" KeyDown="OnEntryListKeyDown" DragDrop.AllowDrop="True" DragDrop.Drop="OnFilesDropped" DragDrop.DragOver="OnFilesDragOver"
-               Background="Transparent" BorderThickness="0"
+               Background="Transparent" BorderThickness="0" Padding="0,4,0,4"
                ItemContainerTheme="{StaticResource PlaylistRowItem}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:ProjectsViewModel+EntryVm">

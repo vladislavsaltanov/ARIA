@@ -45,10 +45,10 @@
       <Setter Property="Padding" Value="8,0"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="FontWeight" Value="Medium"/>
-      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushFg2}"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
     <Style Selector="Button.headerChip /template/ ContentPresenter#PART_ContentPresenter">
