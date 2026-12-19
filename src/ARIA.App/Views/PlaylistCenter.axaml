@@ -313,7 +313,7 @@
                             Tapped="OnFaultIconTapped" ToolTip.Tip="Трек не загрузился — показать причину"/>
                 </Grid>
                 <Grid IsVisible="{Binding IsNote}">
-                  <Grid x:Name="NoteDivider" ColumnDefinitions="*,Auto,*" MinHeight="52" Tapped="OnRowTapped" IsVisible="{Binding !IsEditing}">
+                  <Grid x:Name="NoteDivider" ColumnDefinitions="*,Auto,*" MinHeight="52" Tapped="OnRowTapped" IsVisible="{Binding !IsEditing}" SizeChanged="OnNoteDividerSizeChanged">
                     <Grid Grid.Column="0" ClipToBounds="True" Margin="36,0,14,0">
                       <Border x:Name="NoteRuleLeft" Width="132" Height="1" Background="{StaticResource BrushLine}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                     </Grid>

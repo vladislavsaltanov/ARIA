@@ -126,6 +126,63 @@ public sealed class NoteEntryHeadlessTests : IDisposable
         }, CancellationToken.None);
     }
 
+    [Fact]
+    public async Task NoteRow_LongTextInNarrowCenter_StaysInsideDividerWithEllipsis()
+    {
+        await _session.Dispatch(() =>
+        {
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            var title = string.Join(" ", Enumerable.Repeat("очень длинная ремарка для проверки переноса", 12));
+            var note = new ProjectEntry(EntryId.New(), new NoteContent(title));
+            var project = new Project(ProjectId.New(), "Main", [note]);
+            bus.Submit(new ClientId("setup"), 1, new LoadShow([TestTrack], [project], project.Id));
+            using var vm = new ProjectsViewModel(bus, () => [TestTrack]);
+            var center = new ProjectCenter { DataContext = vm };
+            var window = new Window { Content = center, Width = 540, Height = 400 };
+            window.Show();
+            window.UpdateLayout();
+            center.EntryListBox.UpdateLayout();
+
+            var divider = Find<Grid>(center, 0, "NoteDivider")!;
+            var text = Find<TextBlock>(center, 0, "NoteDividerText")!;
+            Assert.Equal(TextTrimming.CharacterEllipsis, text.TextTrimming);
+            var maxWidth = Math.Max(120.0, divider.Bounds.Width - 100.0);
+            Assert.True(text.Bounds.Width <= maxWidth, $"text width {text.Bounds.Width:F1} > {maxWidth:F1}");
+            Assert.Equal(CenterX(divider, center), CenterX(text, center), 1.0);
+            Assert.Equal(TextAlignment.Center, text.TextAlignment);
+            window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task NoteRow_NarrowCenter_TextIsNotClipped()
+    {
+        await _session.Dispatch(() =>
+        {
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            var title = "моя дорогая 11:20 - 11:25";
+            var note = new ProjectEntry(EntryId.New(), new NoteContent(title));
+            var project = new Project(ProjectId.New(), "Main", [note]);
+            bus.Submit(new ClientId("setup"), 1, new LoadShow([TestTrack], [project], project.Id));
+            using var vm = new ProjectsViewModel(bus, () => [TestTrack]);
+            var center = new ProjectCenter { DataContext = vm };
+            var window = new Window { Content = center, Width = 540, Height = 400 };
+            window.Show();
+            window.UpdateLayout();
+            center.EntryListBox.UpdateLayout();
+
+            var text = Find<TextBlock>(center, 0, "NoteDividerText")!;
+            var probe = new TextBlock { Text = title, FontFamily = text.FontFamily, FontSize = text.FontSize, FontStyle = text.FontStyle };
+            probe.Measure(Size.Infinity);
+            Assert.True(text.Bounds.Width >= probe.DesiredSize.Width - 0.5,
+                $"note text clipped: bounds={text.Bounds.Width:F1} desired={probe.DesiredSize.Width:F1}");
+            Assert.Equal(CenterX(RowOf(center, 0), center), CenterX(text, center), 1.0);
+            window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
     private static double CenterX(Control control, Visual root) =>
         control.TranslatePoint(new Point(control.Bounds.Width / 2, 0), root)!.Value.X;
 

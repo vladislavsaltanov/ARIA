@@ -376,6 +376,24 @@ public partial class ProjectCenter : UserControl
         }
     }
 
+    private void OnNoteDividerSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (sender is not Grid divider)
+        {
+            return;
+        }
+        var text = divider.Children.OfType<TextBlock>().FirstOrDefault(block => block.Name == "NoteDividerText");
+        if (text is null)
+        {
+            return;
+        }
+        var max = Math.Min(620.0, Math.Max(120.0, divider.Bounds.Width - 100.0));
+        if (Math.Abs(text.MaxWidth - max) > 0.5)
+        {
+            text.MaxWidth = max;
+        }
+    }
+
     private void OnAddNoteClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is ProjectsViewModel viewModel && viewModel.SelectedProject is { } project)
