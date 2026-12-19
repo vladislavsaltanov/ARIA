@@ -314,13 +314,13 @@
                 </Grid>
                 <Grid IsVisible="{Binding IsNote}">
                   <Grid x:Name="NoteDivider" ColumnDefinitions="*,Auto,*" MinHeight="52" Tapped="OnRowTapped" IsVisible="{Binding !IsEditing}" SizeChanged="OnNoteDividerSizeChanged">
-                    <Grid Grid.Column="0" ClipToBounds="True" Margin="36,0,14,0">
+                    <Grid Grid.Column="0" ClipToBounds="True" Margin="0,0,14,0">
                       <Border x:Name="NoteRuleLeft" Width="132" Height="1" Background="{StaticResource BrushLine}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                     </Grid>
                     <TextBlock x:Name="NoteDividerText" Grid.Column="1" Text="{Binding Note}" FontFamily="{StaticResource SansFont}" FontSize="13.5" FontStyle="Italic"
-                               Foreground="{StaticResource BrushFg2}" MaxWidth="620" TextTrimming="CharacterEllipsis"
-                               TextAlignment="Center" VerticalAlignment="Center"/>
-                    <Grid Grid.Column="2" ClipToBounds="True" Margin="14,0,36,0">
+                               Foreground="{StaticResource BrushFg2}" MaxWidth="620" TextWrapping="Wrap"
+                               TextAlignment="Center" VerticalAlignment="Center" Margin="0,8"/>
+                    <Grid Grid.Column="2" ClipToBounds="True" Margin="14,0,0,0">
                       <Border x:Name="NoteRuleRight" Width="132" Height="1" Background="{StaticResource BrushLine}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                     </Grid>
                   </Grid>

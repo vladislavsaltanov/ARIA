@@ -127,7 +127,7 @@ public sealed class NoteEntryHeadlessTests : IDisposable
     }
 
     [Fact]
-    public async Task NoteRow_LongTextInNarrowCenter_StaysInsideDividerWithEllipsis()
+    public async Task NoteRow_LongTextInNarrowCenter_WrapsInsideDivider()
     {
         await _session.Dispatch(() =>
         {
@@ -145,9 +145,11 @@ public sealed class NoteEntryHeadlessTests : IDisposable
 
             var divider = Find<Grid>(center, 0, "NoteDivider")!;
             var text = Find<TextBlock>(center, 0, "NoteDividerText")!;
-            Assert.Equal(TextTrimming.CharacterEllipsis, text.TextTrimming);
+            Assert.Equal(TextWrapping.Wrap, text.TextWrapping);
+            Assert.Equal(TextTrimming.None, text.TextTrimming);
             var maxWidth = Math.Max(120.0, divider.Bounds.Width - 100.0);
             Assert.True(text.Bounds.Width <= maxWidth, $"text width {text.Bounds.Width:F1} > {maxWidth:F1}");
+            Assert.True(text.Bounds.Height > 60, $"expected wrapped note to grow, height {text.Bounds.Height:F1}");
             Assert.Equal(CenterX(divider, center), CenterX(text, center), 1.0);
             Assert.Equal(TextAlignment.Center, text.TextAlignment);
             window.Close();

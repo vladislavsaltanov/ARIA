@@ -388,6 +388,7 @@ public partial class ProjectCenter : UserControl
             return;
         }
         var max = Math.Min(620.0, Math.Max(120.0, divider.Bounds.Width - 100.0));
+
         if (Math.Abs(text.MaxWidth - max) > 0.5)
         {
             text.MaxWidth = max;
