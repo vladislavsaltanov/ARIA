@@ -276,7 +276,7 @@ public partial class App : Application
                 host.SetLogLevel(updated.LogLevel);
             },
             monitorControl: host);
-        window = new MainWindow(hotkeys, projects, queue, () => new SettingsDialog(settings, remote), scripts) { DataContext = transport };
+        window = new MainWindow(hotkeys, projects, queue, () => new SettingsDialog(settings, remote, transport, () => host.Remote is { } remoteHost ? remoteHost.ControlConnections.Count : 0), scripts) { DataContext = transport };
         desktop.MainWindow = window;
         host.LibrarySaveFailed += error =>
         {

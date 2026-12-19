@@ -4,29 +4,42 @@
              xmlns:vms="using:Aria.App.ViewModels.Settings"
              x:Class="Aria.App.Views.SettingsSections.PlaybackSection"
              x:DataType="vm:SettingsViewModel">
-  <Border Classes="section" x:DataType="vms:PlaybackSectionVm" DataContext="{Binding Playback}">
-    <StackPanel>
-      <TextBlock Text="Воспроизведение" Classes="sectionTitle"/>
-      <Grid ColumnDefinitions="120,*">
-        <TextBlock Text="после конца трека" Classes="fieldLabel"/>
-        <ComboBox Grid.Column="1" x:Name="EndActionBox" SelectedIndex="{Binding DefaultEndActionIndex, Mode=TwoWay}"
-                  MinHeight="30" MinWidth="160" HorizontalAlignment="Left">
-          <ComboBoxItem>Пауза</ComboBoxItem>
-          <ComboBoxItem>Стоп</ComboBoxItem>
-          <ComboBoxItem>Повтор</ComboBoxItem>
-          <ComboBoxItem>Далее</ComboBoxItem>
-        </ComboBox>
-      </Grid>
-      <CheckBox x:Name="MeterSmoothingCheck" Content="сглаживание индикаторов" IsChecked="{Binding MeterSmoothingEnabled}"
-                Margin="0,12,0,0"/>
-      <Grid ColumnDefinitions="120,*,Auto" IsEnabled="{Binding MeterSmoothingEnabled}" Margin="0,8,0,0">
-        <TextBlock Text="время спада" Classes="fieldLabel"/>
-        <Slider x:Name="MeterSmoothingSlider" Grid.Column="1" Minimum="0" Maximum="1000" Value="{Binding MeterSmoothingReleaseMs, Mode=TwoWay}"
-                VerticalAlignment="Center" Margin="14,0"/>
-        <TextBlock Grid.Column="2" Text="{Binding MeterSmoothingReleaseMs, StringFormat={}{0:0} мс}" Classes="value" Width="64"/>
-      </Grid>
-      <CheckBox x:Name="TooltipsCheck" Content="подсказки при наведении" IsChecked="{Binding TooltipsEnabled}"
-                Margin="0,12,0,0"/>
+  <StackPanel x:DataType="vms:PlaybackSectionVm" DataContext="{Binding Playback}">
+    <StackPanel Margin="0,0,0,6">
+      <TextBlock Text="Воспроизведение" Classes="secTitle"/>
+      <TextBlock Text="Поведение после конца трека и отображение индикаторов" Classes="secSub"/>
     </StackPanel>
-  </Border>
+    <StackPanel Width="720" HorizontalAlignment="Left">
+      <StackPanel>
+        <TextBlock Text="Конец трека" Classes="groupTitle"/>
+        <Grid ColumnDefinitions="150,260" ColumnSpacing="12" MinHeight="32">
+          <TextBlock Text="После конца трека" Classes="slabel"/>
+          <ComboBox Grid.Column="1" x:Name="EndActionBox" SelectedIndex="{Binding DefaultEndActionIndex, Mode=TwoWay}">
+            <ComboBoxItem>Пауза</ComboBoxItem>
+            <ComboBoxItem>Стоп</ComboBoxItem>
+            <ComboBoxItem>Повтор</ComboBoxItem>
+            <ComboBoxItem>Далее</ComboBoxItem>
+          </ComboBox>
+        </Grid>
+        <TextBlock Text="Действие по умолчанию; в строке плейлиста можно переопределить." Classes="inlineNote" Margin="0,6,0,0"/>
+      </StackPanel>
+      <Border Height="1" Background="{StaticResource BrushLineSoft}" Margin="0,12,0,12"/>
+      <StackPanel>
+        <TextBlock Text="Индикаторы" Classes="groupTitle"/>
+        <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+          <TextBlock Text="Сглаживание индикаторов" Classes="slabel"/>
+          <ToggleButton Grid.Column="1" x:Name="MeterSmoothingCheck" Classes="switch" IsChecked="{Binding MeterSmoothingEnabled, Mode=TwoWay}"/>
+        </Grid>
+        <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32" IsEnabled="{Binding MeterSmoothingEnabled}">
+          <TextBlock Text="Время спада" Classes="slabel"/>
+          <Slider Grid.Column="1" x:Name="MeterSmoothingSlider" Classes="fader" Minimum="0" Maximum="2000" Value="{Binding MeterSmoothingReleaseMs, Mode=TwoWay}"/>
+          <TextBlock Grid.Column="2" Text="{Binding MeterSmoothingReleaseMs, StringFormat={}{0:0} мс}" Classes="sval"/>
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+          <TextBlock Text="Подсказки при наведении" Classes="slabel"/>
+          <ToggleButton Grid.Column="1" x:Name="TooltipsCheck" Classes="switch" IsChecked="{Binding TooltipsEnabled, Mode=TwoWay}"/>
+        </Grid>
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
 </UserControl>

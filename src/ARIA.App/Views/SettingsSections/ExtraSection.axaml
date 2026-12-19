@@ -1,0 +1,173 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sec="using:Aria.App.Views.SettingsSections"
+             x:Class="Aria.App.Views.SettingsSections.ExtraSection">
+  <StackPanel>
+    <StackPanel Margin="0,0,0,6">
+      <TextBlock Text="Экстра" Classes="secTitle"/>
+      <TextBlock Text="Генераторы шума и частоты, спектрограмма: проверка зала и тракта" Classes="secSub"/>
+    </StackPanel>
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="14" Margin="0,0,0,10">
+      <Border Classes="card" Padding="16,14" VerticalAlignment="Top">
+        <StackPanel>
+          <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+            <TextBlock Text="Генератор шума" Classes="groupTitle" Margin="0,0,0,0" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Ellipse x:Name="NoiseStateDot" Width="6" Height="6" Fill="{StaticResource BrushFaint}" VerticalAlignment="Center"/>
+              <TextBlock x:Name="NoiseStateText" Text="остановлен" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}"/>
+            </StackPanel>
+          </Grid>
+          <Grid ColumnDefinitions="150,240" ColumnSpacing="12" MinHeight="32">
+            <TextBlock Text="Тип" Classes="slabel"/>
+            <ComboBox Grid.Column="1" SelectedIndex="0">
+              <ComboBoxItem>Белый шум</ComboBoxItem>
+              <ComboBoxItem>Розовый шум</ComboBoxItem>
+              <ComboBoxItem>Коричневый шум</ComboBoxItem>
+            </ComboBox>
+          </Grid>
+          <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
+            <TextBlock Text="Уровень" Classes="slabel"/>
+            <Slider Grid.Column="1" x:Name="NoiseLevelSlider" Classes="fader" Minimum="-60" Maximum="0" Value="-24"/>
+            <TextBlock Grid.Column="2" x:Name="NoiseLevelText" Text="−24.0 дБ" Classes="sval"/>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+            <TextBlock Text="Включить в выход" Classes="slabel"/>
+            <ToggleButton Grid.Column="1" x:Name="NoiseToggle" Classes="switch" IsChecked="False" Click="OnNoiseClick"/>
+          </Grid>
+          <TextBlock Classes="inlineNote" Margin="0,6,0,0" Text="Розовый ровный по октавам, белый ровный по частоте, коричневый со спадом 6 дБ на октаву."/>
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="1" Classes="card" Padding="16,14" VerticalAlignment="Top">
+        <StackPanel>
+          <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+            <TextBlock Text="Генератор частоты" Classes="groupTitle" Margin="0,0,0,0" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Ellipse x:Name="ToneStateDot" Width="6" Height="6" Fill="{StaticResource BrushFaint}" VerticalAlignment="Center"/>
+              <TextBlock x:Name="ToneStateText" Text="остановлен" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}"/>
+            </StackPanel>
+          </Grid>
+          <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
+            <TextBlock Text="Частота" Classes="slabel"/>
+            <Slider Grid.Column="1" x:Name="ToneFreqSlider" Classes="fader" Minimum="0" Maximum="1000" Value="566.32"/>
+            <TextBlock Grid.Column="2" x:Name="ToneFreqText" Text="1 000 Гц" Classes="sval"/>
+          </Grid>
+          <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
+            <TextBlock Text="Уровень" Classes="slabel"/>
+            <Slider Grid.Column="1" x:Name="ToneLevelSlider" Classes="fader" Minimum="-60" Maximum="0" Value="-24"/>
+            <TextBlock Grid.Column="2" x:Name="ToneLevelText" Text="−24.0 дБ" Classes="sval"/>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+            <TextBlock Text="Включить в выход" Classes="slabel"/>
+            <ToggleButton Grid.Column="1" x:Name="ToneToggle" Classes="switch" IsChecked="False" Click="OnToneClick"/>
+          </Grid>
+          <TextBlock Classes="inlineNote" Margin="0,6,0,0" Text="Синус 20 Гц – 20 кГц, шкала логарифмическая. Двойной клик по значению: 1 000 Гц."/>
+        </StackPanel>
+      </Border>
+    </Grid>
+    <TextBlock Classes="inlineNote" Margin="0,0,0,10" MaxWidth="1400" Text="Генераторы остаются включёнными при переходе между разделами настроек — предупреждение об этом видно в шапке, чтобы можно было настраивать эквалайзер. При выходе из настроек, по PANIC и при старте трека они выключаются автоматически. При включении генератора уровень выше −24 дБ сбрасывается до −24 дБ. Нужны для настройки баланса АЧХ без перевесов."/>
+    <Border Classes="card" Padding="16,14" Margin="0,0,0,12">
+      <StackPanel>
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+          <StackPanel>
+            <TextBlock Text="Спектрограмма входа" Classes="groupTitle" Margin="0,0,0,0"/>
+            <TextBlock Classes="inlineNote" Text="20 Гц – 20 кГц · то, что слышит пульт, а не выход в зал"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <TextBlock Text="тихо" Classes="micro"/>
+            <Border Width="96" Height="6" CornerRadius="1">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                  <GradientStop Offset="0" Color="#0B0D0E"/>
+                  <GradientStop Offset="0.35" Color="#3A1F3F"/>
+                  <GradientStop Offset="0.7" Color="#9A4A2C"/>
+                  <GradientStop Offset="1" Color="#FFBC52"/>
+                </LinearGradientBrush>
+              </Border.Background>
+            </Border>
+            <TextBlock Text="громко" Classes="micro"/>
+          </StackPanel>
+        </Grid>
+        <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
+          <Border Classes="segmented" Margin="0,0,14,6">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button x:Name="SourceMonitorButton" Classes="segBtn active" Content="ARIA Monitor" Click="OnSourceMonitorClick"/>
+              <Button x:Name="SourceDeviceButton" Classes="segBtn" Content="Это устройство" Click="OnSourceDeviceClick"/>
+            </StackPanel>
+          </Border>
+          <StackPanel x:Name="MonitorSourceFields" Orientation="Horizontal" Spacing="12" Margin="0,0,14,6" VerticalAlignment="Center">
+            <TextBlock Text="УСТРОЙСТВО" Classes="micro" VerticalAlignment="Center"/>
+            <ComboBox Width="210" SelectedIndex="0" Height="30" MinHeight="30">
+              <ComboBoxItem>Pixel 8 — сцена</ComboBoxItem>
+              <ComboBoxItem>iPad — режиссёрская</ComboBoxItem>
+            </ComboBox>
+            <TextBlock Text="МИКРОФОН" Classes="micro" VerticalAlignment="Center"/>
+            <TextBlock Text="выбирается в ARIA Monitor" FontSize="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+            <Border Classes="badge" Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLine}"><TextBlock Text="без обработки"/></Border>
+          </StackPanel>
+          <StackPanel x:Name="DeviceSourceFields" Orientation="Horizontal" Spacing="12" Margin="0,0,14,6" VerticalAlignment="Center" IsVisible="False">
+            <TextBlock Text="ВХОД УСТРОЙСТВА" Classes="micro" VerticalAlignment="Center"/>
+            <ComboBox Width="270" SelectedIndex="0" Height="30" MinHeight="30">
+              <ComboBoxItem>MacBook Pro — встроенный микрофон</ComboBoxItem>
+              <ComboBoxItem>Scarlett 2i2 — Line 1</ComboBoxItem>
+              <ComboBoxItem>Системный вход (агрегат)</ComboBoxItem>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center" Margin="0,0,0,6">
+            <Ellipse Width="6" Height="6" Fill="{StaticResource BrushOk}" VerticalAlignment="Center"/>
+            <TextBlock Text="сигнал есть" FontSize="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="InputLevelText" Text="−18.4 дБ" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushFg2}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </WrapPanel>
+        <TextBlock Classes="inlineNote" Margin="0,0,0,8" Text="Источник: микрофон ARIA Monitor. Выбирается в самом ARIA Monitor; сюда приходит только выбранный там поток. Спектрограмма показывает вход до эквалайзера и выхода в зал."/>
+        <Border Background="#0C0D0E" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
+          <sec:SpectroPreview Height="190"/>
+        </Border>
+        <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
+          <TextBlock Text="20к" Classes="micro"/>
+          <TextBlock Grid.Column="2" Text="20" Classes="micro"/>
+        </Grid>
+        <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
+          <TextBlock Text="−60 с" Classes="micro"/>
+          <TextBlock Grid.Column="1" Text="−30 с" Classes="micro" HorizontalAlignment="Center"/>
+          <TextBlock Grid.Column="2" Text="сейчас" Classes="micro"/>
+        </Grid>
+        <TextBlock Classes="inlineNote" Margin="0,8,0,0" Text="Источник: микрофон ARIA Monitor. Спектрограмма показывает то, что уже пришло в пульт, — до эквалайзера и выхода в зал."/>
+      </StackPanel>
+    </Border>
+    <Border Classes="card" Padding="16,14">
+      <StackPanel>
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+          <StackPanel>
+            <TextBlock Text="Ассистент входа" Classes="groupTitle" Margin="0,0,0,0"/>
+            <TextBlock Classes="inlineNote" Text="System-1 · локальная модель по спектрограмме: гул, buzz, звон, заводка, перегруз"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Ellipse Width="6" Height="6" Fill="{StaticResource BrushFaint}" VerticalAlignment="Center"/>
+            <TextBlock Text="не установлена" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}"/>
+          </StackPanel>
+        </Grid>
+        <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1" CornerRadius="5" Padding="12,9" Margin="0,4,0,6">
+          <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="14">
+            <StackPanel>
+              <TextBlock Text="МОДЕЛЬ" Classes="micro"/>
+              <TextBlock Text="ARIA System-1 v1" FontSize="13" FontWeight="Medium" Foreground="{StaticResource BrushFg}" Margin="0,3,0,0"/>
+            </StackPanel>
+            <TextBlock Grid.Column="1" Text="1.2 МБ · CPU · ONNX · офлайн" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+            <Button Grid.Column="3" Classes="btn sm" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                  <Canvas Width="24" Height="24">
+                    <Path Data="{StaticResource icon_download_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+                  </Canvas>
+                </Viewbox>
+                <TextBlock Text="Скачать модель"/>
+              </StackPanel>
+            </Button>
+          </Grid>
+        </Border>
+        <TextBlock Classes="inlineNote" Text="Скачайте модель, чтобы включить наблюдение. Модель работает локально: аудио не покидает устройство. Слушает тот же вход, что и спектрограмма."/>
+        <TextBlock Classes="inlineNote" Margin="0,8,0,0" Text="Ассистент только предупреждает и подсказывает: действия не применяются автоматически. Алерты показываются в пульте, пока открыт экран настроек; здесь их можно проверить."/>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

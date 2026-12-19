@@ -9,6 +9,7 @@ using Aria.Core.Runtime;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -52,26 +53,33 @@ public sealed class SettingsDialogHeadlessTests : IDisposable
 
             var pairing = dialog.GetVisualDescendants().OfType<RemotePanel>().FirstOrDefault();
             Assert.NotNull(pairing);
+            Assert.False(pairing.IsVisible);
+            Assert.True(dialog.NavigateTo("remote"));
             Assert.True(pairing.IsVisible);
+            Assert.True(dialog.NavigateTo("audio"));
             var clock = dialog.GetVisualDescendants().OfType<ClockSection>().FirstOrDefault();
             var rowFormat = dialog.GetVisualDescendants().OfType<RowFormatSection>().FirstOrDefault();
             Assert.NotNull(clock);
             Assert.NotNull(rowFormat);
             Assert.NotNull(clock.FindControl<Button>("ResetClockButton"));
             Assert.NotNull(rowFormat.FindControl<Button>("ApplyRowFormatButton"));
-            Assert.NotNull(rowFormat.FindControl<CheckBox>("UseFileNameCheck"));
+            Assert.NotNull(rowFormat.FindControl<ToggleButton>("UseFileNameCheck"));
             Assert.NotNull(rowFormat.FindControl<TextBox>("RowFormatBox"));
             var playback = dialog.GetVisualDescendants().OfType<PlaybackSection>().FirstOrDefault();
             Assert.NotNull(playback);
-            var smoothCheck = playback.FindControl<CheckBox>("MeterSmoothingCheck");
+            var smoothCheck = playback.FindControl<ToggleButton>("MeterSmoothingCheck");
             var smoothSlider = playback.FindControl<Slider>("MeterSmoothingSlider");
             Assert.NotNull(smoothCheck);
             Assert.NotNull(smoothSlider);
             var log = dialog.GetVisualDescendants().OfType<LogSection>().FirstOrDefault();
             Assert.NotNull(log);
             Assert.NotNull(log.FindControl<ComboBox>("LogLevelBox"));
-            Assert.NotNull(log.FindControl<CheckBox>("LogEnabledCheck"));
+            Assert.NotNull(log.FindControl<ToggleButton>("LogEnabledCheck"));
             Assert.NotNull(log.FindControl<Button>("ShowLogButton"));
+            Assert.NotNull(dialog.GetVisualDescendants().OfType<MidiSection>().FirstOrDefault());
+            Assert.NotNull(dialog.GetVisualDescendants().OfType<InterfaceSection>().FirstOrDefault());
+            Assert.NotNull(dialog.GetVisualDescendants().OfType<ExtraSection>().FirstOrDefault());
+            Assert.Equal(12, SettingsSectionRegistry.All.Count);
 
             dialog.Close();
             return 0;
@@ -135,25 +143,26 @@ public sealed class SettingsDialogHeadlessTests : IDisposable
             var dialog = new SettingsDialog(settings, remote);
             dialog.Show();
 
-            var nav = dialog.FindControl<ListBox>("SectionNav");
-            Assert.NotNull(nav);
-            Assert.Equal(9, nav.ItemCount);
-
-            nav.SelectedIndex = 1;
+            var audio = dialog.GetVisualDescendants().OfType<AudioSection>().FirstOrDefault();
             var monitors = dialog.GetVisualDescendants().OfType<MonitorsSection>().FirstOrDefault();
-            Assert.NotNull(monitors);
-            Assert.True(monitors.IsVisible);
-
-            nav.SelectedIndex = 7;
             var engine = dialog.GetVisualDescendants().OfType<EngineSection>().FirstOrDefault();
             var hotkeys = dialog.GetVisualDescendants().OfType<HotkeysSection>().FirstOrDefault();
+            Assert.NotNull(audio);
+            Assert.NotNull(monitors);
             Assert.NotNull(engine);
             Assert.NotNull(hotkeys);
+            Assert.True(audio.IsVisible);
+
+            Assert.True(dialog.NavigateTo("monitors"));
+            Assert.True(monitors.IsVisible);
+            Assert.False(audio.IsVisible);
+
+            Assert.True(dialog.NavigateTo("engine"));
             Assert.True(engine.IsVisible);
             Assert.False(hotkeys.IsVisible);
             Assert.False(monitors.IsVisible);
 
-            nav.SelectedIndex = 2;
+            Assert.True(dialog.NavigateTo("hotkeys"));
             Assert.True(hotkeys.IsVisible);
             Assert.False(engine.IsVisible);
 
@@ -163,46 +172,31 @@ public sealed class SettingsDialogHeadlessTests : IDisposable
     }
 
     [Fact]
-    public async Task NavItems_SelectedPaintedOthersTransparentOnHover()
+    public async Task NavItems_ActiveButtonMatchesVisibleSection()
     {
-        await _session.Dispatch(async () =>
+        await _session.Dispatch(() =>
         {
             using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
             using var settings = NewSettings(bus);
             var dialog = new SettingsDialog(settings, new ViewModels.RemotePanelViewModel());
             dialog.Show();
+            dialog.UpdateLayout();
 
-            var nav = dialog.FindControl<ListBox>("SectionNav");
-            Assert.NotNull(nav);
-            nav.UpdateLayout();
+            var navHost = dialog.FindControl<StackPanel>("NavHost")!;
+            Assert.Equal(2, navHost.Children.Count);
+            var buttons = dialog.GetVisualDescendants().OfType<Button>()
+                .Where(button => button.Name is not null && button.Name.StartsWith("Nav_", StringComparison.Ordinal))
+                .ToDictionary(button => button.Name!, button => button);
+            Assert.Equal(12, buttons.Count);
+            Assert.Contains("active", buttons["Nav_audio"].Classes);
+            Assert.DoesNotContain("active", buttons["Nav_clock"].Classes);
 
-            ContentPresenter PresenterOf(int index)
-            {
-                var item = Assert.IsType<ListBoxItem>(nav.ContainerFromIndex(index));
-                Assert.Equal(4, item.Margin.Bottom);
-                return item.GetVisualDescendants().OfType<ContentPresenter>()
-                    .First(p => p.Name == "PART_ContentPresenter");
-            }
-
-            Color BackgroundOf(int index)
-            {
-                var brush = Assert.IsAssignableFrom<ISolidColorBrush>(PresenterOf(index).Background);
-                return brush.Color;
-            }
-
-            nav.SelectedIndex = 1;
-            await Task.Delay(350);
-            nav.UpdateLayout();
-            Assert.Equal(Color.Parse("#FF18191A"), BackgroundOf(1));
-            Assert.Equal(Colors.Transparent, BackgroundOf(0));
-
-            var hoverItem = Assert.IsType<ListBoxItem>(nav.ContainerFromIndex(2));
-            var point = hoverItem.TranslatePoint(
-                new Point(hoverItem.Bounds.Width / 2, hoverItem.Bounds.Height / 2), dialog)!.Value;
-            dialog.MouseMove(point);
-            await Task.Delay(350);
-
-            Assert.Equal(Colors.Transparent, BackgroundOf(2));
+            Assert.True(dialog.NavigateTo("clock"));
+            dialog.UpdateLayout();
+            Assert.Contains("active", buttons["Nav_clock"].Classes);
+            Assert.DoesNotContain("active", buttons["Nav_audio"].Classes);
+            var clock = dialog.GetVisualDescendants().OfType<ClockSection>().First();
+            Assert.True(clock.IsVisible);
 
             dialog.Close();
             return 0;
@@ -225,7 +219,7 @@ public sealed class SettingsDialogHeadlessTests : IDisposable
     }
 
     [Fact]
-    public async Task NavItems_TextIsVerticallyCentered()
+    public async Task SettingsDialog_HasMockHeaderAndDoneButton()
     {
         await _session.Dispatch(() =>
         {
@@ -233,40 +227,13 @@ public sealed class SettingsDialogHeadlessTests : IDisposable
             using var settings = NewSettings(bus);
             var dialog = new SettingsDialog(settings, new ViewModels.RemotePanelViewModel());
             dialog.Show();
+            dialog.UpdateLayout();
 
-            var nav = dialog.FindControl<ListBox>("SectionNav");
-            Assert.NotNull(nav);
-            nav.UpdateLayout();
+            Assert.NotNull(dialog.FindControl<Button>("DoneButton"));
+            Assert.NotNull(dialog.FindControl<TextBlock>("MiniClockText"));
+            Assert.Equal("0", dialog.FindControl<TextBlock>("HeaderRemotesCount")!.Text);
+            Assert.False(dialog.FindControl<StackPanel>("GeneratorWarnPanel")!.IsVisible);
 
-            var mismatches = new List<string>();
-            for (var index = 0; index < nav.ItemCount; index++)
-            {
-                if (nav.ContainerFromIndex(index) is not ListBoxItem item)
-                {
-                    continue;
-                }
-                var presenter = item.GetVisualDescendants().OfType<ContentPresenter>().FirstOrDefault();
-                var text = item.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault();
-                if (presenter is null || text is null)
-                {
-                    continue;
-                }
-                var presenterCenter = presenter.TranslatePoint(
-                    new Avalonia.Point(presenter.Bounds.Width / 2, presenter.Bounds.Height / 2), dialog)!.Value;
-                var textCenter = text.TranslatePoint(
-                    new Avalonia.Point(text.Bounds.Width / 2, text.Bounds.Height / 2), dialog)!.Value;
-                if (Math.Abs(textCenter.Y - presenterCenter.Y) > 1.0)
-                {
-                    mismatches.Add($"{index} '{text.Text}' d={textCenter.Y - presenterCenter.Y:F1}");
-                }
-                var leftInset = text.TranslatePoint(new Avalonia.Point(0, 0), dialog)!.Value.X
-                    - presenter.TranslatePoint(new Avalonia.Point(0, 0), dialog)!.Value.X;
-                if (Math.Abs(leftInset - 12.0) > 1.0)
-                {
-                    mismatches.Add($"{index} '{text.Text}' leftInset={leftInset:F1}");
-                }
-            }
-            Assert.True(mismatches.Count == 0, string.Join("; ", mismatches));
             dialog.Close();
             return 0;
         }, CancellationToken.None);

@@ -4,25 +4,46 @@
              xmlns:vms="using:Aria.App.ViewModels.Settings"
              x:Class="Aria.App.Views.SettingsSections.LogSection"
              x:DataType="vm:SettingsViewModel">
-  <Border Classes="section" x:DataType="vms:LogSectionVm" DataContext="{Binding Logging}">
-    <StackPanel>
-      <TextBlock Text="Журнал" Classes="sectionTitle"/>
-      <CheckBox x:Name="LogEnabledCheck" Content="вести журнал" IsChecked="{Binding LogEnabled, Mode=TwoWay}"/>
-      <Grid ColumnDefinitions="120,*" IsEnabled="{Binding LogEnabled}" Margin="0,8,0,0">
-        <TextBlock Text="уровень" Classes="fieldLabel"/>
-        <ComboBox Grid.Column="1" x:Name="LogLevelBox" SelectedIndex="{Binding LogLevelIndex, Mode=TwoWay}"
-                  MinHeight="30" MinWidth="160" HorizontalAlignment="Left">
+  <StackPanel>
+    <StackPanel Margin="0,0,0,6">
+      <TextBlock Text="Журнал" Classes="secTitle"/>
+      <TextBlock Text="Диагностика записи библиотеки, движка и пульта" Classes="secSub"/>
+    </StackPanel>
+    <StackPanel Width="720" HorizontalAlignment="Left" x:DataType="vms:LogSectionVm" DataContext="{Binding Logging}">
+      <TextBlock Text="Запись" Classes="groupTitle"/>
+      <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+        <TextBlock Text="Вести журнал" Classes="slabel"/>
+        <ToggleButton Grid.Column="1" x:Name="LogEnabledCheck" Classes="switch" IsChecked="{Binding LogEnabled, Mode=TwoWay}"/>
+      </Grid>
+      <Grid ColumnDefinitions="150,260" ColumnSpacing="12" MinHeight="32" IsEnabled="{Binding LogEnabled}">
+        <TextBlock Text="Уровень" Classes="slabel"/>
+        <ComboBox Grid.Column="1" x:Name="LogLevelBox" SelectedIndex="{Binding LogLevelIndex, Mode=TwoWay}">
           <ComboBoxItem>Отладка</ComboBoxItem>
           <ComboBoxItem>Информация</ComboBoxItem>
           <ComboBoxItem>Предупреждения</ComboBoxItem>
           <ComboBoxItem>Ошибки</ComboBoxItem>
         </ComboBox>
       </Grid>
-      <TextBlock x:Name="LogPathText" Text="{Binding LogPath}" FontFamily="{StaticResource MonoFont}"
-                 FontSize="11" Foreground="{StaticResource BrushDim}" Margin="0,12,0,0" TextWrapping="Wrap"/>
-      <Button x:Name="ShowLogButton" Classes="action" Content="Показать файл" Click="OpenFolder_Click"
-              Margin="0,12,0,0" HorizontalAlignment="Left"/>
-      <TextBlock Text="Переменная ARIA_LOG_LEVEL перекрывает настройку." Classes="hint" Margin="0,12,0,0"/>
+      <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,8,0,0" IsEnabled="{Binding LogEnabled}">
+        <TextBlock x:Name="LogPathText" Text="{Binding LogPath}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}" TextWrapping="Wrap"/>
+      </Border>
+      <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,8,0,0" IsEnabled="{Binding LogEnabled}">
+        <Button x:Name="ShowLogButton" Classes="btn sm" Click="OpenFolder_Click">
+          <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+            <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+              <Canvas Width="24" Height="24">
+                <Path Data="{StaticResource icon_file_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+              </Canvas>
+            </Viewbox>
+            <TextBlock Text="Показать файл" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <TextBlock Classes="inlineNote" Margin="0,8,0,0">
+        <Run Text="Переменная "/>
+        <Run Text="ARIA_LOG_LEVEL" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushFg2}"/>
+        <Run Text=" перекрывает настройку."/>
+      </TextBlock>
     </StackPanel>
-  </Border>
+  </StackPanel>
 </UserControl>

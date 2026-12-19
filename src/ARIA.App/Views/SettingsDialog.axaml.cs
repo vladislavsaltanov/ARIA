@@ -1,32 +1,121 @@
 namespace Aria.App.Views;
 
+using System.ComponentModel;
+using Aria.App.Services;
 using Aria.App.ViewModels;
 using Aria.App.Views.SettingsSections;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 
 public partial class SettingsDialog : Window
 {
+    private static readonly IBrush SignalBrightBrush = new ImmutableSolidColorBrush(Color.Parse("#FFBC52"));
+    private static readonly IBrush DimBrush = new ImmutableSolidColorBrush(Color.Parse("#8A8C8D"));
+    private static readonly IBrush FaintBrush = new ImmutableSolidColorBrush(Color.Parse("#5A5C5D"));
+
     private readonly SettingsViewModel? _settings;
-    private readonly List<string> _keys = [];
+    private readonly TransportViewModel? _transport;
+    private readonly Func<int>? _remoteCount;
+    private readonly List<(SettingsSectionDescriptor Descriptor, Button Button, Control Control)> _sections = [];
+    private readonly Dictionary<string, StackPanel> _groups = [];
+    private Action? _generatorStop;
+    private ClockSection? _clockSection;
 
     public SettingsDialog()
         : this(null, null)
     {
     }
 
-    public SettingsDialog(SettingsViewModel? settings = null, RemotePanelViewModel? remote = null)
+    public SettingsDialog(
+        SettingsViewModel? settings = null,
+        RemotePanelViewModel? remote = null,
+        TransportViewModel? transport = null,
+        Func<int>? remoteCount = null)
     {
         InitializeComponent();
+        _settings = settings;
+        _transport = transport;
+        _remoteCount = remoteCount;
         if (settings is not null)
         {
-            _settings = settings;
             DataContext = settings;
         }
         BuildSections(remote);
         global::Aria.App.App.AttachToolTipDismiss(this);
         AddHandler(InputElement.KeyDownEvent, OnDialogKeyDown, RoutingStrategies.Tunnel);
+        Opened += OnOpened;
+        Closed += OnClosed;
+    }
+
+    private void OnOpened(object? sender, EventArgs e)
+    {
+        if (Owner is not null)
+        {
+            WindowState = WindowState.Maximized;
+        }
+        RefreshHeader();
+        if (_transport is not null)
+        {
+            _transport.PropertyChanged += OnTransportChanged;
+        }
+    }
+
+    private void OnClosed(object? sender, EventArgs e)
+    {
+        if (_transport is not null)
+        {
+            _transport.PropertyChanged -= OnTransportChanged;
+        }
+    }
+
+    private void OnTransportChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(TransportViewModel.ShowClockText) or nameof(TransportViewModel.ClockRunning) or null or "")
+        {
+            RefreshHeader();
+        }
+    }
+
+    public void RefreshHeader()
+    {
+        MiniClockText.Text = _transport?.ShowClockText ?? "00:00:00";
+        var running = _transport?.ClockRunning ?? false;
+        MiniClockStateText.Text = running ? "идут" : "стоп";
+        MiniClockStateText.Foreground = running ? SignalBrightBrush : DimBrush;
+        MiniClockDot.Fill = running ? SignalBrightBrush : FaintBrush;
+        _clockSection?.SetClock(MiniClockText.Text ?? "00:00:00", running);
+        HeaderRemotesCount.Text = (_remoteCount?.Invoke() ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public void ShowGeneratorWarning(string? label, Action? stop)
+    {
+        _generatorStop = stop;
+        GeneratorWarnText.Text = label is null ? string.Empty : $"ГЕНЕРАТОР: {label}";
+        GeneratorWarnPanel.IsVisible = label is not null;
+    }
+
+    private void OnGeneratorStopClick(object? sender, RoutedEventArgs e)
+    {
+        _generatorStop?.Invoke();
+    }
+
+    public bool NavigateTo(string key)
+    {
+        var index = _sections.FindIndex(section => section.Descriptor.Key == key);
+        if (index < 0)
+        {
+            return false;
+        }
+        ShowSection(index);
+        return true;
     }
 
     private void BuildSections(RemotePanelViewModel? remote)
@@ -46,27 +135,123 @@ public partial class SettingsDialog : Window
             {
                 control.DataContext = DataContext;
             }
+            if (control is ClockSection clockSection)
+            {
+                _clockSection = clockSection;
+            }
             control.IsVisible = false;
             SectionHost.Children.Add(control);
-            SectionNav.Items.Add(descriptor.Title);
-            _keys.Add(descriptor.Key);
+            var button = CreateNavButton(descriptor);
+            _sections.Add((descriptor, button, control));
         }
-        if (SectionNav.ItemCount > 0)
-        {
-            SectionNav.SelectedIndex = 0;
-        }
+        var initial = _sections.FindIndex(section => section.Descriptor.Key == "audio");
+        ShowSection(initial >= 0 ? initial : 0);
     }
 
-    private void OnSectionSelected(object? sender, SelectionChangedEventArgs e) =>
-        ShowSection(SectionNav.SelectedIndex);
+    private Button CreateNavButton(SettingsSectionDescriptor descriptor)
+    {
+        var group = GetGroup(descriptor.Group);
+        var button = new Button
+        {
+            Name = $"Nav_{descriptor.Key}",
+            Classes = { "navItem" },
+            Margin = new Thickness(0, 0, 0, 2),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Left,
+            Content = BuildNavContent(descriptor),
+        };
+        button.Click += (_, _) => NavigateTo(descriptor.Key);
+        group.Children.Add(button);
+        return button;
+    }
+
+    private StackPanel GetGroup(string groupKey)
+    {
+        if (_groups.TryGetValue(groupKey, out var existing))
+        {
+            return existing;
+        }
+        var host = new StackPanel();
+        if (_groups.Count > 0)
+        {
+            host.Margin = new Thickness(0, 20, 0, 0);
+        }
+        var title = groupKey == "air" ? "ЭФИР" : "ЗВУК И ТЕХНИКА";
+        host.Children.Add(new TextBlock
+        {
+            Text = title,
+            FontFamily = this.FindResource("MonoFont") as FontFamily ?? FontFamily.Default,
+            FontSize = 11,
+            FontWeight = FontWeight.Medium,
+            LetterSpacing = 1,
+            LineHeight = 11,
+            Foreground = DimBrush,
+            Margin = new Thickness(10, 0, 0, 8),
+        });
+        NavHost.Children.Add(host);
+        _groups[groupKey] = host;
+        return host;
+    }
+
+    private Control BuildNavContent(SettingsSectionDescriptor descriptor)
+    {
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Geometry? geometry = Application.Current?.TryFindResource(descriptor.IconKey, out var value) == true
+            ? value as Geometry
+            : null;
+        if (geometry is not null)
+        {
+            row.Children.Add(new Viewbox
+            {
+                Width = 15,
+                Height = 15,
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new Canvas
+                {
+                    Width = 24,
+                    Height = 24,
+                    Children =
+                    {
+                        new Path
+                        {
+                            Data = geometry,
+                            Classes = { "navIcon" },
+                            Fill = Brushes.Transparent,
+                            StrokeThickness = 1.7,
+                            StrokeLineCap = PenLineCap.Round,
+                        },
+                    },
+                },
+            });
+        }
+        row.Children.Add(new TextBlock
+        {
+            Text = descriptor.Title,
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        return row;
+    }
 
     private void ShowSection(int index)
     {
-        for (var i = 0; i < _keys.Count && i < SectionHost.Children.Count; i++)
+        for (var i = 0; i < _sections.Count; i++)
         {
-            SectionHost.Children[i].IsVisible = i == index;
+            var active = i == index;
+            _sections[i].Control.IsVisible = active;
+            _sections[i].Button.Classes.Set("active", active);
+        }
+        if (index >= 0 && index < _sections.Count)
+        {
+            ContentScroll.Offset = new Vector(0, 0);
         }
     }
+
+    private void OnDoneClick(object? sender, RoutedEventArgs e) => Close();
 
     private void OnDialogKeyDown(object? sender, KeyEventArgs e)
     {

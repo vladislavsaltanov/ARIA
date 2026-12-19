@@ -2,104 +2,172 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Aria.App.ViewModels"
              xmlns:vms="using:Aria.App.ViewModels.Settings"
+             xmlns:sec="using:Aria.App.Views.SettingsSections"
              x:Class="Aria.App.Views.SettingsSections.AudioSection"
              x:DataType="vm:SettingsViewModel">
-  <Border Classes="section" x:DataType="vms:AudioSectionVm" DataContext="{Binding Audio}">
-    <StackPanel>
-      <TextBlock Text="Звук" Classes="sectionTitle"/>
-      <TextBlock Text="Устройства вывода" Classes="groupLabel"/>
-      <Grid ColumnDefinitions="120,*" VerticalAlignment="Center">
-        <TextBlock Text="основной" Classes="fieldLabel"/>
-        <ComboBox Grid.Column="1" ItemsSource="{Binding Outputs}" SelectedValue="{Binding SelectedOutputId, Mode=TwoWay}"
-                  SelectedValueBinding="{Binding Id}" DisplayMemberBinding="{Binding Name}"
-                  MinHeight="30" HorizontalAlignment="Stretch"/>
-      </Grid>
-      <Grid ColumnDefinitions="120,*" Margin="0,8,0,0" VerticalAlignment="Center">
-        <TextBlock Text="прослушка" Classes="fieldLabel"/>
-        <ComboBox Grid.Column="1" ItemsSource="{Binding Outputs}" SelectedValue="{Binding SelectedPreviewOutputId, Mode=TwoWay}"
-                  SelectedValueBinding="{Binding Id}" DisplayMemberBinding="{Binding Name}"
-                  MinHeight="30" HorizontalAlignment="Stretch"/>
-      </Grid>
-      <TextBlock Text="{Binding OutputStatus}" Classes="hint" Margin="120,4,0,0"/>
-      <TextBlock Text="{Binding PreviewOutputStatus}" Classes="hint" Margin="120,4,0,0"/>
-      <TextBlock Text="Эквалайзер" Classes="groupLabel" Margin="0,12,0,10"/>
-      <ItemsControl ItemsSource="{Binding EqBands}">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vms:AudioSectionVm+EqBandVm">
-            <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
-              <TextBlock Text="{Binding Label}" Classes="fieldLabel"/>
-              <Slider Grid.Column="1" Minimum="-15" Maximum="15" Value="{Binding GainDb, Mode=TwoWay}"
-                      VerticalAlignment="Center" Margin="14,0"/>
-              <TextBlock Grid.Column="2" Text="{Binding GainDb, StringFormat={}{0:0.0} дБ}" Classes="value" Width="64"/>
-            </Grid>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-      <CheckBox Content="лимитер" IsChecked="{Binding LimiterEnabled}" Margin="0,12,0,0"/>
-      <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
-        <TextBlock Text="порог" Classes="fieldLabel"/>
-        <Slider Grid.Column="1" Minimum="-24" Maximum="0" Value="{Binding LimiterThresholdDb, Mode=TwoWay}"
-                VerticalAlignment="Center" Margin="14,0"/>
-        <TextBlock Grid.Column="2" Text="{Binding LimiterThresholdDb, StringFormat={}{0:0.0} дБ}" Classes="value" Width="64"/>
-      </Grid>
-      <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
-        <TextBlock Text="восстановление" Classes="fieldLabel"/>
-        <Slider Grid.Column="1" Minimum="10" Maximum="1000" Value="{Binding LimiterReleaseMs, Mode=TwoWay}"
-                VerticalAlignment="Center" Margin="14,0"/>
-        <TextBlock Grid.Column="2" Text="{Binding LimiterReleaseMs, StringFormat={}{0:0} мс}" Classes="value" Width="64"/>
-      </Grid>
-      <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
-        <TextBlock Text="баланс" Classes="fieldLabel"/>
-        <Slider Grid.Column="1" Minimum="-1" Maximum="1" Value="{Binding Pan, Mode=TwoWay}"
-                VerticalAlignment="Center" Margin="14,0"/>
-        <TextBlock Grid.Column="2" Text="{Binding Pan, StringFormat={}{0:0.00}}" Classes="value" Width="64"/>
-      </Grid>
-      <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
-        <TextBlock Text="срез низов" Classes="fieldLabel"/>
-        <Slider Grid.Column="1" Minimum="0" Maximum="400" Value="{Binding HpfHz, Mode=TwoWay}"
-                VerticalAlignment="Center" Margin="14,0"/>
-        <TextBlock Grid.Column="2" Text="{Binding HpfHz, StringFormat={}{0:0} Гц}" Classes="value" Width="64"/>
-      </Grid>
-      <CheckBox Content="моно" IsChecked="{Binding Mono}" Margin="0,8,0,0"/>
-      <TextBlock Text="Нормализация" Classes="groupLabel" Margin="0,16,0,10"/>
-      <CheckBox Content="включена" IsChecked="{Binding NormalizeEnabled}"/>
-      <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
-        <TextBlock Text="цель" Classes="fieldLabel"/>
-        <Slider Grid.Column="1" Minimum="-36" Maximum="-6" Value="{Binding NormalizeTargetLufs, Mode=TwoWay}"
-                VerticalAlignment="Center" Margin="14,0"/>
-        <TextBlock Grid.Column="2" Text="{Binding NormalizeTargetLufs, StringFormat={}{0:0.0} LUFS}" Classes="value" Width="64"/>
-      </Grid>
-      <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,12,0,0" VerticalAlignment="Center">
-        <Button Content="Измерить весь проект" Classes="action" Command="{Binding MeasureProjectCommand}"/>
-        <TextBlock Text="{Binding NormalizeProjectStatus}" Classes="hint" VerticalAlignment="Center"/>
-      </StackPanel>
-      <TextBlock Text="Шкала LUFS" Classes="groupLabel"/>
-      <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
-        <TextBlock Text="зелёный от" Classes="fieldLabel"/>
-        <Slider Grid.Column="1" Minimum="-60" Maximum="0" Value="{Binding ZoneGreenDb, Mode=TwoWay}"
-                VerticalAlignment="Center" Margin="14,0"/>
-        <TextBlock Grid.Column="2" Text="{Binding ZoneGreenDb, StringFormat={}{0:0.0}}" Classes="value" Width="64"/>
-      </Grid>
-      <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
-        <TextBlock Text="жёлтый от" Classes="fieldLabel"/>
-        <Slider Grid.Column="1" Minimum="-60" Maximum="0" Value="{Binding ZoneYellowDb, Mode=TwoWay}"
-                VerticalAlignment="Center" Margin="14,0"/>
-        <TextBlock Grid.Column="2" Text="{Binding ZoneYellowDb, StringFormat={}{0:0.0}}" Classes="value" Width="64"/>
-      </Grid>
-      <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
-        <TextBlock Text="красный от" Classes="fieldLabel"/>
-        <Slider Grid.Column="1" Minimum="-60" Maximum="0" Value="{Binding ZoneRedDb, Mode=TwoWay}"
-                VerticalAlignment="Center" Margin="14,0"/>
-        <TextBlock Grid.Column="2" Text="{Binding ZoneRedDb, StringFormat={}{0:0.0}}" Classes="value" Width="64"/>
-      </Grid>
-      <TextBlock Text="Прослушка" Classes="groupLabel" Margin="0,16,0,10"/>
-      <Grid ColumnDefinitions="120,*,Auto" Margin="0,8,0,0">
-        <TextBlock Text="громкость" Classes="fieldLabel"/>
-        <Slider Grid.Column="1" Minimum="-80" Maximum="12" Value="{Binding PreviewGainDb, Mode=TwoWay}"
-                VerticalAlignment="Center" Margin="14,0"/>
-        <TextBlock Grid.Column="2" Text="{Binding PreviewGainDb, StringFormat={}{0:0.0} дБ}" Classes="value" Width="64"/>
-      </Grid>
-      <CheckBox Content="заглушить прослушку" IsChecked="{Binding PreviewMuted}" Margin="0,8,0,0"/>
+  <StackPanel>
+    <StackPanel Margin="0,0,0,6">
+      <TextBlock Text="Звук" Classes="secTitle"/>
+      <TextBlock Text="Выход, эквалайзер и обработка для всего шоу" Classes="secSub"/>
     </StackPanel>
-  </Border>
+    <StackPanel x:DataType="vms:AudioSectionVm" DataContext="{Binding Audio}">
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="22" Margin="0,0,0,6">
+        <StackPanel>
+          <TextBlock Text="ОСНОВНОЙ ВЫХОД" Classes="micro" Margin="0,0,0,4"/>
+          <ComboBox ItemsSource="{Binding Outputs}" SelectedValue="{Binding SelectedOutputId, Mode=TwoWay}"
+                    SelectedValueBinding="{Binding Id}" DisplayMemberBinding="{Binding Name}" Width="380" HorizontalAlignment="Left"/>
+          <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,4,0,0">
+            <Ellipse Width="6" Height="6" Fill="{StaticResource BrushOk}" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding OutputStatus}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+          <TextBlock Text="ПРОСЛУШКА" Classes="micro" Margin="0,0,0,4"/>
+          <ComboBox ItemsSource="{Binding Outputs}" SelectedValue="{Binding SelectedPreviewOutputId, Mode=TwoWay}"
+                    SelectedValueBinding="{Binding Id}" DisplayMemberBinding="{Binding Name}" Width="380" HorizontalAlignment="Left"/>
+          <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,4,0,0">
+            <Ellipse Width="6" Height="6" Fill="{StaticResource BrushOk}" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding PreviewOutputStatus}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+      <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="6" Padding="14,12,14,10" Margin="0,10,0,10">
+        <StackPanel>
+          <Grid ColumnDefinitions="*,Auto" Margin="0,0,28,2">
+            <StackPanel>
+              <TextBlock Text="Эквалайзер" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource BrushFg}"/>
+              <TextBlock Text="7 полос · 20 Гц – 20 кГц · ±15 дБ · Q 1.0 · точки двигаются по усилению" Classes="inlineNote" Margin="0,3,0,0"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+              <TextBlock Text="Двойной клик по точке — сброс полосы" Classes="inlineNote" VerticalAlignment="Center"/>
+              <Button Classes="btn sm" Command="{Binding ResetEqCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                  <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                    <Canvas Width="24" Height="24">
+                      <Path Data="{StaticResource icon_reset_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+                    </Canvas>
+                  </Viewbox>
+                  <TextBlock Text="Сбросить" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+          <sec:EqCurveControl x:Name="EqCurve" Height="278" Bands="{Binding EqBands}" SelectionChanged="OnEqSelectionChanged" Focusable="True" Margin="0,4,0,0"/>
+          <Grid ColumnDefinitions="Auto,Auto,*" Margin="0,4,0,0">
+            <TextBlock Text="{Binding EqReadoutPoint}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="1" Text="{Binding EqReadoutGain}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushFg2}" Margin="10,0,0,0" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Text="Тяните точки: Y — усиление · ←/→ выбор полосы" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+          </Grid>
+        </StackPanel>
+      </Border>
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="28">
+        <StackPanel>
+          <StackPanel>
+            <TextBlock Text="Обработка" Classes="groupTitle"/>
+            <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+              <TextBlock Text="Лимитер" Classes="slabel"/>
+              <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding LimiterEnabled, Mode=TwoWay}"/>
+            </Grid>
+            <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32" IsEnabled="{Binding LimiterEnabled}">
+              <TextBlock Text="Порог" Classes="slabel"/>
+              <Slider Grid.Column="1" Classes="fader" Minimum="-24" Maximum="0" Value="{Binding LimiterThresholdDb, Mode=TwoWay}"/>
+              <TextBlock Grid.Column="2" Text="{Binding LimiterThresholdDb, StringFormat={}{0:0.0} дБ}" Classes="sval"/>
+            </Grid>
+            <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32" IsEnabled="{Binding LimiterEnabled}">
+              <TextBlock Text="Восстановление" Classes="slabel"/>
+              <Slider Grid.Column="1" Classes="fader" Minimum="10" Maximum="1000" Value="{Binding LimiterReleaseMs, Mode=TwoWay}"/>
+              <TextBlock Grid.Column="2" Text="{Binding LimiterReleaseMs, StringFormat={}{0:0} мс}" Classes="sval"/>
+            </Grid>
+          </StackPanel>
+          <Border Height="1" Background="{StaticResource BrushLineSoft}" Margin="0,12,0,12"/>
+          <StackPanel>
+            <TextBlock Text="Тракт" Classes="groupTitle"/>
+            <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
+              <TextBlock Text="Панорама" Classes="slabel"/>
+              <Slider Grid.Column="1" Classes="fader" Minimum="-1" Maximum="1" Value="{Binding Pan, Mode=TwoWay}"/>
+              <TextBlock Grid.Column="2" Text="{Binding Pan, StringFormat={}{0:0.00}}" Classes="sval"/>
+            </Grid>
+            <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
+              <TextBlock Text="Срез низов" Classes="slabel"/>
+              <Slider Grid.Column="1" Classes="fader" Minimum="0" Maximum="400" Value="{Binding HpfHz, Mode=TwoWay}"/>
+              <TextBlock Grid.Column="2" Text="{Binding HpfHz, StringFormat={}{0:0} Гц}" Classes="sval"/>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+              <TextBlock Text="Моно" Classes="slabel"/>
+              <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding Mono, Mode=TwoWay}"/>
+            </Grid>
+          </StackPanel>
+          <Border Height="1" Background="{StaticResource BrushLineSoft}" Margin="0,12,0,12"/>
+          <StackPanel>
+            <TextBlock Text="Прослушка" Classes="groupTitle"/>
+            <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
+              <TextBlock Text="Громкость" Classes="slabel"/>
+              <Slider Grid.Column="1" Classes="fader" Minimum="-80" Maximum="12" Value="{Binding PreviewGainDb, Mode=TwoWay}"/>
+              <TextBlock Grid.Column="2" Text="{Binding PreviewGainDb, StringFormat={}{0:0.0} дБ}" Classes="sval"/>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+              <TextBlock Text="Заглушить прослушку" Classes="slabel"/>
+              <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding PreviewMuted, Mode=TwoWay}"/>
+            </Grid>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+          <StackPanel>
+            <TextBlock Text="Нормализация" Classes="groupTitle"/>
+            <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+              <TextBlock Text="Включена" Classes="slabel"/>
+              <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding NormalizeEnabled, Mode=TwoWay}"/>
+            </Grid>
+            <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32" IsEnabled="{Binding NormalizeEnabled}">
+              <TextBlock Text="Цель" Classes="slabel"/>
+              <Slider Grid.Column="1" Classes="fader" Minimum="-36" Maximum="-6" Value="{Binding NormalizeTargetLufs, Mode=TwoWay}"/>
+              <TextBlock Grid.Column="2" Text="{Binding NormalizeTargetLufs, StringFormat={}{0:0.0} LUFS}" Classes="sval"/>
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0" VerticalAlignment="Center">
+              <Button Classes="btn sm" Command="{Binding MeasureProjectCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                  <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                    <Canvas Width="24" Height="24">
+                      <Path Data="{StaticResource icon_wave_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+                    </Canvas>
+                  </Viewbox>
+                  <TextBlock Text="Измерить весь проект" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+              <TextBlock Text="{Binding NormalizeProjectStatus}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="220"/>
+            </StackPanel>
+            <TextBlock Classes="inlineNote" Margin="0,6,0,0" MaxWidth="520" Text="Нормализация выравнивает громкость треков к цели. Глобальный эквалайзер применяется ко всему выходу; в проекте и треке к нему добавляется своя добавка."/>
+          </StackPanel>
+          <Border Height="1" Background="{StaticResource BrushLineSoft}" Margin="0,12,0,12"/>
+          <StackPanel>
+            <TextBlock Text="Шкала LUFS" Classes="groupTitle"/>
+            <Grid Height="8" Margin="0,2,0,8" ColumnDefinitions="*,2.2*,2.2*,1.7*,0.7*" ClipToBounds="True">
+              <Border Background="#2A2B2C"/>
+              <Border Grid.Column="1" Background="#4E8A5D"/>
+              <Border Grid.Column="2" Background="#C99B3F"/>
+              <Border Grid.Column="3" Background="#C85858"/>
+              <Border Grid.Column="4" Background="#1E1F20"/>
+            </Grid>
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+              <StackPanel>
+                <TextBlock Text="ЗЕЛЁНЫЙ ОТ" Classes="micro" Margin="0,0,0,5"/>
+                <Slider Classes="fader" Minimum="-60" Maximum="0" Value="{Binding ZoneGreenDb, Mode=TwoWay}" MaxWidth="1000"/>
+                <TextBlock Text="{Binding ZoneGreenDb, StringFormat={}{0:0.0}}" Classes="sval" HorizontalAlignment="Left" TextAlignment="Left" Margin="0,2,0,0"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1">
+                <TextBlock Text="ЖЁЛТЫЙ ОТ" Classes="micro" Margin="0,0,0,5"/>
+                <Slider Classes="fader" Minimum="-60" Maximum="0" Value="{Binding ZoneYellowDb, Mode=TwoWay}" MaxWidth="1000"/>
+                <TextBlock Text="{Binding ZoneYellowDb, StringFormat={}{0:0.0}}" Classes="sval" HorizontalAlignment="Left" TextAlignment="Left" Margin="0,2,0,0"/>
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="КРАСНЫЙ ОТ" Classes="micro" Margin="0,0,0,5"/>
+                <Slider Classes="fader" Minimum="-60" Maximum="0" Value="{Binding ZoneRedDb, Mode=TwoWay}" MaxWidth="1000"/>
+                <TextBlock Text="{Binding ZoneRedDb, StringFormat={}{0:0.0}}" Classes="sval" HorizontalAlignment="Left" TextAlignment="Left" Margin="0,2,0,0"/>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+    </StackPanel>
+  </StackPanel>
 </UserControl>

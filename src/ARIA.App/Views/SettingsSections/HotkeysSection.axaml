@@ -4,31 +4,46 @@
              xmlns:vms="using:Aria.App.ViewModels.Settings"
              x:Class="Aria.App.Views.SettingsSections.HotkeysSection"
              x:DataType="vm:SettingsViewModel">
-  <Border Classes="section" x:DataType="vms:HotkeysSectionVm" DataContext="{Binding Hotkeys}">
-    <StackPanel>
-      <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Text="Жесты" Classes="sectionTitle"/>
-        <Button Grid.Column="1" Classes="action" Content="сбросить" Command="{Binding ResetGesturesCommand}"
-                ToolTip.Tip="Вернуть умолчания" Height="26" Padding="10,0"/>
+  <StackPanel>
+    <StackPanel Margin="0,0,0,6">
+      <TextBlock Text="Жесты" Classes="secTitle"/>
+      <TextBlock Text="Горячие клавиши пульта: кликните по клавише, чтобы перезаписать" Classes="secSub"/>
+    </StackPanel>
+    <StackPanel Width="720" HorizontalAlignment="Left" x:DataType="vms:HotkeysSectionVm" DataContext="{Binding Hotkeys}">
+      <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+        <TextBlock Text="Клавиши" Classes="groupTitle" VerticalAlignment="Center"/>
+        <Button Grid.Column="1" Classes="btn ghost sm" Command="{Binding ResetGesturesCommand}" ToolTip.Tip="Вернуть умолчания">
+          <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+            <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+              <Canvas Width="24" Height="24">
+                <Path Data="{StaticResource icon_reset_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+              </Canvas>
+            </Viewbox>
+            <TextBlock Text="Сбросить" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
       </Grid>
       <ItemsControl ItemsSource="{Binding Gestures}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vms:HotkeysSectionVm+GestureRow">
-            <Grid ColumnDefinitions="*,Auto" Margin="0,5">
-              <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Text="{Binding Label}" FontSize="13"/>
-                <TextBlock Text="{Binding Error}" FontSize="11" Foreground="{StaticResource BrushFaulted}"
-                           IsVisible="{Binding HasError}"/>
-              </StackPanel>
-              <Button Grid.Column="1" x:Name="RecordButton" Content="{Binding RecordText}"
-                      FontFamily="{StaticResource MonoFont}" FontSize="12" MinWidth="130"
-                      Classes="action" Click="OnRecordClick" ToolTip.Tip="Записать жест"/>
-            </Grid>
+            <Border BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,0,0,1" Padding="0,9" MinHeight="44">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Label}" FontSize="13" Foreground="{StaticResource BrushFg}"/>
+                  <TextBlock Text="{Binding Error}" FontSize="11" Foreground="{StaticResource BrushFaulted}" IsVisible="{Binding HasError}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Button Grid.Column="1" x:Name="RecordButton" Classes="keycap" Classes.recording="{Binding IsRecording}" Classes.conflict="{Binding HasError}"
+                        Content="{Binding RecordText}" Click="OnRecordClick" ToolTip.Tip="Записать жест"/>
+              </Grid>
+            </Border>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-      <TextBlock Text="запись: кликните жест и нажмите клавиши; Esc — отмена; конфликты проверяются мгновенно"
-                 Classes="hint" Margin="0,12,0,0"/>
+      <TextBlock Classes="inlineNote" Margin="0,8,0,0">
+        <Run Text="Запись: кликните жест и нажмите клавиши; "/>
+        <Run Text="Esc" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushFg2}"/>
+        <Run Text=" отменяет запись. Конфликты проверяются сразу."/>
+      </TextBlock>
     </StackPanel>
-  </Border>
+  </StackPanel>
 </UserControl>

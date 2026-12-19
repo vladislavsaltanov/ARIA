@@ -42,4 +42,17 @@
   <StreamGeometry x:Key="icon_chevron_down_line">M6.5,9.2 L12,14.7 L17.5,9.2</StreamGeometry>
   <StreamGeometry x:Key="icon_list_lines">M8.4,6.4 H19.6 M8.4,12 H19.6 M8.4,17.6 H19.6</StreamGeometry>
   <StreamGeometry x:Key="icon_list_dots">M3.5,6.4 A1.1,1.1 0 1 1 5.7,6.4 A1.1,1.1 0 1 1 3.5,6.4 Z M3.5,12 A1.1,1.1 0 1 1 5.7,12 A1.1,1.1 0 1 1 3.5,12 Z M3.5,17.6 A1.1,1.1 0 1 1 5.7,17.6 A1.1,1.1 0 1 1 3.5,17.6 Z</StreamGeometry>
+  <StreamGeometry x:Key="icon_clock_line">M12,3 A9,9 0 1 1 3,12 A9,9 0 0 1 12,3 Z M12,7 V12 L15.5,14</StreamGeometry>
+  <StreamGeometry x:Key="icon_rows_line">M4,6.5 H20 M4,12 H20 M4,17.5 H20</StreamGeometry>
+  <StreamGeometry x:Key="icon_keyboard_line">M3,7 H21 V17 H3 Z M6.5,10 H7.5 M10,10 H11 M13.5,10 H14.5 M17,10 H17.5 M8,14 H16</StreamGeometry>
+  <StreamGeometry x:Key="icon_midi_line">M4,6 H20 V15 H4 Z M7,18 V15 M12,18 V15 M17,18 V15 M7,10 H8.2 M11.4,10 H12.6 M15.8,10 H17</StreamGeometry>
+  <StreamGeometry x:Key="icon_layout_line">M4,4 H10 V10 H4 Z M14,4 H20 V10 H14 Z M4,14 H10 V20 H4 Z M14,14 H20 V20 H14 Z</StreamGeometry>
+  <StreamGeometry x:Key="icon_sliders_line">M4,7 H20 M8,4.8 V9.2 M4,12 H20 M15,9.8 V14.2 M4,17 H20 M11,14.8 V19.2</StreamGeometry>
+  <StreamGeometry x:Key="icon_wave_line">M3,12 H5 L7,7 L10,17 L13,9 L15,14 L17,12 H21</StreamGeometry>
+  <StreamGeometry x:Key="icon_headphones_line">M4,14 A8,8 0 0 1 20,14 V19 H16 V13.5 H20 M4,14 V19 H8 V13.5 H4</StreamGeometry>
+  <StreamGeometry x:Key="icon_remote_line">M9,3 H15 A1,1 0 0 1 16,4 V20 A1,1 0 0 1 15,21 H9 A1,1 0 0 1 8,20 V4 A1,1 0 0 1 9,3 Z M11,17.5 H13</StreamGeometry>
+  <StreamGeometry x:Key="icon_cpu_line">M7,7 H17 V17 H7 Z M4,9.5 H7 M4,14.5 H7 M17,9.5 H20 M17,14.5 H20 M9.5,4 V7 M14.5,4 V7 M9.5,17 V20 M14.5,17 V20</StreamGeometry>
+  <StreamGeometry x:Key="icon_file_line">M6,3 H14 L18,7 V21 H6 Z M14,3 V7 H18 M9,12 H15 M9,16 H15</StreamGeometry>
+  <StreamGeometry x:Key="icon_check_line">M5,12 L10,17 L19,7</StreamGeometry>
+  <StreamGeometry x:Key="icon_download_line">M12,4 V15 M7,11 L12,16 L17,11 M5,19 H19</StreamGeometry>
 </ResourceDictionary>

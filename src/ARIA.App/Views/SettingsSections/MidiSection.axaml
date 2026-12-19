@@ -1,0 +1,119 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Aria.App.Views.SettingsSections.MidiSection">
+  <StackPanel>
+    <StackPanel Margin="0,0,0,6">
+      <TextBlock Text="MIDI" Classes="secTitle"/>
+      <TextBlock Text="Аппаратные фейдеры, энкодеры и пады: бинды на транспорт, громкость, треки и PANIC" Classes="secSub"/>
+    </StackPanel>
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="18" Margin="0,0,0,14">
+      <Border Classes="card" Padding="16,14" VerticalAlignment="Top">
+        <StackPanel>
+          <TextBlock Text="Входной порт" Classes="groupTitle" Margin="0,0,0,6"/>
+          <Grid ColumnDefinitions="132,240" ColumnSpacing="12" MinHeight="32">
+            <TextBlock Text="Устройство" Classes="slabel"/>
+            <ComboBox Grid.Column="1" SelectedIndex="0">
+              <ComboBoxItem>nanoKONTROL2 · MIDI 1</ComboBoxItem>
+              <ComboBoxItem>nanoKONTROL2 · CTRL</ComboBoxItem>
+              <ComboBoxItem>Launch Control XL</ComboBoxItem>
+              <ComboBoxItem>Нет устройства</ComboBoxItem>
+            </ComboBox>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+            <TextBlock Text="Слушать MIDI" Classes="slabel"/>
+            <ToggleButton Grid.Column="1" x:Name="MidiEnabledToggle" Classes="switch" IsChecked="True"/>
+          </Grid>
+          <Grid ColumnDefinitions="132,240" ColumnSpacing="12" MinHeight="32">
+            <TextBlock Text="Фильтр канала" Classes="slabel"/>
+            <ComboBox Grid.Column="1" SelectedIndex="1">
+              <ComboBoxItem>Все каналы</ComboBoxItem>
+              <ComboBoxItem>Канал 1</ComboBoxItem>
+              <ComboBoxItem>Канал 2</ComboBoxItem>
+              <ComboBoxItem>Канал 3</ComboBoxItem>
+            </ComboBox>
+          </Grid>
+          <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,4,0,0">
+            <Ellipse Width="6" Height="6" Fill="{StaticResource BrushOk}" VerticalAlignment="Center"/>
+            <TextBlock Text="nanoKONTROL2 подключён · 9 биндов активно" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+          </StackPanel>
+          <TextBlock Classes="inlineNote" Margin="0,6,0,0" Text="MIDI-порт открывается при запуске; при отключении устройства бинды ждут переподключения. Learn и настройки — только в этом окне, в эфире они недоступны."/>
+        </StackPanel>
+      </Border>
+      <Border Grid.Column="1" Classes="card" Padding="16,14" VerticalAlignment="Top">
+        <StackPanel>
+          <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+            <TextBlock Text="Обучение" Classes="groupTitle" VerticalAlignment="Center"/>
+            <Border Grid.Column="1" Classes="badge"><TextBlock Text="не активно"/></Border>
+          </Grid>
+          <TextBlock Classes="inlineNote" Text="Нажмите «Учить» у действия и двиньте фейдер или пад на контроллере."/>
+          <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1" CornerRadius="5" Padding="10,8" Margin="0,8,0,4">
+            <StackPanel Spacing="4">
+              <TextBlock Text="ПОСЛЕДНЕЕ СООБЩЕНИЕ" Classes="micro"/>
+              <TextBlock Text="—" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushFg}"/>
+            </StackPanel>
+          </Border>
+          <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+            <TextBlock Text="Soft takeover фейдеров" Classes="slabel"/>
+            <ToggleButton Grid.Column="1" Classes="switch" IsChecked="True"/>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+            <TextBlock Text="Обратная связь на контроллер" Classes="slabel"/>
+            <ToggleButton Grid.Column="1" Classes="switch" IsChecked="False"/>
+          </Grid>
+          <TextBlock Classes="inlineNote" Margin="0,6,0,0" Text="Soft takeover не даёт фейдеру скачком изменить громкость после переподключения: значение применится, когда фейдер пройдёт через текущее. Обратная связь — LED/моторные фейдеры."/>
+        </StackPanel>
+      </Border>
+    </Grid>
+    <Border Classes="card" Padding="16,14" Margin="0,0,0,14">
+      <StackPanel>
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+          <StackPanel>
+            <TextBlock Text="Бинды" Classes="groupTitle" Margin="0,0,0,0"/>
+            <TextBlock Classes="inlineNote" Text="Одно сообщение — одно действие. Конфликты проверяются при обучении."/>
+          </StackPanel>
+          <Button Grid.Column="1" Classes="btn sm" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                <Canvas Width="24" Height="24">
+                  <Path Data="{StaticResource icon_reset_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+                </Canvas>
+              </Viewbox>
+              <TextBlock Text="Сбросить бинды"/>
+            </StackPanel>
+          </Button>
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,2">
+          <TextBlock Text="ДЕЙСТВИЕ" Classes="micro"/>
+          <TextBlock Grid.Column="1" Text="СООБЩЕНИЕ" Classes="micro" Margin="0,0,86,0"/>
+        </Grid>
+        <StackPanel x:Name="BindingsHost"/>
+        <TextBlock Classes="inlineNote" Margin="0,8,0,0" Text="Во время эфира бинды работают, но их нельзя менять: откройте настройки и выключите наблюдение/включите lock. PANIC всегда доступен отдельным падом."/>
+      </StackPanel>
+    </Border>
+    <Border Classes="card" Padding="16,14">
+      <StackPanel>
+        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
+          <TextBlock Text="Проверка контроллера" Classes="groupTitle" VerticalAlignment="Center"/>
+          <Border Grid.Column="1" Classes="badge"><TextBlock Text="виртуальный"/></Border>
+        </Grid>
+        <TextBlock Classes="inlineNote" Text="Двиньте фейдер или нажмите пад — бинды отправят действие в главное окно десктопа."/>
+        <Grid ColumnDefinitions="260,*" ColumnSpacing="24" Margin="0,10,0,0">
+          <StackPanel Spacing="4">
+            <TextBlock Text="Master 100" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}"/>
+            <Slider Classes="fader" Minimum="0" Maximum="127" Value="100" MaxWidth="240"/>
+            <TextBlock Text="Прослушка 64" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}" Margin="0,4,0,0"/>
+            <Slider Classes="fader" Minimum="0" Maximum="127" Value="64" MaxWidth="240"/>
+          </StackPanel>
+          <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Classes="btn sm" Content="▶ / ⏸" Margin="0,0,6,6" MinWidth="60"/>
+            <Button Classes="btn sm" Content="Пред." Margin="0,0,6,6" MinWidth="60"/>
+            <Button Classes="btn sm" Content="След." Margin="0,0,6,6" MinWidth="60"/>
+            <Button Classes="btn sm" Content="Стоп" Margin="0,0,6,6" MinWidth="60"/>
+            <Button Classes="btn sm" Content="PANIC" Margin="0,0,6,6" MinWidth="60" Foreground="{StaticResource BrushFaulted}" BorderBrush="{StaticResource BrushFaultLine}" Background="{StaticResource BrushFaultedSoft}"/>
+          </WrapPanel>
+        </Grid>
+        <TextBlock Classes="inlineNote" Margin="0,8,0,0" Text="Виртуальный контроллер нужен для проверки биндов. В приложении — реальный порт nanoKONTROL2/Launch Control; действия идут через тот же ICommandBus, что и пульт."/>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

@@ -4,22 +4,28 @@
              xmlns:vms="using:Aria.App.ViewModels.Settings"
              x:Class="Aria.App.Views.SettingsSections.EngineSection"
              x:DataType="vm:SettingsViewModel">
-  <Border Classes="section" x:DataType="vms:EngineSectionVm" DataContext="{Binding Engine}">
-    <StackPanel>
-      <TextBlock Text="Движок" Classes="sectionTitle"/>
-      <CheckBox Content="сглаживание старта и стопа — без щелчков" IsChecked="{Binding SmoothingEnabled}"/>
+  <StackPanel>
+    <StackPanel Margin="0,0,0,6">
+      <TextBlock Text="Движок" Classes="secTitle"/>
+      <TextBlock Text="Плавность старта, стопа и переключений без щелчков" Classes="secSub"/>
+    </StackPanel>
+    <StackPanel Width="720" HorizontalAlignment="Left" x:DataType="vms:EngineSectionVm" DataContext="{Binding Engine}">
+      <TextBlock Text="Переходы" Classes="groupTitle"/>
+      <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+        <TextBlock Text="Сглаживание старта и стопа" Classes="slabel"/>
+        <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding SmoothingEnabled, Mode=TwoWay}"/>
+      </Grid>
       <ItemsControl ItemsSource="{Binding FadeSettings}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vms:FadeSetting">
-            <Grid ColumnDefinitions="120,*,Auto" IsEnabled="{Binding IsEnabled}" Margin="0,8,0,0">
-              <TextBlock Text="{Binding Label}" Classes="fieldLabel"/>
-              <Slider Grid.Column="1" Minimum="0" Maximum="{Binding Max}" Value="{Binding ValueMs, Mode=TwoWay}"
-                      VerticalAlignment="Center" Margin="14,0"/>
-              <TextBlock Grid.Column="2" Text="{Binding ValueMs, StringFormat={}{0:0} мс}" Classes="value" Width="64"/>
+            <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32" IsEnabled="{Binding IsEnabled}">
+              <TextBlock Text="{Binding Label}" Classes="slabel"/>
+              <Slider Grid.Column="1" Classes="fader" Minimum="0" Maximum="{Binding Max}" Value="{Binding ValueMs, Mode=TwoWay}"/>
+              <TextBlock Grid.Column="2" Text="{Binding ValueMs, StringFormat={}{0:0} мс}" Classes="sval"/>
             </Grid>
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </StackPanel>
-  </Border>
+  </StackPanel>
 </UserControl>

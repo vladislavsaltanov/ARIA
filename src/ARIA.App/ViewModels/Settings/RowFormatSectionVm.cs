@@ -43,6 +43,10 @@ public sealed partial class RowFormatSectionVm : ObservableObject
         RowFormat = rowFormat;
     }
 
+    public string PreviewText => UseFileName ? "track-file.flac" : "Twenty One Pilots – Levitate";
+
+    partial void OnUseFileNameChanged(bool value) => OnPropertyChanged(nameof(PreviewText));
+
     public NumberingMode Numbering
     {
         get => _numbering;

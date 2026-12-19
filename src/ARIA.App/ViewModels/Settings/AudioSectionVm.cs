@@ -41,7 +41,7 @@ public sealed partial class AudioSectionVm : ObservableObject
         _projectSettings = projectSettings;
         _globalNormalizeEnabled = globalNormalizeEnabled;
         _outputs = outputs;
-        EqBands = [.. AudioEq.DefaultFrequencies.Select((f, i) => new EqBandVm(BandLabel(i, f), f, 0, SubmitGlobal))];
+        EqBands = [.. AudioEq.DefaultFrequencies.Select((f, i) => new EqBandVm(BandLabel(i, f), f, 0, OnEqBandChanged))];
         if (_outputs is not null)
         {
             _outputs.Changed += OnOutputsChanged;
@@ -149,6 +149,47 @@ public sealed partial class AudioSectionVm : ObservableObject
     }
 
     public IReadOnlyList<EqBandVm> EqBands { get; }
+
+    private int _selectedEqIndex = -1;
+
+    public int SelectedEqIndex
+    {
+        get => _selectedEqIndex;
+        set
+        {
+            if (SetProperty(ref _selectedEqIndex, value))
+            {
+                OnPropertyChanged(nameof(HasEqSelection));
+                OnPropertyChanged(nameof(EqReadoutPoint));
+                OnPropertyChanged(nameof(EqReadoutGain));
+            }
+        }
+    }
+
+    public bool HasEqSelection => _selectedEqIndex >= 0;
+
+    public string EqReadoutPoint => _selectedEqIndex >= 0 && _selectedEqIndex < EqBands.Count
+        ? EqBands[_selectedEqIndex].Label
+        : "Точка не выбрана";
+
+    public string EqReadoutGain => _selectedEqIndex >= 0 && _selectedEqIndex < EqBands.Count
+        ? $"{EqBands[_selectedEqIndex].GainDb:0.0} дБ"
+        : string.Empty;
+
+    private void OnEqBandChanged()
+    {
+        SubmitGlobal();
+        OnPropertyChanged(nameof(EqReadoutGain));
+    }
+
+    [RelayCommand]
+    private void ResetEq()
+    {
+        foreach (var band in EqBands)
+        {
+            band.GainDb = 0;
+        }
+    }
 
     public bool LimiterEnabled
     {

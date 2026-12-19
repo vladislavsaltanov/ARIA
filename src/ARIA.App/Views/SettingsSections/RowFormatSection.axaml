@@ -4,30 +4,74 @@
              xmlns:vms="using:Aria.App.ViewModels.Settings"
              x:Class="Aria.App.Views.SettingsSections.RowFormatSection"
              x:DataType="vm:SettingsViewModel">
-  <Border Classes="section" x:DataType="vms:RowFormatSectionVm" DataContext="{Binding RowFormat}">
-    <StackPanel>
-      <TextBlock Text="Формат строк" Classes="sectionTitle"/>
-      <CheckBox x:Name="UseFileNameCheck" Content="имя файла вместо метаданных"
-                IsChecked="{Binding UseFileName}"/>
-      <TextBox x:Name="RowFormatBox" Text="{Binding RowFormat, UpdateSourceTrigger=PropertyChanged}"
-               FontFamily="{StaticResource MonoFont}" FontSize="12" Margin="0,8,0,0" MinHeight="30"
-               Background="{StaticResource BrushSurfaceAlt}" BorderBrush="{StaticResource BrushLine}"
-               CornerRadius="6" VerticalContentAlignment="Center"/>
-      <TextBlock Text="токены: {position} {name} {filename} {duration}" Classes="hint" Margin="0,4,0,0"/>
-      <TextBlock Text="Нумерация" Classes="groupLabel" Margin="0,16,0,10"/>
-      <Grid ColumnDefinitions="120,*" VerticalAlignment="Center">
-        <TextBlock Text="режим" Classes="fieldLabel"/>
-        <ComboBox Grid.Column="1" SelectedIndex="{Binding NumberingIndex, Mode=TwoWay}" HorizontalAlignment="Stretch">
-          <ComboBoxItem Content="Все"/>
-          <ComboBoxItem Content="Только треки"/>
-          <ComboBoxItem Content="Выключена"/>
-        </ComboBox>
-      </Grid>
-      <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,12,0,0">
-        <Button Classes="action" Content="Применить" Command="{Binding SaveRowSettingsCommand}"
-                x:Name="ApplyRowFormatButton"/>
-        <TextBlock Text="{Binding RowSettingsStatus}" Classes="hint" VerticalAlignment="Center"/>
+  <StackPanel>
+    <StackPanel Margin="0,0,0,6">
+      <TextBlock Text="Формат строк" Classes="secTitle"/>
+      <TextBlock Text="Как выглядит название трека в плейлисте и очереди" Classes="secSub"/>
+    </StackPanel>
+    <StackPanel Width="720" HorizontalAlignment="Left" x:DataType="vms:RowFormatSectionVm" DataContext="{Binding RowFormat}">
+      <StackPanel>
+        <TextBlock Text="Название строки" Classes="groupTitle"/>
+        <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+          <TextBlock Text="Имя файла вместо метаданных" Classes="slabel"/>
+          <ToggleButton Grid.Column="1" x:Name="UseFileNameCheck" Classes="switch" IsChecked="{Binding UseFileName, Mode=TwoWay}"/>
+        </Grid>
+        <Grid ColumnDefinitions="132,340" ColumnSpacing="12" MinHeight="32">
+          <TextBlock Text="Формат" Classes="slabel"/>
+          <TextBox Grid.Column="1" x:Name="RowFormatBox" Classes="textInput" FontFamily="{StaticResource MonoFont}" FontSize="12"
+                   Text="{Binding RowFormat, UpdateSourceTrigger=PropertyChanged}" MaxWidth="340" HorizontalAlignment="Left"/>
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,8,0,0" VerticalAlignment="Center">
+          <TextBlock Text="ТОКЕНЫ" Classes="micro" Margin="0,0,2,0"/>
+          <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1" CornerRadius="3" Padding="5,2">
+            <TextBlock Text="{}{position}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushFg2}"/>
+          </Border>
+          <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1" CornerRadius="3" Padding="5,2">
+            <TextBlock Text="{}{name}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushFg2}"/>
+          </Border>
+          <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1" CornerRadius="3" Padding="5,2">
+            <TextBlock Text="{}{filename}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushFg2}"/>
+          </Border>
+          <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1" CornerRadius="3" Padding="5,2">
+            <TextBlock Text="{}{duration}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushFg2}"/>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+      <Border Height="1" Background="{StaticResource BrushLineSoft}" Margin="0,12,0,12"/>
+      <StackPanel>
+        <TextBlock Text="Пример" Classes="groupTitle"/>
+        <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1" CornerRadius="5" Padding="12,9" MaxWidth="520" HorizontalAlignment="Left" MinWidth="360">
+          <StackPanel Orientation="Horizontal" Spacing="12">
+            <TextBlock Text="01" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding PreviewText}" FontFamily="{StaticResource MonoFont}" FontSize="12.5" Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      <Border Height="1" Background="{StaticResource BrushLineSoft}" Margin="0,12,0,12"/>
+      <StackPanel>
+        <TextBlock Text="Нумерация" Classes="groupTitle"/>
+        <Grid ColumnDefinitions="150,260" ColumnSpacing="12" MinHeight="32">
+          <TextBlock Text="Режим" Classes="slabel"/>
+          <ComboBox Grid.Column="1" x:Name="NumberingBox" SelectedIndex="{Binding NumberingIndex, Mode=TwoWay}">
+            <ComboBoxItem Content="Все"/>
+            <ComboBoxItem Content="Только треки"/>
+            <ComboBoxItem Content="Выключена"/>
+          </ComboBox>
+        </Grid>
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,8,0,0" VerticalAlignment="Center">
+          <Button Classes="btn" Command="{Binding SaveRowSettingsCommand}" x:Name="ApplyRowFormatButton">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+                <Canvas Width="24" Height="24">
+                  <Path Data="{StaticResource icon_check_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+                </Canvas>
+              </Viewbox>
+              <TextBlock Text="Применить" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <TextBlock Text="{Binding RowSettingsStatus}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushOk}" VerticalAlignment="Center"/>
+        </StackPanel>
       </StackPanel>
     </StackPanel>
-  </Border>
+  </StackPanel>
 </UserControl>

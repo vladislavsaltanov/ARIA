@@ -5,11 +5,11 @@ using Aria.App.Views.SettingsSections;
 public sealed class SettingsSectionsTests
 {
     [Fact]
-    public void Registry_HasNineSections_InOrder()
+    public void Registry_HasTwelveSections_InOrder()
     {
         var titles = SettingsSectionRegistry.All.Select(s => s.Title).ToArray();
 
-        Assert.Equal(["Пульт", "Мониторы", "Жесты", "Часы", "Формат строк", "Воспроизведение", "Звук", "Движок", "Журнал"], titles);
+        Assert.Equal(["Воспроизведение", "Часы", "Формат строк", "Жесты", "MIDI", "Интерфейс", "Звук", "Экстра", "Мониторы", "Пульт", "Движок", "Журнал"], titles);
     }
 
     [Fact]

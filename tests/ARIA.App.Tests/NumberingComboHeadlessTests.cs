@@ -142,9 +142,7 @@ public sealed class NumberingComboHeadlessTests(HeadlessSessionFixture fixture)
                 viewModel.RowFormat.ApplyMixer(new Aria.Core.State.MixerState(0, false, TimeSpan.Zero, Smoothing.Default, GlobalAudioSettings.Default with { Numbering = NumberingMode.All }));
                 var dialog = new SettingsDialog(viewModel);
                 dialog.Show();
-                var nav = dialog.FindControl<ListBox>("SectionNav")!;
-                nav.SelectedIndex = Enumerable.Range(0, nav.ItemCount)
-                    .Single(i => nav.Items[i]?.ToString() == "Формат строк");
+                Assert.True(dialog.NavigateTo("rowformat"));
                 dialog.UpdateLayout();
                 Dispatcher.UIThread.RunJobs();
                 Assert.DoesNotContain(

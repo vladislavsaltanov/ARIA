@@ -4,12 +4,31 @@
              xmlns:vms="using:Aria.App.ViewModels.Settings"
              x:Class="Aria.App.Views.SettingsSections.ClockSection"
              x:DataType="vm:SettingsViewModel">
-  <Border Classes="section" x:DataType="vms:ClockSectionVm" DataContext="{Binding Clock}">
-    <StackPanel>
-      <TextBlock Text="Часы шоу" Classes="sectionTitle"/>
-      <TextBlock Text="сбрасываются только вручную — пауза шоу их не трогает" Classes="hint" Margin="0,0,0,12"/>
-      <Button VerticalAlignment="Center" Classes="action" Content="Сбросить часы шоу"
-              Command="{Binding ResetClockCommand}" x:Name="ResetClockButton" HorizontalAlignment="Left"/>
+  <StackPanel>
+    <StackPanel Margin="0,0,0,6">
+      <TextBlock Text="Часы" Classes="secTitle"/>
+      <TextBlock Text="Время шоу: отдельный счётчик, который пауза шоу не трогает" Classes="secSub"/>
     </StackPanel>
-  </Border>
+    <StackPanel Width="720" HorizontalAlignment="Left" x:DataType="vms:ClockSectionVm" DataContext="{Binding Clock}">
+      <StackPanel Spacing="6">
+        <TextBlock Text="ТЕКУЩЕЕ ВРЕМЯ ШОУ" Classes="micro"/>
+        <TextBlock x:Name="ClockReadout" Text="00:00:00" FontFamily="{StaticResource MonoFont}" FontSize="46" FontWeight="Medium" LineHeight="46" Foreground="{StaticResource BrushFg}"/>
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Ellipse x:Name="ClockReadoutDot" Width="6" Height="6" Fill="{StaticResource BrushFaint}" VerticalAlignment="Center"/>
+          <TextBlock x:Name="ClockReadoutState" Text="стоп" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" LetterSpacing="1" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+        </StackPanel>
+      </StackPanel>
+      <TextBlock Text="Сбрасываются только вручную. Запуск, пауза и сброс всегда доступны в шапке пульта." Classes="inlineNote" Margin="0,6,0,0"/>
+      <Button Classes="btn" Command="{Binding ResetClockCommand}" x:Name="ResetClockButton" HorizontalAlignment="Left" Margin="0,14,0,0">
+        <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+          <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+            <Canvas Width="24" Height="24">
+              <Path Data="{StaticResource icon_reset_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+            </Canvas>
+          </Viewbox>
+          <TextBlock Text="Сбросить часы шоу" VerticalAlignment="Center"/>
+        </StackPanel>
+      </Button>
+    </StackPanel>
+  </StackPanel>
 </UserControl>

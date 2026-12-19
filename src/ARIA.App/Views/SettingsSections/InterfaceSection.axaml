@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Aria.App.Views.SettingsSections.InterfaceSection">
+  <StackPanel>
+    <StackPanel Margin="0,0,0,6">
+      <TextBlock Text="Интерфейс" Classes="secTitle"/>
+      <TextBlock Text="Масштаб пульта и настроек; сетка подстраивается под размер окна" Classes="secSub"/>
+    </StackPanel>
+    <StackPanel Width="720" HorizontalAlignment="Left">
+      <StackPanel>
+        <TextBlock Text="Масштаб интерфейса" Classes="groupTitle"/>
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <Border Classes="segmented">
+            <StackPanel Orientation="Horizontal" Spacing="2">
+              <Button x:Name="Scale90" Classes="segBtn" Content="90%" Click="OnScaleClick"/>
+              <Button x:Name="Scale100" Classes="segBtn active" Content="100%" Click="OnScaleClick"/>
+              <Button x:Name="Scale110" Classes="segBtn" Content="110%" Click="OnScaleClick"/>
+              <Button x:Name="Scale125" Classes="segBtn" Content="125%" Click="OnScaleClick"/>
+            </StackPanel>
+          </Border>
+          <TextBlock x:Name="ScaleValueText" Text="100%" Classes="micro"/>
+        </StackPanel>
+        <TextBlock Classes="inlineNote" Margin="0,8,0,0" Text="Применяется к пульту и экрану настроек. Сетка, подписи эквалайзера и панели перестраиваются под ширину окна автоматически; 100% — значение по умолчанию."/>
+      </StackPanel>
+      <Border Height="1" Background="{StaticResource BrushLineSoft}" Margin="0,12,0,12"/>
+      <StackPanel>
+        <TextBlock Text="Сетка" Classes="groupTitle"/>
+        <TextBlock Classes="inlineNote" Text="Колонки и блоки автоматически переносятся при сужении окна. На широком экране контент ограничен по ширине, чтобы строки и контролы не растягивались на весь монитор."/>
+      </StackPanel>
+    </StackPanel>
+  </StackPanel>
+</UserControl>
