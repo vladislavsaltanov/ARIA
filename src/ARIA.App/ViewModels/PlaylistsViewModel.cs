@@ -2332,6 +2332,13 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                 VisibleEntries.Add(entry);
             }
         }
+        for (var i = 0; i < VisibleEntries.Count; i++)
+        {
+            var entry = VisibleEntries[i];
+            var isTrack = !entry.IsNote;
+            entry.ShowTopSeparator = isTrack && i > 0 && VisibleEntries[i - 1].IsNote;
+            entry.ShowBottomSeparator = isTrack;
+        }
     }
 
     private int _newProjectCounter;
@@ -2403,6 +2410,40 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         public string? TrackTip => IsNote
             ? null
             : string.IsNullOrEmpty(TrackPath) ? DisplayName : $"{DisplayName}\n{TrackPath}";
+
+        private bool _showTopSeparator;
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        public bool ShowTopSeparator
+        {
+            get => _showTopSeparator;
+            set
+            {
+                if (_showTopSeparator == value)
+                {
+                    return;
+                }
+                _showTopSeparator = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowTopSeparator)));
+            }
+        }
+
+        private bool _showBottomSeparator;
+
+        public bool ShowBottomSeparator
+        {
+            get => _showBottomSeparator;
+            set
+            {
+                if (_showBottomSeparator == value)
+                {
+                    return;
+                }
+                _showBottomSeparator = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowBottomSeparator)));
+            }
+        }
 
         public bool NoteCollapsed => IsNote && !IsExpanded && !IsEditing;
 

@@ -399,6 +399,8 @@
                              Foreground="{StaticResource BrushFg2}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
                   <Path Grid.Column="4" Classes="wave" Data="{Binding Waveform}" Stretch="Fill" Width="120" Height="22"
                         HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                  <Border Grid.ColumnSpan="6" Height="1" Background="{StaticResource BrushLineSoft}" VerticalAlignment="Top" IsHitTestVisible="False" IsVisible="{Binding ShowTopSeparator}"/>
+                  <Border Grid.ColumnSpan="6" Height="1" Background="{StaticResource BrushLineSoft}" VerticalAlignment="Bottom" IsHitTestVisible="False" IsVisible="{Binding ShowBottomSeparator}"/>
                   <Panel Grid.Column="5">
                     <Viewbox Width="15" Height="15" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="4,0,2,0" IsVisible="{Binding IsFaulted}">
                       <Canvas Width="24" Height="24">
@@ -414,7 +416,6 @@
                       </Viewbox>
                     </Button>
                   </Panel>
-                  <Border Grid.ColumnSpan="6" Height="1" Background="{StaticResource BrushLineSoft}" VerticalAlignment="Bottom"/>
                 </Grid>
                 <Panel IsVisible="{Binding IsNote}">
                   <Grid x:Name="NoteDivider" ColumnDefinitions="*,Auto,*" MinHeight="52" Tapped="OnRowTapped" IsVisible="{Binding !IsEditing}" SizeChanged="OnNoteDividerSizeChanged">
