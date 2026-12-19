@@ -171,7 +171,9 @@
   scope: marker-action
   summary: Достижение метки перезапускает трек; нет переопределяемого действия метки (None/Pause/RepeatPrev/Restart)
   file: specs/bugs/BUG-2026-10-19-marker-restart.md
-  status: open
+  status: fixed
+  verified: 2026-10-19
+  evidence: src/ARIA.Core/Runtime/ShowController.cs ApplyMarkerAction; tests/ARIA.Core.Tests/MarkerActionTests.cs
 
 - bug_id: BUG-2026-10-20-marker-pause-seek
   date: 2026-10-20
@@ -183,6 +185,17 @@
   status: fixed
   verified: 2026-10-20
   evidence: ShowController RestartDeck/OnSeekTo; MarkerActionTests.cs
+
+- bug_id: BUG-2026-10-20-marker-pause-fade
+  date: 2026-10-20
+  severity: medium
+  priority: high
+  scope: audio-marker
+  summary: Пауза на метке обрывает звук вместо плавного затухания; нет своего затухания у метки
+  file: specs/bugs/BUG-2026-10-20-marker-pause-fade.md
+  status: fixed
+  verified: 2026-12-19
+  evidence: src/ARIA.Audio/MixerBus.cs ArmMarkerFade; tests/ARIA.Audio.Tests/MixerMarkerFadeTests.cs; tests/ARIA.App.Tests/MarkerActionPopupHeadlessTests.cs; commits 253dbb6, eee9d5a, e2ff7b9
 
 - bug_id: BUG-2026-10-20-ci-retry-budget
   date: 2026-10-20
@@ -326,3 +339,14 @@
   status: fixed
   verified: 2026-11-10
   evidence: src/ARIA.App/ViewModels/TrackAudioVm.cs; tests/ARIA.App.Tests
+
+- bug_id: BUG-2026-12-14-windows-seek-import-hang
+  date: 2026-12-14
+  severity: high
+  priority: high
+  scope: audio-resampler
+  summary: "Windows: seek замораживает воспроизведение, импорт MP3 висит (медленный sinc-ресемплер)"
+  file: specs/bugs/BUG-2026-12-14-windows-seek-import-hang.md
+  status: fixed
+  verified: 2026-12-19
+  evidence: native/aria-shim/aria_shim.c polyphase table/SSE2; src/ARIA.Audio/MiniaudioSourceFactory.cs; shipped 0.5.1
