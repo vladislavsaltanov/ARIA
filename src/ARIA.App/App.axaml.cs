@@ -312,28 +312,13 @@ public partial class App : Application
                     return (fresh, RemoteQr.ToBitmap(fresh), store.Load());
                 });
             remote.SetMdns(announcer.Start());
-            window.SetRemotesProvider(
-                () => host.Remote?.ControlConnectionCount ?? 0,
-                () =>
-                {
-                    var lines = new List<string>();
-                    if (host.Remote is { } remoteHost)
-                    {
-                        var count = remoteHost.ControlConnectionCount;
-                        if (count > 0)
-                        {
-                            lines.Add($"Пульт управления ×{count}");
-                        }
-                        if (remoteHost.Monitor is { } hub)
-                        {
-                            foreach (var listener in hub.Listeners)
-                            {
-                                lines.Add($"{listener.Name} — мониторинг");
-                            }
-                        }
-                    }
-                    return (IReadOnlyList<string>)lines;
-                });
+            window.SetRemotesProvider(() =>
+                host.Remote is { } remoteHost
+                    ? [.. remoteHost.ControlConnections.Select(connection => new Masthead.RemoteEntry(
+                        connection.Client ?? connection.Address,
+                        $"{connection.Address} · подключён {connection.ConnectedAt.LocalDateTime:HH:mm:ss}",
+                        true))]
+                    : []);
             var listen = announcer.AnnounceListen();
             remote.ConfigureListen(
                 listen,

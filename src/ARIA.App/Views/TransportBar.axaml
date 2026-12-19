@@ -144,22 +144,28 @@
       <StackPanel Grid.Column="2" Margin="18,0,0,0" VerticalAlignment="Center" Spacing="5">
         <StackPanel Orientation="Horizontal" Spacing="7">
           <TextBlock x:Name="LevelLeftLabel" Text="L" Classes="barLabel" Width="8"/>
-          <ProgressBar x:Name="LevelLeftBar" Minimum="0" Maximum="1" Value="{Binding LevelLeft}" Width="112" MinWidth="0" Height="5"
-                       Background="#1F2022" Foreground="{Binding LevelBarBrush}"
-                       VerticalAlignment="Center" BorderThickness="0"/>
+          <Grid Width="112" Height="5" VerticalAlignment="Center">
+            <ProgressBar x:Name="LevelLeftBar" Minimum="0" Maximum="1" Value="{Binding LevelLeft}" MinWidth="0" Height="5"
+                         Background="#1F2022" Foreground="{Binding LevelBarBrush}"
+                         VerticalAlignment="Center" BorderThickness="0"/>
+            <Canvas x:Name="LevelLeftGaps" IsHitTestVisible="False"/>
+          </Grid>
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="7">
           <TextBlock x:Name="LevelRightLabel" Text="R" Classes="barLabel" Width="8"/>
-          <ProgressBar x:Name="LevelRightBar" Minimum="0" Maximum="1" Value="{Binding LevelRight}" Width="112" MinWidth="0" Height="5"
-                       Background="#1F2022" Foreground="{Binding LevelBarBrush}"
-                       VerticalAlignment="Center" BorderThickness="0"/>
+          <Grid Width="112" Height="5" VerticalAlignment="Center">
+            <ProgressBar x:Name="LevelRightBar" Minimum="0" Maximum="1" Value="{Binding LevelRight}" MinWidth="0" Height="5"
+                         Background="#1F2022" Foreground="{Binding LevelBarBrush}"
+                         VerticalAlignment="Center" BorderThickness="0"/>
+            <Canvas x:Name="LevelRightGaps" IsHitTestVisible="False"/>
+          </Grid>
         </StackPanel>
       </StackPanel>
       <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
         <Button x:Name="MuteButton" Classes="footerIcon" Command="{Binding ToggleMuteCommand}" ToolTip.Tip="Выключить / вернуть звук">
           <Panel>
-            <PathIcon Data="{StaticResource icon_volume}" Width="17" Height="17" IsVisible="{Binding !Muted}"/>
-            <PathIcon Data="{StaticResource icon_volume_off}" Width="17" Height="17" IsVisible="{Binding Muted}"/>
+            <Path Data="{StaticResource icon_volume_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="17" Height="17" IsVisible="{Binding !Muted}"/>
+            <Path Data="{StaticResource icon_volume_off_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="17" Height="17" IsVisible="{Binding Muted}"/>
           </Panel>
         </Button>
         <Grid Width="140" Height="28" VerticalAlignment="Center">

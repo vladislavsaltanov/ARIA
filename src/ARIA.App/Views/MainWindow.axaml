@@ -134,7 +134,10 @@
               <Button Grid.Column="0" x:Name="QueueButton" Classes="queueToggle" Height="38" Padding="9,0,9,0"
                       Click="OnQueueJumpClick">
                 <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
-                  <PathIcon x:Name="QueueIcon" Data="{StaticResource icon_list}" Width="15" Height="15" VerticalAlignment="Center"/>
+                  <Panel x:Name="QueueIcon" Width="15" Height="15" VerticalAlignment="Center">
+                    <Path Data="{StaticResource icon_list_lines}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="15" Height="15"/>
+                    <Path Data="{StaticResource icon_list_dots}" Fill="{Binding $parent[Button].Foreground}" Width="15" Height="15"/>
+                  </Panel>
                   <TextBlock x:Name="QueueLabel" Grid.Column="1" Text="Очередь" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="9,0,0,0"/>
                   <Border Grid.Column="2" x:Name="QueueBadge" Background="{StaticResource BrushRaise}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
                     <TextBlock Text="{ReflectionBinding Items.Count}" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" Foreground="{StaticResource BrushFg2}"/>
@@ -142,7 +145,7 @@
                 </Grid>
               </Button>
               <Button Grid.Column="1" x:Name="RailCollapseButton" Classes="railToggle" Click="OnRailCollapseClick" ToolTip.Tip="Свернуть панель проектов">
-                <PathIcon Data="{StaticResource icon_chevron_left}" Width="14" Height="14"/>
+                <Path Data="{StaticResource icon_chevron_left_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="14" Height="14"/>
               </Button>
             </Grid>
           </Border>

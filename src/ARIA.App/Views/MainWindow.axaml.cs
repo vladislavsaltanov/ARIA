@@ -273,10 +273,9 @@ public partial class MainWindow : Window
 
     private bool _railCollapsed;
 
-    public void SetRemotesProvider(Func<int> countProvider, Func<IReadOnlyList<string>> linesProvider)
+    public void SetRemotesProvider(Func<IReadOnlyList<Masthead.RemoteEntry>> provider)
     {
-        Masthead.RemotesCountProvider = countProvider;
-        Masthead.RemotesLinesProvider = linesProvider;
+        Masthead.RemotesProvider = provider;
         Masthead.RefreshRemotes();
     }
 

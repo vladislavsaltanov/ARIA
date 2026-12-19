@@ -86,6 +86,13 @@ public sealed class RemoteHost : IAsyncDisposable
 
     public int ControlConnectionCount => _connections.Count;
 
+    public sealed record RemoteConnectionInfo(string Address, DateTimeOffset ConnectedAt, string? Client);
+
+    public IReadOnlyList<RemoteConnectionInfo> ControlConnections =>
+        [.. _connections.Values
+            .OrderBy(connection => connection.ConnectedAt)
+            .Select(connection => new RemoteConnectionInfo(connection.RemoteAddress, connection.ConnectedAt, connection.Client?.Value))];
+
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
         var bindAddress = _options.BindAddress ?? IPAddress.Loopback;
@@ -264,12 +271,12 @@ public sealed class RemoteHost : IAsyncDisposable
             return;
         }
         using var socket = await context.WebSockets.AcceptWebSocketAsync();
-        await RunConnection(socket);
+        await RunConnection(socket, context.Connection.RemoteIpAddress?.ToString() ?? "—");
     }
 
-    private async Task RunConnection(WebSocket socket)
+    private async Task RunConnection(WebSocket socket, string remoteAddress)
     {
-        var connection = new Connection(socket);
+        var connection = new Connection(socket, remoteAddress);
         string snapshotFrame;
         try
         {
@@ -532,10 +539,15 @@ public sealed class RemoteHost : IAsyncDisposable
 
     private sealed class Connection
     {
-        public Connection(WebSocket socket)
+        public Connection(WebSocket socket, string remoteAddress)
         {
             Socket = socket;
+            RemoteAddress = remoteAddress;
         }
+
+        public string RemoteAddress { get; }
+
+        public DateTimeOffset ConnectedAt { get; } = DateTimeOffset.UtcNow;
 
         public Guid Id { get; } = Guid.NewGuid();
 

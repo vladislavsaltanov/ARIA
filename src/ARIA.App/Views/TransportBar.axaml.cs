@@ -3,6 +3,7 @@ namespace Aria.App.Views;
 using Aria.App.Services;
 using Aria.App.ViewModels;
 using Avalonia.Controls;
+using Avalonia.Media;
 
 public partial class TransportBar : UserControl
 {
@@ -11,6 +12,19 @@ public partial class TransportBar : UserControl
     public TransportBar()
     {
         InitializeComponent();
+        AddMeterGaps(LevelLeftGaps);
+        AddMeterGaps(LevelRightGaps);
+    }
+
+    private static void AddMeterGaps(Canvas canvas)
+    {
+        var brush = new SolidColorBrush(Color.Parse("#1F2022"));
+        for (var x = 7.0; x < 112; x += 9)
+        {
+            var gap = new Border { Width = 2, Height = 5, Background = brush, IsHitTestVisible = false };
+            Canvas.SetLeft(gap, x);
+            canvas.Children.Add(gap);
+        }
     }
 
     public void ApplyGestures(HotkeyService hotkeys)

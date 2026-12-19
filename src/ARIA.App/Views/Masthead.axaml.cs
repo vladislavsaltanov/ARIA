@@ -2,8 +2,13 @@ namespace Aria.App.Views;
 
 using Aria.App.Services;
 using Aria.App.ViewModels;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Shapes;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Threading;
 
 public partial class Masthead : UserControl
@@ -13,9 +18,13 @@ public partial class Masthead : UserControl
 
     public event EventHandler? SettingsRequested;
 
-    public Func<int>? RemotesCountProvider { get; set; }
+    public Func<IReadOnlyList<RemoteEntry>>? RemotesProvider { get; set; }
 
-    public Func<IReadOnlyList<string>>? RemotesLinesProvider { get; set; }
+    public sealed record RemoteEntry(string Name, string Sub, bool Active);
+
+    private static readonly IBrush RemoteFgBrush = new ImmutableSolidColorBrush(Color.Parse("#EEEEEC"));
+    private static readonly IBrush RemoteDimBrush = new ImmutableSolidColorBrush(Color.Parse("#8A8C8D"));
+    private static readonly IBrush RemoteOkBrush = new ImmutableSolidColorBrush(Color.Parse("#7BCB8C"));
 
     public Masthead()
     {
@@ -47,17 +56,61 @@ public partial class Masthead : UserControl
 
     public void RefreshRemotes()
     {
-        if (RemotesCountProvider is null)
+        if (RemotesProvider is null)
         {
             return;
         }
-        var count = Math.Max(0, RemotesCountProvider());
+        var entries = RemotesProvider() ?? [];
         RemotesChip.IsVisible = true;
-        RemotesCountText.Text = count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var lines = RemotesLinesProvider?.Invoke();
-        RemotesListText.Text = lines is { Count: > 0 }
-            ? string.Join("\n", lines)
-            : "Нет подключённых пультов";
+        RemotesCountText.Text = entries.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        RemotesListPanel.Children.Clear();
+        if (entries.Count == 0)
+        {
+            RemotesListPanel.Children.Add(new TextBlock
+            {
+                Text = "Нет подключённых пультов",
+                FontSize = 12,
+                Foreground = RemoteDimBrush,
+                Margin = new Thickness(8),
+            });
+            return;
+        }
+        var mono = this.TryFindResource("MonoFont", out var fontValue) && fontValue is FontFamily family
+            ? family
+            : FontFamily.Default;
+        foreach (var entry in entries)
+        {
+            var dot = new Ellipse
+            {
+                Width = 6,
+                Height = 6,
+                Fill = entry.Active ? RemoteOkBrush : RemoteDimBrush,
+                Margin = new Thickness(0, 5, 0, 0),
+                VerticalAlignment = VerticalAlignment.Top,
+            };
+            var texts = new StackPanel();
+            texts.Children.Add(new TextBlock
+            {
+                Text = entry.Name,
+                FontSize = 12.5,
+                FontWeight = FontWeight.Medium,
+                Foreground = RemoteFgBrush,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                MaxWidth = 240,
+            });
+            texts.Children.Add(new TextBlock
+            {
+                Text = entry.Sub,
+                FontSize = 11,
+                FontFamily = mono,
+                Foreground = RemoteDimBrush,
+                Margin = new Thickness(0, 3, 0, 0),
+            });
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 9, Margin = new Thickness(8) };
+            row.Children.Add(dot);
+            row.Children.Add(texts);
+            RemotesListPanel.Children.Add(row);
+        }
     }
 
     private void OnLoaded(object? sender, RoutedEventArgs e)
