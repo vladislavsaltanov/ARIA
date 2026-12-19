@@ -19,8 +19,8 @@
       <Setter Property="Background" Value="#1D180E"/>
       <Setter Property="BorderBrush" Value="#29F2A93B"/>
     </Style>
-    <Style Selector="Border.qRow.current PathIcon">
-      <Setter Property="Foreground" Value="{StaticResource BrushSignalBright}"/>
+    <Style Selector="Border.qRow.current Path.playGlyph">
+      <Setter Property="Fill" Value="{StaticResource BrushSignalBright}"/>
     </Style>
     <Style Selector="Border.qRow.current TextBlock.qTitle">
       <Setter Property="Foreground" Value="#FBF7EC"/>
@@ -40,9 +40,11 @@
       <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
     </Style>
     <Style Selector="Button.headerChip">
-      <Setter Property="MinHeight" Value="26"/>
+      <Setter Property="MinHeight" Value="28"/>
+      <Setter Property="Height" Value="28"/>
       <Setter Property="Padding" Value="8,0"/>
-      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="CornerRadius" Value="4"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
@@ -84,14 +86,15 @@
         </StackPanel>
         <Button Grid.Column="1" Classes="headerChip" ToolTip.Tip="Очистить очередь"
                 Command="{Binding ClearQueueCommand}" IsEnabled="{Binding !IsEmpty}" Margin="0,0,4,0">
-          <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-            <Path Data="{StaticResource icon_x_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="10" Height="10" VerticalAlignment="Center"/>
-            <TextBlock Text="Очистить" FontSize="11" VerticalAlignment="Center"/>
-          </StackPanel>
+          <TextBlock Text="Очистить" FontSize="12" FontWeight="Medium" VerticalAlignment="Center"/>
         </Button>
-        <Button Grid.Column="2" x:Name="QueueCloseButton" Classes="headerChip" Width="26" Height="26"
+        <Button Grid.Column="2" x:Name="QueueCloseButton" Classes="headerChip" Width="30" Height="30" MinHeight="30"
                 Click="OnCloseClick" ToolTip.Tip="Закрыть очередь">
-          <Path Data="{StaticResource icon_x_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="11" Height="11"/>
+          <Viewbox Width="14" Height="14">
+            <Canvas Width="24" Height="24">
+              <Path Data="{StaticResource icon_x_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+            </Canvas>
+          </Viewbox>
         </Button>
       </Grid>
       <ListBox Grid.Row="1" x:Name="QueueList" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
@@ -113,8 +116,11 @@
                   <TextBlock Text="{Binding NumberText}" FontFamily="{StaticResource MonoFont}" FontSize="11"
                              Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"
                              IsVisible="{Binding !IsCurrent}"/>
-                  <PathIcon Data="{StaticResource icon_play}" Width="10" Height="10" VerticalAlignment="Center"
-                            Foreground="{StaticResource BrushDim}" IsVisible="{Binding IsCurrent}"/>
+                  <Viewbox Width="10" Height="10" VerticalAlignment="Center" IsVisible="{Binding IsCurrent}">
+                    <Canvas Width="24" Height="24">
+                      <Path Classes="playGlyph" Data="{StaticResource icon_play}" Fill="{StaticResource BrushDim}"/>
+                    </Canvas>
+                  </Viewbox>
                 </Panel>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0">
                   <TextBlock Classes="qTitle" Text="{Binding DisplayName}" FontSize="12.5" FontWeight="Medium"

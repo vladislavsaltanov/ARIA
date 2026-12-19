@@ -44,9 +44,9 @@
       </Setter>
     </Style>
     <Style Selector="Button.footerIcon">
-      <Setter Property="Width" Value="36"/>
-      <Setter Property="Height" Value="36"/>
-      <Setter Property="MinHeight" Value="36"/>
+      <Setter Property="Width" Value="38"/>
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="MinHeight" Value="38"/>
       <Setter Property="Padding" Value="0"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
@@ -164,8 +164,16 @@
       <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
         <Button x:Name="MuteButton" Classes="footerIcon" Command="{Binding ToggleMuteCommand}" ToolTip.Tip="Выключить / вернуть звук">
           <Panel>
-            <Path Data="{StaticResource icon_volume_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="17" Height="17" IsVisible="{Binding !Muted}"/>
-            <Path Data="{StaticResource icon_volume_off_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="17" Height="17" IsVisible="{Binding Muted}"/>
+            <Viewbox Width="17" Height="17" IsVisible="{Binding !Muted}">
+              <Canvas Width="24" Height="24">
+                <Path Data="{StaticResource icon_volume_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+              </Canvas>
+            </Viewbox>
+            <Viewbox Width="17" Height="17" IsVisible="{Binding Muted}">
+              <Canvas Width="24" Height="24">
+                <Path Data="{StaticResource icon_volume_off_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+              </Canvas>
+            </Viewbox>
           </Panel>
         </Button>
         <Grid Width="140" Height="28" VerticalAlignment="Center">

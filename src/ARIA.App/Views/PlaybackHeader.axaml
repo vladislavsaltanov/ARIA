@@ -153,15 +153,31 @@
           <Button x:Name="PlayPauseButton" Classes="deckPlay" Classes.playing="{Binding IsPlaying}"
                   Command="{Binding TogglePlayPauseCommand}" ToolTip.Tip="Играть / пауза">
             <Panel>
-              <PathIcon Data="{StaticResource icon_play}" Width="23" Height="23" IsVisible="{Binding !IsPlaying}"/>
-              <PathIcon Data="{StaticResource icon_pause}" Width="23" Height="23" IsVisible="{Binding IsPlaying}"/>
+              <Viewbox Width="23" Height="23" IsVisible="{Binding !IsPlaying}">
+                <Canvas Width="24" Height="24">
+                  <Path Data="{StaticResource icon_play}" Fill="{Binding $parent[Button].Foreground}"/>
+                </Canvas>
+              </Viewbox>
+              <Viewbox Width="23" Height="23" IsVisible="{Binding IsPlaying}">
+                <Canvas Width="24" Height="24">
+                  <Path Data="{StaticResource icon_pause}" Fill="{Binding $parent[Button].Foreground}"/>
+                </Canvas>
+              </Viewbox>
             </Panel>
           </Button>
           <Button x:Name="StopButton" Classes="deckTransport" Command="{Binding StopCommand}" ToolTip.Tip="Стоп">
-            <PathIcon Data="{StaticResource icon_stop}" Width="14" Height="14"/>
+            <Viewbox Width="20" Height="20">
+              <Canvas Width="24" Height="24">
+                <Path Data="{StaticResource icon_stop}" Fill="{Binding $parent[Button].Foreground}"/>
+              </Canvas>
+            </Viewbox>
           </Button>
           <Button x:Name="NextButton" Classes="deckTransport" Command="{Binding NextCommand}" ToolTip.Tip="Следующий трек">
-            <PathIcon Data="{StaticResource icon_next}" Width="20" Height="20"/>
+            <Viewbox Width="20" Height="20">
+              <Canvas Width="24" Height="24">
+                <Path Data="{StaticResource icon_next}" Fill="{Binding $parent[Button].Foreground}"/>
+              </Canvas>
+            </Viewbox>
           </Button>
         </StackPanel>
       </StackPanel>
