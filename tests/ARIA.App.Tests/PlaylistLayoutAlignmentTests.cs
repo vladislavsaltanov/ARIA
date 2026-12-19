@@ -46,14 +46,14 @@ public sealed class PlaylistLayoutAlignmentTests
                 .First(t => t.Classes.Contains("duration"));
 
             var headerTrack = headerCells["ТРЕК"];
-            var headerTime = headerCells["ВРЕМЯ"];
+            var headerTime = headerCells["ДЛИТ."];
             var headerLeft = headerTrack.TranslatePoint(new Point(0, 0), center)!.Value.X;
             var rowLeft = rowText.TranslatePoint(new Point(0, 0), center)!.Value.X;
             Assert.True(Math.Abs(headerLeft - rowLeft) <= 0.5, $"ТРЕК header {headerLeft} vs row {rowLeft}");
 
             var headerRight = headerTime.TranslatePoint(new Point(0, 0), center)!.Value.X + headerTime.Bounds.Width;
             var durationRight = duration.TranslatePoint(new Point(0, 0), center)!.Value.X + duration.Bounds.Width;
-            Assert.True(Math.Abs(headerRight - durationRight) <= 1.0, $"ВРЕМЯ header right {headerRight} vs duration right {durationRight}");
+            Assert.True(Math.Abs(headerRight - durationRight) <= 1.0, $"ДЛИТ. header right {headerRight} vs duration right {durationRight}");
 
             window.Close();
             return 0;

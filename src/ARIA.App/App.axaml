@@ -9,6 +9,7 @@
       </ResourceDictionary.MergedDictionaries>
       <SolidColorBrush x:Key="BrushBg" Color="#0A0B0C"/>
       <SolidColorBrush x:Key="BrushSurface" Color="#0F1011"/>
+      <SolidColorBrush x:Key="BrushPanel2" Color="#131415"/>
       <SolidColorBrush x:Key="BrushSurfaceAlt" Color="#18191A"/>
       <SolidColorBrush x:Key="BrushHover" Color="#1E1F20"/>
       <SolidColorBrush x:Key="BrushSurfaceHi" Color="#272829"/>

@@ -31,7 +31,7 @@
       <Setter Property="MinHeight" Value="26"/>
       <Setter Property="Padding" Value="8,0"/>
       <Setter Property="FontSize" Value="11"/>
-      <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="CornerRadius" Value="4"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
@@ -40,6 +40,9 @@
     <Style Selector="Button.headerChip /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent"/>
     </Style>
+    <Style Selector="Button.headerChip:pointerover">
+      <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+    </Style>
     <Style Selector="Button.headerChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
@@ -47,24 +50,23 @@
       <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
     </Style>
     <Style Selector="Button.headerChip:disabled">
-      <Setter Property="Opacity" Value="0.45"/>
+      <Setter Property="Opacity" Value="0.35"/>
     </Style>
   </UserControl.Styles>
-  <Border Background="Transparent" BorderBrush="{StaticResource BrushLine}"
-          BorderThickness="1,0,0,0">
+  <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1,0,0,0">
     <Grid RowDefinitions="Auto,*">
-      <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto,Auto" Margin="16,12,16,10">
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="16,12,12,10">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <TextBlock Text="Очередь" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
           <Border Background="{StaticResource BrushSurfaceHi}" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
             <TextBlock Text="{Binding Items.Count}" FontFamily="{StaticResource MonoFont}" FontSize="10"
-                       Foreground="{StaticResource BrushFg}"/>
+                       Foreground="{StaticResource BrushFg2}"/>
           </Border>
         </StackPanel>
         <Button Grid.Column="1" Classes="headerChip" ToolTip.Tip="Очистить очередь"
                 Command="{Binding ClearQueueCommand}" IsEnabled="{Binding !IsEmpty}" Margin="0,0,4,0">
-          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-            <PathIcon Data="{StaticResource icon_x}" Width="11" Height="11" VerticalAlignment="Center"/>
+          <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+            <PathIcon Data="{StaticResource icon_x}" Width="10" Height="10" VerticalAlignment="Center"/>
             <TextBlock Text="Очистить" FontSize="11" VerticalAlignment="Center"/>
           </StackPanel>
         </Button>
@@ -75,30 +77,30 @@
       </Grid>
       <ListBox Grid.Row="1" x:Name="QueueList" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
                DoubleTapped="OnItemDoubleTapped"
-               Background="Transparent" BorderThickness="0" Margin="16,0,16,12"
+               Background="Transparent" BorderThickness="0" Margin="10,0,10,12"
                ItemContainerTheme="{StaticResource PlainRowItem}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:QueueViewModel+QueueItemVm">
-            <Border Classes="qRow" Classes.current="{Binding IsCurrent}" Height="40" CornerRadius="6" Padding="8,0">
+            <Border Classes="qRow" Classes.current="{Binding IsCurrent}" Height="46" CornerRadius="5" Padding="8,0">
               <Border.ContextMenu>
                 <ContextMenu>
                   <MenuItem Header="Играть сейчас" Click="OnPlayNowClick"/>
                   <MenuItem Header="Убрать из очереди" Click="OnRemoveClick"/>
                 </ContextMenu>
               </Border.ContextMenu>
-              <Grid ColumnDefinitions="18,*">
-                <PathIcon Data="{StaticResource icon_play}" Width="12" Height="12" VerticalAlignment="Center"
-                          IsVisible="{Binding IsCurrent}"/>
+              <Grid ColumnDefinitions="20,*">
+                <PathIcon Data="{StaticResource icon_play}" Width="10" Height="10" VerticalAlignment="Center"
+                          Foreground="{StaticResource BrushDim}" IsVisible="{Binding IsCurrent}"/>
                 <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontSize="13" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" Margin="8,0,0,0"/>
+                           TextTrimming="CharacterEllipsis" Margin="6,0,0,0"/>
               </Grid>
             </Border>
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
       <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top" Spacing="8"
-                  Margin="16,40,16,0" IsVisible="{Binding IsEmpty}" IsHitTestVisible="False">
-        <PathIcon Data="{StaticResource icon_list}" Width="26" Height="26" Foreground="{StaticResource BrushFaint}"
+                  Margin="20,40,20,0" IsVisible="{Binding IsEmpty}" IsHitTestVisible="False">
+        <PathIcon Data="{StaticResource icon_list}" Width="24" Height="24" Foreground="{StaticResource BrushFaint}"
                   HorizontalAlignment="Center"/>
         <TextBlock Text="Очередь пуста" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
         <TextBlock Text="Добавьте трек из плейлиста: меню «В очередь» или перетащите сюда"

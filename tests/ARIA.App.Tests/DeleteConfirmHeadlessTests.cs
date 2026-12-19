@@ -42,7 +42,7 @@ public sealed class DeleteConfirmHeadlessTests : IDisposable
     }
 
     [Fact]
-    public async Task ProjectCenter_CloseButton_SaysCloseNotDelete()
+    public async Task ProjectCenter_ProjectMenu_OffersCloseNotDelete()
     {
         await _session.Dispatch(() =>
         {
@@ -52,9 +52,12 @@ public sealed class DeleteConfirmHeadlessTests : IDisposable
             var window = new Window { Content = center, Width = 1200, Height = 800 };
             window.Show();
 
-            var close = center.FindControl<Button>("CloseProjectButton");
-            Assert.NotNull(close);
-            Assert.Equal("Закрыть проект", ToolTip.GetTip(close));
+            var menu = center.FindControl<Button>("ProjectMenuButton");
+            Assert.NotNull(menu);
+            Assert.Equal("Действия проекта", ToolTip.GetTip(menu));
+            Assert.IsType<MenuFlyout>(menu.Flyout);
+            Assert.IsType<MenuFlyout>(menu.Flyout);
+            Assert.Null(center.FindControl<Button>("CloseProjectButton"));
 
             window.Close();
             return 0;

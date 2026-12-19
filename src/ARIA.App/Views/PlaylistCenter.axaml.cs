@@ -254,6 +254,63 @@ public partial class ProjectCenter : UserControl
 
     private void OnScenarioClick(object? sender, RoutedEventArgs e) => ScenarioToggleRequested?.Invoke(this, EventArgs.Empty);
 
+    private void OnSearchToggleClick(object? sender, RoutedEventArgs e)
+    {
+        SearchPanel.IsVisible = !SearchPanel.IsVisible;
+        if (SearchPanel.IsVisible)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                SearchBox.Focus();
+                SearchBox.SelectAll();
+            });
+        }
+        else
+        {
+            ClearSearch();
+        }
+    }
+
+    private void OnSearchCloseClick(object? sender, RoutedEventArgs e)
+    {
+        SearchPanel.IsVisible = false;
+        ClearSearch();
+    }
+
+    private void OnSearchBoxKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            SearchPanel.IsVisible = false;
+            ClearSearch();
+            e.Handled = true;
+        }
+    }
+
+    private void ClearSearch()
+    {
+        if (DataContext is ProjectsViewModel viewModel)
+        {
+            viewModel.ClearSearchCommand.Execute(null);
+        }
+    }
+
+    private void OnRenameProjectMenuClick(object? sender, RoutedEventArgs e)
+    {
+        TitleText.IsVisible = false;
+        TitleBox.IsVisible = true;
+        TitleBox.Focus();
+        TitleBox.SelectAll();
+    }
+
+    private void OnProjectSettingsMenuClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is ProjectsViewModel viewModel && viewModel.SelectedProject is { } project)
+        {
+            viewModel.OpenProjectSettingsCommand.Execute(project);
+        }
+    }
+
 
     private void OnDeleteProjectClick(object? sender, RoutedEventArgs e)
     {
