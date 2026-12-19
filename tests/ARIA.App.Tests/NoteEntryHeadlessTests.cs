@@ -185,6 +185,37 @@ public sealed class NoteEntryHeadlessTests : IDisposable
         }, CancellationToken.None);
     }
 
+    [Fact]
+    public async Task NoteMenuButton_AlignsWithTrackMenuButton()
+    {
+        await _session.Dispatch(() =>
+        {
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            var project = new Project(ProjectId.New(), "Main", [new ProjectEntry(EntryId.New(), new TrackContent(TestTrack.Id)), new ProjectEntry(EntryId.New(), new NoteContent("ремарка"))]);
+            bus.Submit(new ClientId("setup"), 1, new LoadShow([TestTrack], [project], project.Id));
+            using var vm = new ProjectsViewModel(bus, () => [TestTrack]);
+            var center = new ProjectCenter { DataContext = vm };
+            var window = new Window { Content = center, Width = 1200, Height = 800 };
+            window.Show();
+            window.UpdateLayout();
+            center.EntryListBox.UpdateLayout();
+
+            var trackMore = MenuButton(center, 0, "rowMore")!;
+            var noteMore = MenuButton(center, 1, "noteMore")!;
+            var trackPoint = trackMore.TranslatePoint(new Point(trackMore.Bounds.Width, 0), window)!.Value.X;
+            var notePoint = noteMore.TranslatePoint(new Point(noteMore.Bounds.Width, 0), window)!.Value.X;
+            Assert.Equal(trackPoint, notePoint, 0.5);
+            window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
+    private static Button? MenuButton(ProjectCenter center, int index, string cls) =>
+        (center.EntryListBox.ContainerFromIndex(index) as Control)?
+            .GetVisualDescendants()
+            .OfType<Button>()
+            .FirstOrDefault(button => button.Classes.Contains(cls));
+
     private static double CenterX(Control control, Visual root) =>
         control.TranslatePoint(new Point(control.Bounds.Width / 2, 0), root)!.Value.X;
 
