@@ -27,6 +27,33 @@ public sealed class MarkerCommandsTests
     }
 
     [Fact]
+    public void SetTrackMarkers_CarriesMarkerFadeToEngine()
+    {
+        using var h = new Harness();
+        var track = TestShow.Track("storm");
+        var project = TestShow.Project("Main", TestShow.Entry(track));
+        h.Submit(new LoadShow([track], [project], project.Id));
+
+        h.Submit(new SetTrackMarkers(track.Id, [new Marker("m", TimeSpan.FromSeconds(30), MarkerAction.Pause, TimeSpan.FromMilliseconds(400))]));
+        h.Submit(new Play());
+
+        Assert.Equal(TimeSpan.FromMilliseconds(400), Assert.Single(h.Engine.Last!.Options.Markers).Fade);
+    }
+
+    [Fact]
+    public void SetTrackMarkers_RejectsMarkerFadeOutOfRange()
+    {
+        using var h = new Harness();
+        var track = TestShow.Track("storm");
+        var project = TestShow.Project("Main", TestShow.Entry(track));
+        h.Submit(new LoadShow([track], [project], project.Id));
+
+        var seq = h.Submit(new SetTrackMarkers(track.Id, [new Marker("m", TimeSpan.FromSeconds(30), MarkerAction.Pause, MarkerValidation.FadeMax + TimeSpan.FromTicks(1))]));
+
+        Assert.Equal("marker-fade-out-of-range", h.RejectionOf(seq)?.Reason);
+    }
+
+    [Fact]
     public void SetEntryMarkers_PreservesOtherOverrideFields()
     {
         using var h = new Harness();

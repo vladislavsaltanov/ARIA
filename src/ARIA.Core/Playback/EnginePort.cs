@@ -13,7 +13,7 @@ public enum StreamBus
 
 public sealed record TrackSource(string FilePath, TimeSpan CueIn, TimeSpan? CueOut, TrackAudioSettings? Audio = null);
 
-public sealed record MarkerSpec(string Name, TimeSpan Position, MarkerAction Action);
+public sealed record MarkerSpec(string Name, TimeSpan Position, MarkerAction Action, TimeSpan? Fade = null);
 
 public sealed record StreamOptions(StreamBus Bus, ImmutableArray<MarkerSpec> Markers);
 

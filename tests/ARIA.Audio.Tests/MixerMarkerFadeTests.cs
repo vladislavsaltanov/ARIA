@@ -10,13 +10,13 @@ public sealed class MixerMarkerFadeTests
     private const int Block = 512;
     private const int MarkerFrame = 24000;
 
-    private static VoiceConfig Config(MarkerAction action) =>
+    private static VoiceConfig Config(MarkerAction action, TimeSpan? fade = null) =>
         new(
             new SineSource(1, Rate, 1000, 0.5),
             0.0,
             null,
             null,
-            [new MarkerSpec("half", TimeSpan.FromSeconds(0.5), action)],
+            [new MarkerSpec("half", TimeSpan.FromSeconds(0.5), action, fade)],
             TimeSpan.Zero,
             null);
 
@@ -62,6 +62,53 @@ public sealed class MixerMarkerFadeTests
         Assert.InRange(peaks[(MarkerFrame - 4800) / Block], 0.2f, 0.3f);
         Assert.InRange(peaks[^2], 0f, 0.08f);
         Assert.InRange(peaks[^1], 0f, 0.03f);
+    }
+
+    [Fact]
+    public void MarkerFade_PerMarkerDurationOverridesGlobal()
+    {
+        using var bus = Bus(true, 200);
+        var events = new List<StreamEvent>();
+        bus.Events += events.Add;
+        bus.AddVoice(Config(MarkerAction.Pause, TimeSpan.FromMilliseconds(400)));
+
+        var peaks = RenderUntilEnded(bus, events);
+
+        Assert.Equal(StreamEndReason.StoppedByMarker, Assert.Single(events).Reason);
+        var fadeStartBlock = (MarkerFrame - 19200) / Block;
+        Assert.InRange(peaks[fadeStartBlock - 1], 0.45f, 0.55f);
+        Assert.InRange(peaks[(MarkerFrame - 9600) / Block], 0.2f, 0.3f);
+        Assert.InRange(peaks[^2], 0f, 0.08f);
+        Assert.InRange(peaks[^1], 0f, 0.03f);
+    }
+
+    [Fact]
+    public void MarkerFade_PerMarkerFadeWorksWhenGlobalIsZero()
+    {
+        using var bus = Bus(true, 0);
+        var events = new List<StreamEvent>();
+        bus.Events += events.Add;
+        bus.AddVoice(Config(MarkerAction.Pause, TimeSpan.FromMilliseconds(200)));
+
+        var peaks = RenderUntilEnded(bus, events);
+
+        Assert.Equal(StreamEndReason.StoppedByMarker, Assert.Single(events).Reason);
+        Assert.InRange(peaks[(MarkerFrame - 4800) / Block], 0.2f, 0.3f);
+        Assert.InRange(peaks[^1], 0f, 0.03f);
+    }
+
+    [Fact]
+    public void MarkerFade_PerMarkerZeroOverrideCutsAtFullLevel()
+    {
+        using var bus = Bus(true, 200);
+        var events = new List<StreamEvent>();
+        bus.Events += events.Add;
+        bus.AddVoice(Config(MarkerAction.Pause, TimeSpan.Zero));
+
+        var peaks = RenderUntilEnded(bus, events);
+
+        Assert.Equal(StreamEndReason.StoppedByMarker, Assert.Single(events).Reason);
+        Assert.InRange(peaks[^2], 0.45f, 0.55f);
     }
 
     [Fact]

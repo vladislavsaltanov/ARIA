@@ -1,6 +1,7 @@
 namespace Aria.Core.Model;
 
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 
 public enum EndAction
 {
@@ -43,12 +44,17 @@ public enum MarkerAction
     Restart,
 }
 
-public sealed record Marker(string Name, TimeSpan Position, MarkerAction Action);
+public sealed record Marker(
+    string Name,
+    TimeSpan Position,
+    MarkerAction Action,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] TimeSpan? Fade = null);
 
 public static class MarkerValidation
 {
     private const int NameMaxLength = 48;
     private const int MarkerMaxCount = 64;
+    public static readonly TimeSpan FadeMax = TimeSpan.FromSeconds(5);
 
     public static string? Validate(ImmutableArray<Marker> markers, TimeSpan duration)
     {
@@ -74,6 +80,10 @@ public static class MarkerValidation
             if (marker.Position < TimeSpan.Zero || marker.Position > duration)
             {
                 return "marker-position-out-of-range";
+            }
+            if (marker.Fade is { } fade && (fade < TimeSpan.Zero || fade > FadeMax))
+            {
+                return "marker-fade-out-of-range";
             }
             if (!seen.Add(marker.Position.Ticks))
             {

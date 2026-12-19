@@ -21,6 +21,9 @@ internal sealed class MarkerDto
     public string Name { get; set; } = string.Empty;
     public long PositionTicks { get; set; }
     public int Action { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? FadeTicks { get; set; }
 }
 
 internal sealed class EqBandDto
@@ -283,7 +286,7 @@ internal static class TrackMapper
             FadeOutCurve = d.Out is null ? null : (int)d.Out.Curve,
             Markers = d.Markers is null
                 ? null
-                : [.. d.Markers.Value.Select(m => new MarkerDto { Name = m.Name, PositionTicks = m.Position.Ticks, Action = (int)m.Action })],
+                : [.. d.Markers.Value.Select(m => new MarkerDto { Name = m.Name, PositionTicks = m.Position.Ticks, Action = (int)m.Action, FadeTicks = m.Fade?.Ticks })],
             Audio = AudioMapper.ToDto(d.Audio),
             Bpm = d.Grid?.Bpm,
             BeatsPerBar = d.Grid?.BeatsPerBar,
@@ -295,7 +298,7 @@ internal static class TrackMapper
     {
         ImmutableArray<Marker>? markers = dto.Markers is null
             ? null
-            : [.. dto.Markers.Select(m => new Marker(m.Name, new TimeSpan(m.PositionTicks), (MarkerAction)m.Action))];
+            : [.. dto.Markers.Select(m => new Marker(m.Name, new TimeSpan(m.PositionTicks), (MarkerAction)m.Action, m.FadeTicks is { } fadeTicks ? new TimeSpan(fadeTicks) : null))];
         return new Track(
             new TrackId(dto.Id),
             dto.FilePath,
@@ -332,7 +335,7 @@ internal static class ProjectMapper
                 CueOutTicks = overrides.CueOut?.Ticks,
                 Markers = overrides.Markers is null
                     ? null
-                    : [.. overrides.Markers.Value.Select(m => new MarkerDto { Name = m.Name, PositionTicks = m.Position.Ticks, Action = (int)m.Action })],
+                    : [.. overrides.Markers.Value.Select(m => new MarkerDto { Name = m.Name, PositionTicks = m.Position.Ticks, Action = (int)m.Action, FadeTicks = m.Fade?.Ticks })],
                 Audio = AudioMapper.ToDto(overrides.Audio),
                 Backing = overrides.Backing?.Value,
             };
@@ -352,7 +355,7 @@ internal static class ProjectMapper
                 CueOut: dto.CueOutTicks is null ? null : new TimeSpan(dto.CueOutTicks.Value),
                 Markers: dto.Markers is null
                     ? null
-                    : [.. dto.Markers.Select(m => new Marker(m.Name, new TimeSpan(m.PositionTicks), (MarkerAction)m.Action))],
+                    : [.. dto.Markers.Select(m => new Marker(m.Name, new TimeSpan(m.PositionTicks), (MarkerAction)m.Action, m.FadeTicks is { } fadeTicks ? new TimeSpan(fadeTicks) : null))],
                 Audio: AudioMapper.ToDomain(dto.Audio),
                 Backing: dto.Backing is { } backing ? new TrackId(backing) : null);
 

@@ -513,8 +513,7 @@ public sealed class MixerBus : IDisposable
 
     private void ArmMarkerFade(MixerVoice voice)
     {
-        var markerFadeFrames = Volatile.Read(ref _markerFadeFrames);
-        if (voice.MarkerFadeArmed || markerFadeFrames == 0 || voice.PauseWhenFaded || voice.Fader.StopWhenDone)
+        if (voice.MarkerFadeArmed || Volatile.Read(ref _smoothingEnabled) != 1 || voice.PauseWhenFaded || voice.Fader.StopWhenDone)
         {
             return;
         }
@@ -524,7 +523,15 @@ public sealed class MixerBus : IDisposable
         {
             return;
         }
-        var framesToMarker = (long)Math.Ceiling((voice.Markers[markerIndex].Position.TotalSeconds - blockStart) * _sampleRate);
+        var marker = voice.Markers[markerIndex];
+        var markerFadeFrames = marker.Fade is { } fade
+            ? fade <= TimeSpan.Zero ? 0 : Math.Max(1, (int)Math.Round(fade.TotalSeconds * _sampleRate))
+            : Volatile.Read(ref _markerFadeFrames);
+        if (markerFadeFrames == 0)
+        {
+            return;
+        }
+        var framesToMarker = (long)Math.Ceiling((marker.Position.TotalSeconds - blockStart) * _sampleRate);
         if (framesToMarker <= 0 || framesToMarker > markerFadeFrames)
         {
             return;

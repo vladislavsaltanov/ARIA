@@ -25,6 +25,22 @@ public sealed class MarkerActionTests
     }
 
     [Fact]
+    public void ArmedMarkers_CarriesMarkerFade()
+    {
+        using var h = new Harness();
+        var track = TestShow.Track("storm", markers:
+        [
+            new Marker("пауза", TimeSpan.FromSeconds(20), MarkerAction.Pause, TimeSpan.FromMilliseconds(400)),
+        ]);
+        var project = TestShow.Project("Main", TestShow.Entry(track));
+        h.Submit(new LoadShow([track], [project], project.Id));
+        h.Submit(new Play());
+
+        var spec = Assert.Single(h.Engine.Last!.Options.Markers);
+        Assert.Equal(TimeSpan.FromMilliseconds(400), spec.Fade);
+    }
+
+    [Fact]
     public void MarkerPause_PausesAndResumesFromMarker()
     {
         using var h = new Harness();

@@ -7,8 +7,8 @@ public sealed class MarkerValidationTests
 {
     private static readonly TimeSpan Duration = TimeSpan.FromMinutes(3);
 
-    private static ImmutableArray<Marker> One(string name = "метка", TimeSpan? position = null) =>
-        [new Marker(name, position ?? TimeSpan.FromSeconds(30), MarkerAction.Pause)];
+    private static ImmutableArray<Marker> One(string name = "метка", TimeSpan? position = null, TimeSpan? fade = null) =>
+        [new Marker(name, position ?? TimeSpan.FromSeconds(30), MarkerAction.Pause, fade)];
 
     [Fact]
     public void EmptyMarkers_AreValid() => Assert.Null(MarkerValidation.Validate([], Duration));
@@ -38,6 +38,21 @@ public sealed class MarkerValidationTests
     [Fact]
     public void PositionAtDuration_IsAccepted() =>
         Assert.Null(MarkerValidation.Validate(One(position: Duration), Duration));
+
+    [Fact]
+    public void NegativeFade_IsRejected() =>
+        Assert.Equal("marker-fade-out-of-range", MarkerValidation.Validate(One(fade: TimeSpan.FromTicks(-1)), Duration));
+
+    [Fact]
+    public void FadeAboveMax_IsRejected() =>
+        Assert.Equal("marker-fade-out-of-range", MarkerValidation.Validate(One(fade: MarkerValidation.FadeMax + TimeSpan.FromTicks(1)), Duration));
+
+    [Fact]
+    public void FadeAtZeroAndMax_IsAccepted()
+    {
+        Assert.Null(MarkerValidation.Validate(One(fade: TimeSpan.Zero), Duration));
+        Assert.Null(MarkerValidation.Validate(One(fade: MarkerValidation.FadeMax), Duration));
+    }
 
     [Fact]
     public void DuplicatePosition_IsRejected()

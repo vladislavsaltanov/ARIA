@@ -1588,7 +1588,7 @@ public sealed class ShowController : IShowHandler
         ArmedMarkers(deck.Settings.Markers, deck.MarkerFloor);
 
     private static ImmutableArray<MarkerSpec> ArmedMarkers(ImmutableArray<Marker> markers, TimeSpan floor) =>
-        [.. markers.Where(m => m.Action != MarkerAction.None && m.Position > floor).Select(m => new MarkerSpec(m.Name, m.Position, m.Action))];
+        [.. markers.Where(m => m.Action != MarkerAction.None && m.Position > floor).Select(m => new MarkerSpec(m.Name, m.Position, m.Action, m.Fade))];
 
     private void OnNormalizeTrack(ClientId client, long seq, NormalizeTrack command)
     {

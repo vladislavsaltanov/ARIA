@@ -42,7 +42,7 @@ public sealed class ProjectScriptBindingTests : IDisposable
         var document = ProjectFormat.Import(json);
 
         Assert.Equal("aria-project", document.Format);
-        Assert.Equal(4, document.Version);
+        Assert.Equal(5, document.Version);
         var embedded = Assert.Single(document.Scripts);
         Assert.Equal("Утро", embedded.Name);
         var line = Assert.Single(embedded.Lines!);

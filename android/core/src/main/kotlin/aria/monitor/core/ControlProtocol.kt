@@ -15,7 +15,7 @@ import kotlinx.serialization.json.put
 
 data class BeatGridDto(val bpm: Double, val beatsPerBar: Int, val firstBeatMs: Long?)
 
-data class MarkerDto(val name: String, val positionMs: Long, val action: String)
+data class MarkerDto(val name: String, val positionMs: Long, val action: String, val fadeMs: Long? = null)
 
 data class FadeDto(val durationMs: Long, val curve: String)
 
@@ -375,6 +375,7 @@ object ControlCodec {
                             put("name", marker.name)
                             put("position_ticks", marker.positionMs * TICKS_PER_MS)
                             put("action", requireNotNull(MARKER_ACTION_ORDINALS[marker.action]) { "unknown marker action: ${marker.action}" })
+                            marker.fadeMs?.let { put("fade_ticks", it * TICKS_PER_MS) }
                         })
                     }
                 })
@@ -582,6 +583,7 @@ object ControlCodec {
         name = obj.str("name") ?: "",
         positionMs = obj.str("position")?.let(::parseDurationMs) ?: 0L,
         action = obj.str("action") ?: "",
+        fadeMs = obj.str("fade")?.let(::parseDurationMs),
     )
 
     private fun decodeFade(obj: JsonObject?): FadeDto? = obj?.let {

@@ -1,6 +1,7 @@
 namespace Aria.Remote;
 
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Text.Json;
 using Aria.Core.Commands;
 using Aria.Core.Model;
@@ -397,8 +398,56 @@ internal static class CommandCodec
             Backing: StringOrNullOf(element, "backing") is { } backing && Guid.TryParse(backing, out var backingId) ? new TrackId(backingId) : null);
     }
 
-    private static Marker ParseMarker(JsonElement element) =>
-        new(StringOrNullOf(element, "name") ?? string.Empty, new TimeSpan(TicksOf(element, "position_ticks") ?? 0), (MarkerAction)IntOf(element, "action"));
+    private static Marker ParseMarker(JsonElement element)
+    {
+        var position = TicksOf(element, "position_ticks") is { } ticks
+            ? new TimeSpan(ticks)
+            : DurationOrZero(element, "position");
+        var fade = TicksOf(element, "fade_ticks") is { } fadeTicks
+            ? new TimeSpan(fadeTicks)
+            : DurationOrNull(element, "fade");
+        return new Marker(
+            StringOrNullOf(element, "name") ?? string.Empty,
+            position,
+            ParseMarkerAction(element),
+            fade);
+    }
+
+    private static MarkerAction ParseMarkerAction(JsonElement element)
+    {
+        if (!element.TryGetProperty("action", out var value))
+        {
+            throw new KeyNotFoundException("marker action is missing");
+        }
+        if (value.ValueKind == JsonValueKind.Number)
+        {
+            return (MarkerAction)value.GetInt32();
+        }
+        if (value.ValueKind == JsonValueKind.String
+            && Enum.TryParse<MarkerAction>(value.GetString(), ignoreCase: true, out var action)
+            && Enum.IsDefined(action))
+        {
+            return action;
+        }
+        throw new FormatException("unknown marker action");
+    }
+
+    private static TimeSpan DurationOrZero(JsonElement element, string name) =>
+        DurationOrNull(element, name) ?? TimeSpan.Zero;
+
+    private static TimeSpan? DurationOrNull(JsonElement element, string name)
+    {
+        if (!element.TryGetProperty(name, out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+        if (value.ValueKind != JsonValueKind.String
+            || !TimeSpan.TryParse(value.GetString(), CultureInfo.InvariantCulture, out var duration))
+        {
+            throw new FormatException($"{name} is not a duration");
+        }
+        return duration;
+    }
 
     private static Guid GuidOf(JsonElement element, string name) =>
         Guid.Parse(element.GetProperty(name).GetString()!);

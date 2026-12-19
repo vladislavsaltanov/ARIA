@@ -15,7 +15,8 @@ public sealed record ProjectFileTransition(
 public sealed record ProjectFileMarker(
     [property: JsonPropertyName("name")] string Name,
     [property: JsonPropertyName("position")] double Position,
-    [property: JsonPropertyName("action")] string Action = "stop");
+    [property: JsonPropertyName("action")] string Action = "stop",
+    [property: JsonPropertyName("fade")] double? Fade = null);
 
 public sealed record ProjectFileEqBand(
     [property: JsonPropertyName("freq")] double Freq,
@@ -122,7 +123,7 @@ public static class ProjectFormat
 
     public const string LegacyFormatId = "aria-playlist";
 
-    public const int CurrentVersion = 4;
+    public const int CurrentVersion = 5;
 
     public const int FirstProjectVersion = 2;
 
@@ -286,7 +287,7 @@ public static class ProjectFormat
             entry.Transition,
             entry.Overrides?.Markers is null
                 ? null
-                : [.. entry.Overrides.Markers.Value.Select(m => new ProjectFileMarker(m.Name, m.Position.TotalSeconds, m.Action.ToString().ToLowerInvariant()))],
+                : [.. entry.Overrides.Markers.Value.Select(m => new ProjectFileMarker(m.Name, m.Position.TotalSeconds, m.Action.ToString().ToLowerInvariant(), m.Fade?.TotalSeconds))],
             isNote ? "note" : "track",
             entry.Text,
             entry.Overrides?.Audio is { } audio ? ToFileAudio(audio) : null);
@@ -427,7 +428,17 @@ public static class ProjectFormat
         {
             throw new ProjectFormatException($"bad-marker: позиция вне диапазона: {marker.Name}");
         }
-        return new Marker(marker.Name, TimeSpan.FromSeconds(marker.Position), ParseMarkerAction(marker.Action));
+        TimeSpan? fade = null;
+        if (marker.Fade is { } fadeSeconds)
+        {
+            if (double.IsNaN(fadeSeconds) || double.IsInfinity(fadeSeconds)
+                || fadeSeconds < 0 || fadeSeconds > MarkerValidation.FadeMax.TotalSeconds)
+            {
+                throw new ProjectFormatException($"bad-marker: затухание вне диапазона: {marker.Name}");
+            }
+            fade = TimeSpan.FromSeconds(fadeSeconds);
+        }
+        return new Marker(marker.Name, TimeSpan.FromSeconds(marker.Position), ParseMarkerAction(marker.Action), fade);
     }
 
     private static ProjectFileFade ToFileFade(Fade fade) =>

@@ -22,7 +22,7 @@ public sealed class ProjectFormatTests
         var document = ProjectFormat.Import(json);
 
         Assert.Equal("aria-project", document.Format);
-        Assert.Equal(4, document.Version);
+        Assert.Equal(5, document.Version);
         Assert.Empty(document.Scripts);
         Assert.Equal("Вечер", document.Name);
         var first = Assert.Single(document.Entries.Take(1));
@@ -45,13 +45,13 @@ public sealed class ProjectFormatTests
     }
 
     [Fact]
-    public void Export_WritesV4()
+    public void Export_WritesV5()
     {
         var json = ProjectFormat.Export("Вечер", [new ProjectExportEntry("/audio/one.flac")]);
         var document = ProjectFormat.Import(json);
 
         Assert.Equal("aria-project", document.Format);
-        Assert.Equal(4, document.Version);
+        Assert.Equal(5, document.Version);
         Assert.Equal("Вечер", document.Name);
         Assert.Equal("/audio/one.flac", Assert.Single(document.Entries).File);
         Assert.Empty(document.Scripts);
@@ -113,7 +113,7 @@ public sealed class ProjectFormatTests
         var document = ProjectFormat.Import(json);
 
         Assert.Equal("aria-project", document.Format);
-        Assert.Equal(4, document.Version);
+        Assert.Equal(5, document.Version);
         Assert.Equal(2, document.Scripts.Length);
         Assert.Equal("Утро", document.Scripts[0].Name);
         Assert.Equal(2, document.Scripts[0].Lines?.Length);
@@ -146,7 +146,7 @@ public sealed class ProjectFormatTests
         var json = ProjectFormat.Export("Вечер", entries);
         var document = ProjectFormat.Import(json);
 
-        Assert.Equal(4, document.Version);
+        Assert.Equal(5, document.Version);
         Assert.Equal("track", document.Entries[0].Kind);
         Assert.Null(document.Entries[0].Text);
         var note = document.Entries[1];
@@ -177,7 +177,7 @@ public sealed class ProjectFormatTests
     [InlineData("{\"format\":\"aria-project\",\"version\":3,\"name\":\"Шоу\",\"entries\":[{\"kind\":\"note\"}]}", "bad-note")]
     [InlineData("{\"format\":\"aria-project\",\"version\":3,\"name\":\"Шоу\",\"entries\":[{\"kind\":\"note\",\"text\":\"a\",\"file\":\"a.flac\"}]}", "bad-note")]
     [InlineData("{\"format\":\"aria-project\",\"version\":3,\"name\":\"Шоу\",\"entries\":[{\"kind\":\"видео\",\"file\":\"a.flac\"}]}", "bad-entry")]
-    [InlineData("{\"format\":\"aria-project\",\"version\":5,\"name\":\"Шоу\",\"entries\":[{\"file\":\"a.flac\"}]}", "bad-version")]
+    [InlineData("{\"format\":\"aria-project\",\"version\":6,\"name\":\"Шоу\",\"entries\":[{\"file\":\"a.flac\"}]}", "bad-version")]
     public void Import_InvalidNoteDocument_Throws(string json, string prefix)
     {
         var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
@@ -230,7 +230,7 @@ public sealed class ProjectFormatTests
         var json = ProjectFormat.Export("Вечер", entries, [], settings);
         var document = ProjectFormat.Import(json);
 
-        Assert.Equal(4, document.Version);
+        Assert.Equal(5, document.Version);
         var importedSettings = ProjectFormat.ToSettings(document.Settings);
         Assert.NotNull(importedSettings);
         Assert.Equal(EndAction.Pause, importedSettings.DefaultEndAction);
@@ -501,5 +501,36 @@ public sealed class ProjectFormatTests
 
         var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
         Assert.Equal("bad-marker: позиция вне диапазона: m", exception.Message);
+    }
+
+    [Fact]
+    public void V5_MarkerFade_RoundTrips_AndLegacyMarkerInherits()
+    {
+        var entries = ImmutableArray.Create(new ProjectExportEntry(
+            "/audio/a.flac",
+            new ProjectOverrides(Markers:
+            [
+                new Marker("m", TimeSpan.FromSeconds(30), MarkerAction.Pause, TimeSpan.FromMilliseconds(400)),
+                new Marker("n", TimeSpan.FromSeconds(40), MarkerAction.Pause),
+            ])));
+
+        var json = ProjectFormat.Export("Шоу", entries);
+        var document = ProjectFormat.Import(json);
+        var markers = ProjectFormat.ToOverrides(Assert.Single(document.Entries))!.Markers!.Value;
+
+        Assert.Equal(TimeSpan.FromMilliseconds(400), markers[0].Fade);
+        Assert.Null(markers[1].Fade);
+    }
+
+    [Theory]
+    [InlineData(-0.1)]
+    [InlineData(5.1)]
+    [InlineData(1e300)]
+    public void V5_MarkerFadeOutOfRange_Rejected(double fade)
+    {
+        var json = "{\"format\":\"aria-project\",\"version\":5,\"name\":\"Шоу\",\"entries\":[{\"file\":\"a.flac\",\"markers\":[{\"name\":\"m\",\"position\":30,\"action\":\"pause\",\"fade\":" + fade.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}]}]}";
+
+        var exception = Assert.Throws<ProjectFormatException>(() => ProjectFormat.Import(json));
+        Assert.Equal("bad-marker: затухание вне диапазона: m", exception.Message);
     }
 }

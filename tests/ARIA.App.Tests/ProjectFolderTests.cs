@@ -90,7 +90,7 @@ public sealed class ProjectFolderTests : IDisposable
         projects.SaveProjectToFolder(packageDir, projects.SelectedProject!);
 
         var document = ProjectFormat.Import(File.ReadAllText(ProjectFolder.ProjectPath(packageDir)));
-        Assert.Equal(4, document.Version);
+        Assert.Equal(5, document.Version);
         Assert.Equal("audio/song.wav", Assert.Single(document.Entries).File);
         Assert.True(File.Exists(Path.Combine(packageDir, "audio", "song.wav")));
         Assert.False(Directory.Exists(ProjectFolder.ScriptsPath(packageDir)));

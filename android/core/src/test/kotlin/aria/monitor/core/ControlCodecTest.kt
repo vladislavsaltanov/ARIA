@@ -58,6 +58,7 @@ class ControlCodecTest {
         assertEquals("22222222-2222-2222-2222-222222222222", overrides.backingTrackId)
         assertEquals(4, overrides.markers?.size)
         assertEquals(MarkerDto(name = "Intro", positionMs = 0L, action = "Restart"), overrides.markers?.get(0))
+        assertEquals(MarkerDto(name = "Bridge", positionMs = 60_000L, action = "Pause", fadeMs = 400L), overrides.markers?.get(1))
         assertEquals(MarkerDto(name = "Finale", positionMs = 150_000L, action = "RepeatFromPrevious"), overrides.markers?.get(2))
 
         val second = assertIs<EntryContent.Track>(project.entries[1].content)
@@ -715,7 +716,7 @@ class ControlCodecTest {
                 fadeOut = FadeDto(durationMs = 2_000L, curve = "SCurve"),
                 cueInMs = 1_250L,
                 cueOutMs = 170_000L,
-                markers = listOf(MarkerDto(name = "гром", positionMs = 30_000L, action = "Pause")),
+                markers = listOf(MarkerDto(name = "гром", positionMs = 30_000L, action = "Pause", fadeMs = 400L)),
                 backingTrackId = "t2",
             ),
         )
@@ -740,6 +741,7 @@ class ControlCodecTest {
                             put("name", "гром")
                             put("position_ticks", 300_000_000L)
                             put("action", 0)
+                            put("fade_ticks", 4_000_000L)
                         })
                     })
                     put("backing", "t2")
@@ -748,7 +750,7 @@ class ControlCodecTest {
             encodedCommand(command),
         )
         assertTrue(
-            ControlCodec.encode("c", 1L, command).contains("""{"name":"гром","position_ticks":300000000,"action":0}"""),
+            ControlCodec.encode("c", 1L, command).contains("""{"name":"гром","position_ticks":300000000,"action":0,"fade_ticks":4000000}"""),
         )
     }
 

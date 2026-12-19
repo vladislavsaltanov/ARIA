@@ -372,7 +372,7 @@ public sealed class ControlContractTests : IAsyncLifetime
     private static ImmutableArray<Marker> BuildMarkers() =>
     [
         new Marker("Intro", TimeSpan.Zero, MarkerAction.Restart),
-        new Marker("Bridge", TimeSpan.FromSeconds(60), MarkerAction.Pause),
+        new Marker("Bridge", TimeSpan.FromSeconds(60), MarkerAction.Pause, TimeSpan.FromMilliseconds(400)),
         new Marker("Finale", TimeSpan.FromSeconds(150), MarkerAction.RepeatFromPrevious),
         new Marker("Outro", TimeSpan.FromSeconds(165), MarkerAction.None),
     ];
