@@ -65,6 +65,7 @@ public partial class MainWindow : Window
         }
         ProjectCenter.ScenarioToggleRequested += (_, _) => ToggleScriptPane();
         QueueColumn.CloseRequested += (_, _) => SetQueueOpen(false);
+        RailProjects.ExpandRequested += (_, _) => SetRailCollapsed(false);
         global::Aria.App.App.AttachToolTipDismiss(this);
         Masthead.SettingsRequested += OnSettingsRequested;
         Opened += OnOpened;
@@ -269,11 +270,34 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool _railCollapsed;
+
     public void SetQueueOpen(bool open)
     {
         QueueColumn.IsVisible = open;
-        ContentGrid.ColumnDefinitions = new ColumnDefinitions(open ? "220,*,288" : "220,*,0");
+        QueueButton.Classes.Set("expanded", open);
+        RefreshWorkspaceColumns();
     }
+
+    public void SetRailCollapsed(bool collapsed)
+    {
+        _railCollapsed = collapsed;
+        RailProjects.SetCollapsed(collapsed);
+        RailCollapseButton.IsVisible = !collapsed;
+        QueueLabel.IsVisible = !collapsed;
+        RailFooter.Padding = collapsed ? new Thickness(8) : new Thickness(10);
+        QueueButton.Padding = collapsed ? new Thickness(0) : new Thickness(9, 0);
+        RefreshWorkspaceColumns();
+    }
+
+    private void RefreshWorkspaceColumns()
+    {
+        var rail = _railCollapsed ? "56" : "220";
+        var queue = QueueColumn.IsVisible ? "288" : "0";
+        ContentGrid.ColumnDefinitions = new ColumnDefinitions($"{rail},*,{queue}");
+    }
+
+    private void OnRailCollapseClick(object? sender, RoutedEventArgs e) => SetRailCollapsed(true);
 
     private void OnQueueJumpClick(object? sender, RoutedEventArgs e)
     {

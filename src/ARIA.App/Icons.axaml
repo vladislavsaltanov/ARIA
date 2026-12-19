@@ -20,6 +20,6 @@
   <StreamGeometry x:Key="icon_note">F0 M5,3 h14 v18 h-14 Z M8,7.5 h8 v1.6 h-8 Z M8,11 h8 v1.6 h-8 Z M8,14.5 h5.5 v1.6 h-5.5 Z</StreamGeometry>
   <StreamGeometry x:Key="icon_dots">M4,10.2 a1.8,1.8 0 1 1 0,3.6 a1.8,1.8 0 1 1 0,-3.6 Z M12,10.2 a1.8,1.8 0 1 1 0,3.6 a1.8,1.8 0 1 1 0,-3.6 Z M20,10.2 a1.8,1.8 0 1 1 0,3.6 a1.8,1.8 0 1 1 0,-3.6 Z</StreamGeometry>
   <StreamGeometry x:Key="icon_folder">F0 M3,5 h7 l2,2.2 h9 v11.3 h-18 Z</StreamGeometry>
-  <StreamGeometry x:Key="icon_chevron_left">M14.5,6.2 L8.9,12 L14.5,17.8 M14.5,6.2 H16.9 L11.3,12 L16.9,17.8 H14.5 Z</StreamGeometry>
-  <StreamGeometry x:Key="icon_chevron_right">M9.5,6.2 L15.1,12 L9.5,17.8 M9.5,6.2 H7.1 L12.7,12 L7.1,17.8 H9.5 Z</StreamGeometry>
+  <StreamGeometry x:Key="icon_chevron_left">M15.41,7.41 L14,6 L8,12 L14,18 L15.41,16.59 L10.83,12 Z</StreamGeometry>
+  <StreamGeometry x:Key="icon_chevron_right">M8.59,16.59 L10,18 L16,12 L10,6 L8.59,7.41 L13.17,12 Z</StreamGeometry>
 </ResourceDictionary>

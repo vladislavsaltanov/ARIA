@@ -8,9 +8,22 @@ using Avalonia.Interactivity;
 
 public partial class RailProjects : UserControl
 {
+    public event EventHandler? ExpandRequested;
+
     public RailProjects()
     {
         InitializeComponent();
+    }
+
+    private void OnRailExpandClick(object? sender, RoutedEventArgs e) => ExpandRequested?.Invoke(this, EventArgs.Empty);
+
+    public void SetCollapsed(bool collapsed)
+    {
+        RailTitle.IsVisible = !collapsed;
+        RailActions.IsVisible = !collapsed;
+        RailExpandButton.IsVisible = collapsed;
+        ProjectNames.Classes.Set("collapsed", collapsed);
+        ProjectNames.Margin = collapsed ? new Avalonia.Thickness(8, 0, 8, 4) : new Avalonia.Thickness(12, 0, 12, 4);
     }
 
     private void OnRailDragOver(object? sender, DragEventArgs e) => e.DragEffects = DragDropEffects.Copy;

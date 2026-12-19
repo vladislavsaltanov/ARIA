@@ -84,8 +84,13 @@ public sealed class ScriptPanelHeadlessTests
             Assert.NotNull(closeButton);
             var grid = window.FindControl<Grid>("ContentGrid");
             Assert.NotNull(grid);
+            Assert.False(queue.IsVisible);
+            Assert.Equal(0, grid!.ColumnDefinitions[2].Width.Value);
+
+            railButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
             Assert.True(queue.IsVisible);
-            Assert.Equal(288, grid!.ColumnDefinitions[2].Width.Value);
+            Assert.Equal(288, grid.ColumnDefinitions[2].Width.Value);
 
             closeButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
@@ -95,7 +100,6 @@ public sealed class ScriptPanelHeadlessTests
             railButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             Assert.True(queue.IsVisible);
-            Assert.Equal(288, grid.ColumnDefinitions[2].Width.Value);
 
             railButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
@@ -105,6 +109,37 @@ public sealed class ScriptPanelHeadlessTests
 
             Assert.True(queue.IsVisible);
 
+            window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Rail_CollapsesAndExpands_FromFooterAndHeaderButtons()
+    {
+        await _session.Dispatch(() =>
+        {
+            var window = new MainWindow(null);
+            window.Show();
+            window.UpdateLayout();
+            var grid = window.FindControl<Grid>("ContentGrid")!;
+            var rail = window.FindControl<RailProjects>("RailProjects")!;
+            var collapse = window.FindControl<Button>("RailCollapseButton")!;
+            var expand = rail.FindControl<Button>("RailExpandButton")!;
+            Assert.Equal(220, grid.ColumnDefinitions[0].Width.Value);
+            Assert.False(expand.IsVisible);
+
+            collapse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.UpdateLayout();
+
+            Assert.Equal(56, grid.ColumnDefinitions[0].Width.Value);
+            Assert.True(expand.IsVisible);
+
+            expand.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.UpdateLayout();
+
+            Assert.Equal(220, grid.ColumnDefinitions[0].Width.Value);
+            Assert.False(expand.IsVisible);
             window.Close();
             return 0;
         }, CancellationToken.None);
