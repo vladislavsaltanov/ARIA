@@ -418,18 +418,22 @@
       </ListBox>
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8"
                   IsVisible="{Binding IsSelectedProjectEmpty}" IsHitTestVisible="False">
-        <Panel Width="26" Height="26" HorizontalAlignment="Center">
-          <Path Data="{StaticResource icon_list_lines}" Fill="Transparent" Stroke="{StaticResource BrushDim}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="26" Height="26"/>
-          <Path Data="{StaticResource icon_list_dots}" Fill="{StaticResource BrushDim}" Width="26" Height="26" Stretch="Uniform"/>
-        </Panel>
+        <Viewbox Width="26" Height="26" Stretch="Uniform" HorizontalAlignment="Center">
+          <Canvas Width="24" Height="24">
+            <Path Data="{StaticResource icon_list_lines}" Stroke="{StaticResource BrushDim}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+            <Path Data="{StaticResource icon_list_dots}" Fill="{StaticResource BrushDim}"/>
+          </Canvas>
+        </Viewbox>
         <TextBlock Text="Перетащите файлы в список, чтобы добавить аудио" FontSize="12" Foreground="{StaticResource BrushDim}" HorizontalAlignment="Center"/>
       </StackPanel>
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="0,-20,0,0"
                   IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNull}}">
-        <Panel Width="26" Height="26" HorizontalAlignment="Center">
-          <Path Data="{StaticResource icon_list_lines}" Fill="Transparent" Stroke="{StaticResource BrushFaint}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="26" Height="26"/>
-          <Path Data="{StaticResource icon_list_dots}" Fill="{StaticResource BrushFaint}" Width="26" Height="26" Stretch="Uniform"/>
-        </Panel>
+        <Viewbox Width="26" Height="26" Stretch="Uniform" HorizontalAlignment="Center">
+          <Canvas Width="24" Height="24">
+            <Path Data="{StaticResource icon_list_lines}" Stroke="{StaticResource BrushFaint}" StrokeThickness="1.7" StrokeLineCap="Round"/>
+            <Path Data="{StaticResource icon_list_dots}" Fill="{StaticResource BrushFaint}"/>
+          </Canvas>
+        </Viewbox>
         <TextBlock Text="Проектов нет" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"/>
         <TextBlock Text="Создайте проект кнопкой «+» в рейле «Проекты»" FontSize="12"
                    Foreground="{StaticResource BrushDim}" HorizontalAlignment="Center"/>
