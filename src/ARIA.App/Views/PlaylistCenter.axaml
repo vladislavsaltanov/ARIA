@@ -220,7 +220,8 @@
           <DataTemplate x:DataType="vm:ProjectsViewModel+EntryVm">
             <Border Classes="plRow" Classes.linked="{Binding IsLinked}" Classes.note="{Binding IsNote}"
                     Classes.current="{Binding IsCurrent}"
-                    Classes.selected="{Binding $parent[ListBoxItem].IsSelected}" CornerRadius="6" Padding="8,0,12,0">
+                    Classes.selected="{Binding $parent[ListBoxItem].IsSelected}" CornerRadius="6" Padding="8,0,12,0"
+                    ToolTip.Tip="{Binding TrackTip}">
               <Border.ContextMenu>
                 <ContextMenu>
                   <MenuItem Header="Вставить заметку" Click="OnAddNoteClick"/>

@@ -2083,6 +2083,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         var trackEndActions = tracks.ToDictionary(t => t.Id, t => t.Defaults.EndAction);
         var trackDurations = tracks.ToDictionary(t => t.Id, t => t.Duration);
         var trackFiles = tracks.ToDictionary(t => t.Id, t => Path.GetFileName(t.FilePath));
+        var trackPaths = tracks.ToDictionary(t => t.Id, t => t.FilePath);
         var selectedProjectId = SelectedProject?.Id;
         var selectedEntryId = SelectedEntry?.Id;
         var awaitedName = _awaitedProjectName;
@@ -2162,7 +2163,8 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
                     false,
                     false,
                     false,
-                    _renamingEntry == entry.Id));
+                    _renamingEntry == entry.Id,
+                    TrackPath: trackPaths.GetValueOrDefault(content.TrackId)));
             }
             Projects.Add(projectVm);
         }
@@ -2376,9 +2378,14 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         bool IsNote = false,
         bool IsExpanded = false,
         bool IsEditing = false,
-        bool IsRenaming = false)
+        bool IsRenaming = false,
+        string? TrackPath = null)
     {
         public bool RenameTextVisible => !IsNote && !IsRenaming;
+
+        public string? TrackTip => IsNote
+            ? null
+            : string.IsNullOrEmpty(TrackPath) ? DisplayName : $"{DisplayName}\n{TrackPath}";
 
         public bool NoteCollapsed => IsNote && !IsExpanded && !IsEditing;
 

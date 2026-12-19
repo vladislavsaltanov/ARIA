@@ -417,6 +417,23 @@ public sealed class ProjectsViewModelTests
     }
 
     [Fact]
+    public void TrackTip_ShowsFullNameAndPath_ForTracks_NotNotes()
+    {
+        var track = new Track(TrackId.New(), "/audio/rain.flac", "Осенний дождь", TimeSpan.FromSeconds(222), new TrackDefaults());
+        var project = new Project(ProjectId.New(), "Main",
+        [
+            new ProjectEntry(EntryId.New(), new TrackContent(track.Id)),
+            new ProjectEntry(EntryId.New(), new NoteContent("ремарка")),
+        ]);
+        using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+        bus.Submit(new ClientId("setup"), 1, new LoadShow([track], [project], project.Id));
+        using var vm = new ProjectsViewModel(bus, () => [track]);
+
+        Assert.Equal("Осенний дождь\n/audio/rain.flac", vm.Projects[0].Entries[0].TrackTip);
+        Assert.Null(vm.Projects[0].Entries[1].TrackTip);
+    }
+
+    [Fact]
     public async Task ExportSelectedDocument_RoundTrips_ThroughImport()
     {
         var (bus, _, _) = Setup();
