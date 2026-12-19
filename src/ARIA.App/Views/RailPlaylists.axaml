@@ -94,7 +94,7 @@
       <Setter Property="IsVisible" Value="False"/>
     </Style>
   </UserControl.Styles>
-  <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,0,1,0">
+  <Border Background="Transparent">
     <Grid RowDefinitions="Auto,*" DragDrop.AllowDrop="True" DragDrop.Drop="OnRailDropped" DragDrop.DragOver="OnRailDragOver">
       <Grid Grid.Row="0" x:Name="RailHeaderGrid" ColumnDefinitions="*,Auto" Margin="20,14,10,8">
         <TextBlock x:Name="RailTitle" Text="ПРОЕКТЫ" Classes="railMicro" VerticalAlignment="Center"/>
@@ -147,7 +147,7 @@
       <ListBox Grid.Row="1" x:Name="ProjectNames" ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}"
                Background="Transparent" BorderThickness="0" Margin="10,0,10,4"
                DragDrop.AllowDrop="True" DragDrop.Drop="OnRailDropped" DragDrop.DragOver="OnRailDragOver"
-               ItemContainerTheme="{StaticResource PlainRowItem}">
+               ItemContainerTheme="{StaticResource ProjectRowItem}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:ProjectsViewModel+ProjectVm">
             <Border Classes="projRow" Height="38" Margin="0,0,0,2">
