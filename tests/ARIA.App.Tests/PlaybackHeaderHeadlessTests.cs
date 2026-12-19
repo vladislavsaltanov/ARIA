@@ -38,16 +38,23 @@ public sealed class PlaybackHeaderHeadlessTests
         {
             var window = new Views.MainWindow(null);
             window.Show();
+            var masthead = window.FindControl<Views.Masthead>("Masthead");
+            Assert.NotNull(masthead);
+            Assert.NotNull(masthead.FindControl<TextBlock>("ShowClockBig"));
+            Assert.NotNull(masthead.FindControl<TextBlock>("WallClockText"));
+            Assert.NotNull(masthead.FindControl<Button>("StartClockButton"));
+            Assert.NotNull(masthead.FindControl<Button>("PauseClockButton"));
+            Assert.NotNull(masthead.FindControl<Button>("ResetClockButton"));
             var header = window.FindControl<Views.PlaybackHeader>("PlaybackHeader");
             Assert.NotNull(header);
-            Assert.NotNull(header.FindControl<TextBlock>("ShowClockBig"));
-            Assert.NotNull(header.FindControl<TextBlock>("TimerSubBig"));
+            Assert.NotNull(header.FindControl<TextBlock>("DeckTitle"));
+            Assert.NotNull(header.FindControl<TextBlock>("DeckNext"));
+            Assert.NotNull(header.FindControl<Button>("PlayPauseButton"));
+            Assert.NotNull(header.FindControl<Button>("StopButton"));
+            Assert.NotNull(header.FindControl<Button>("NextButton"));
             Assert.NotNull(header.FindControl<Border>("WaveformStrip"));
             Assert.NotNull(header.FindControl<Canvas>("WaveformCanvas"));
             Assert.NotNull(header.FindControl<Rectangle>("WaveCursor"));
-            Assert.NotNull(header.FindControl<Button>("StartClockButton"));
-            Assert.NotNull(header.FindControl<Button>("PauseClockButton"));
-            Assert.NotNull(header.FindControl<Button>("ResetClockButton"));
             window.Close();
 
             using var lane = new TestLane(TestTrack.Id, status: TransportStatus.Stopped);

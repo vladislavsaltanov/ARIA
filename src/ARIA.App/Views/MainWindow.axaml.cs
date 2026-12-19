@@ -65,7 +65,7 @@ public partial class MainWindow : Window
         ProjectCenter.ScenarioToggleRequested += (_, _) => ToggleScriptPane();
         QueueColumn.CloseRequested += (_, _) => SetQueueOpen(false);
         global::Aria.App.App.AttachToolTipDismiss(this);
-        TransportBar.SettingsRequested += OnSettingsRequested;
+        Masthead.SettingsRequested += OnSettingsRequested;
         Opened += OnOpened;
     }
 
@@ -239,6 +239,8 @@ public partial class MainWindow : Window
         AddHandler(InputElement.PointerReleasedEvent, OnResizeTunnelReleased, RoutingStrategies.Tunnel);
         if (_hotkeys is not null)
         {
+            Masthead.ApplyGestures(_hotkeys);
+            PlaybackHeader.ApplyGestures(_hotkeys);
             TransportBar.ApplyGestures(_hotkeys);
             ProjectCenter.ApplyGestures(_hotkeys);
         }

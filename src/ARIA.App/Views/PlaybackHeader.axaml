@@ -4,95 +4,161 @@
              x:Class="Aria.App.Views.PlaybackHeader"
              x:DataType="vm:TransportViewModel">
   <UserControl.Styles>
-    <Style Selector="Border.headerWave">
-      <Setter Property="Background" Value="Transparent"/>
-    </Style>
-    <Style Selector="Border.headerWave:pointerover">
-      <Setter Property="Cursor" Value="Hand"/>
-    </Style>
-    <Style Selector="Button.clockBtn">
-      <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="BorderBrush" Value="Transparent"/>
-      <Setter Property="Padding" Value="11,0"/>
-      <Setter Property="MinHeight" Value="32"/>
-      <Setter Property="CornerRadius" Value="6"/>
-      <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
-      <Setter Property="VerticalContentAlignment" Value="Center"/>
-      <Setter Property="HorizontalContentAlignment" Value="Center"/>
-    </Style>
-    <Style Selector="Button.clockBtn /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="Transparent"/>
-    </Style>
-    <Style Selector="Button.clockBtn:pointerover">
-      <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+    <Style Selector="Border.statusPill">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
       <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="Padding" Value="8,4"/>
     </Style>
-    <Style Selector="Button.clockBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Border.statusPill Ellipse">
+      <Setter Property="Fill" Value="{StaticResource BrushFg2}"/>
+    </Style>
+    <Style Selector="Border.statusPill TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource BrushFg2}"/>
+    </Style>
+    <Style Selector="Border.statusPill.playing">
+      <Setter Property="Background" Value="{StaticResource BrushSignalSoft}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushSignal}"/>
+    </Style>
+    <Style Selector="Border.statusPill.playing Ellipse">
+      <Setter Property="Fill" Value="{StaticResource BrushSignal}"/>
+    </Style>
+    <Style Selector="Border.statusPill.playing TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource BrushSignal}"/>
+    </Style>
+    <Style Selector="Border.statusPill.panicked">
+      <Setter Property="Background" Value="{StaticResource BrushFaultedSoft}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushFaulted}"/>
+    </Style>
+    <Style Selector="Border.statusPill.panicked Ellipse">
+      <Setter Property="Fill" Value="{StaticResource BrushFaulted}"/>
+    </Style>
+    <Style Selector="Border.statusPill.panicked TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource BrushFaulted}"/>
+    </Style>
+    <Style Selector="Button.deckPlay">
+      <Setter Property="Width" Value="56"/>
+      <Setter Property="Height" Value="56"/>
+      <Setter Property="MinHeight" Value="56"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.deckPlay /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="Button.deckPlay:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
-    <Style Selector="Button.clockBtn:pressed /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+    <Style Selector="Button.deckPlay.playing /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSignal}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushSignal}"/>
     </Style>
-    <Style Selector="Button.clockBtn:disabled">
-      <Setter Property="Opacity" Value="0.45"/>
+    <Style Selector="Button.deckPlay.playing">
+      <Setter Property="Foreground" Value="#1A1206"/>
+    </Style>
+    <Style Selector="Button.deckPlay.playing:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSignalBright}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushSignalBright}"/>
+    </Style>
+    <Style Selector="Button.deckPlay:disabled">
+      <Setter Property="Opacity" Value="0.4"/>
+    </Style>
+    <Style Selector="Button.deckTransport">
+      <Setter Property="Width" Value="48"/>
+      <Setter Property="Height" Value="48"/>
+      <Setter Property="MinHeight" Value="48"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushFg2}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.deckTransport /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="Button.deckTransport:pointerover">
+      <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+    </Style>
+    <Style Selector="Button.deckTransport:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+    </Style>
+    <Style Selector="Button.deckTransport:disabled">
+      <Setter Property="Opacity" Value="0.4"/>
     </Style>
   </UserControl.Styles>
-  <Border x:Name="WaveformBorder" Classes="headerWave" BorderBrush="{StaticResource BrushLine}" BorderThickness="0,0,0,1">
-    <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="0,8,0,4">
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="10" VerticalAlignment="Center">
-        <Ellipse x:Name="ClockDot" Width="8" Height="8" Fill="{StaticResource BrushSignal}" VerticalAlignment="Center"
-                 IsVisible="{Binding ClockRunning}"/>
-        <Ellipse Width="8" Height="8" Fill="Transparent" VerticalAlignment="Center"
-                 IsVisible="{Binding !ClockRunning}"/>
-        <TextBlock x:Name="ShowClockBig" Text="{Binding ShowClockText}"
-                   FontFamily="{StaticResource MonoFont}" FontSize="40" FontWeight="SemiBold"
-                   Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"/>
+  <Border Background="{StaticResource BrushBg}" BorderBrush="{StaticResource BrushLine}" BorderThickness="0,0,0,1">
+    <Grid ColumnDefinitions="2*,3*" ColumnSpacing="24" Margin="20,14,20,12">
+      <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
+        <Border Classes="statusPill" Classes.playing="{Binding IsPlaying}" Classes.panicked="{Binding Panicked}" HorizontalAlignment="Left">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Ellipse Width="6" Height="6" VerticalAlignment="Center"/>
+            <TextBlock x:Name="StatusLabel" Text="{Binding StatusLabel}" FontFamily="{StaticResource MonoFont}" FontSize="10" FontWeight="SemiBold" LetterSpacing="1"/>
+          </StackPanel>
+        </Border>
+        <TextBlock x:Name="DeckTitle" Text="{Binding DisplayName}" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource BrushFg}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+        <TextBlock x:Name="DeckNext" Text="{Binding NextLine}" FontSize="12" Foreground="{StaticResource BrushFg2}" TextTrimming="CharacterEllipsis"/>
+        <TextBlock x:Name="RejectNotice" Text="{Binding RejectNotice}" FontSize="12" Foreground="{StaticResource BrushSignal}"
+                   TextTrimming="CharacterEllipsis" IsVisible="{Binding RejectNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+          <Button x:Name="PlayPauseButton" Classes="deckPlay" Classes.playing="{Binding IsPlaying}"
+                  Command="{Binding TogglePlayPauseCommand}" ToolTip.Tip="Играть / пауза">
+            <Panel>
+              <PathIcon Data="{StaticResource icon_play}" Width="20" Height="20" IsVisible="{Binding !IsPlaying}"/>
+              <PathIcon Data="{StaticResource icon_pause}" Width="20" Height="20" IsVisible="{Binding IsPlaying}"/>
+            </Panel>
+          </Button>
+          <Button x:Name="StopButton" Classes="deckTransport" Command="{Binding StopCommand}" ToolTip.Tip="Стоп">
+            <PathIcon Data="{StaticResource icon_stop}" Width="17" Height="17"/>
+          </Button>
+          <Button x:Name="NextButton" Classes="deckTransport" Command="{Binding NextCommand}" ToolTip.Tip="Следующий трек">
+            <PathIcon Data="{StaticResource icon_next}" Width="19" Height="19"/>
+          </Button>
+        </StackPanel>
       </StackPanel>
-      <TextBlock Grid.Row="1" x:Name="TimerSubBig" Text="{Binding TimerSubText}"
-                 FontFamily="{StaticResource MonoFont}" FontSize="13"
-                 Foreground="{StaticResource BrushDim}" HorizontalAlignment="Center" Margin="0,2,0,6"/>
-      <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="6" Margin="0,0,0,6">
-        <Button x:Name="StartClockButton" Classes="clockBtn" Command="{Binding StartClockCommand}"
-                IsEnabled="{Binding !ClockRunning}" ToolTip.Tip="Запустить часы шоу">
+      <Grid Grid.Column="1" RowDefinitions="Auto,*" VerticalAlignment="Center">
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,4">
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-            <PathIcon Data="{StaticResource icon_play}" Width="11" Height="11" VerticalAlignment="Center"/>
-            <TextBlock Text="Старт" FontSize="12" VerticalAlignment="Center"/>
+            <TextBlock x:Name="TrackTimeText" Text="{Binding TrackTimeText}" FontFamily="{StaticResource MonoFont}" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource BrushFg}"/>
           </StackPanel>
-        </Button>
-        <Button x:Name="PauseClockButton" Classes="clockBtn" Command="{Binding PauseClockCommand}"
-                IsEnabled="{Binding ClockRunning}" ToolTip.Tip="Остановить часы шоу">
-          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-            <PathIcon Data="{StaticResource icon_pause}" Width="11" Height="11" VerticalAlignment="Center"/>
-            <TextBlock Text="Пауза" FontSize="12" VerticalAlignment="Center"/>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <TextBlock Text="ОСТАЛОСЬ" FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="DeckRemainingText" Text="{Binding RemainingText}" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushFg2}" VerticalAlignment="Center"/>
           </StackPanel>
-        </Button>
-        <Button x:Name="ResetClockButton" Classes="clockBtn" Command="{Binding ResetClockCommand}"
-                ToolTip.Tip="Сбросить часы шоу">
-          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-            <PathIcon Data="{StaticResource icon_stop}" Width="11" Height="11" VerticalAlignment="Center"/>
-            <TextBlock Text="Сброс" FontSize="12" VerticalAlignment="Center"/>
-          </StackPanel>
-        </Button>
-      </StackPanel>
-      <Border Grid.Row="3" x:Name="WaveformStrip" Background="Transparent"
-              HorizontalAlignment="Stretch" VerticalAlignment="Center">
-        <Grid RowDefinitions="14,56,14">
-          <Canvas x:Name="WaveformCanvas" Grid.Row="1" Background="Transparent">
-            <Border x:Name="WavePlayed" Height="56" Width="0" Background="{StaticResource BrushSignal}" Opacity="0.35"
-                    IsVisible="False" IsHitTestVisible="False" Canvas.Left="0"/>
-            <Border x:Name="WaveRemain" Height="56" Width="0" Background="{StaticResource BrushShade}"
-                    IsVisible="False" IsHitTestVisible="False" Canvas.Left="0"/>
-            <Rectangle x:Name="WaveCursor" Width="2" Height="56" Fill="{StaticResource BrushSignal}"
-                       IsVisible="False"/>
-          </Canvas>
-          <TextBlock x:Name="IdleHint" Grid.Row="1" Text="{Binding IdleHint}" IsVisible="{Binding !HasCurrent}"
-                     HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
-                     Foreground="{StaticResource BrushDim}" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
-          <Canvas x:Name="MarkerCanvas" Grid.Row="0" Grid.RowSpan="3" IsHitTestVisible="False"/>
-          <Canvas x:Name="MarkerEditorCanvas" Grid.Row="0" Grid.RowSpan="3"/>
         </Grid>
-      </Border>
+        <Border Grid.Row="1" x:Name="WaveformBorder" Classes="headerWave" BorderBrush="Transparent" BorderThickness="0" Background="Transparent">
+          <Border x:Name="WaveformStrip" Background="Transparent">
+            <Grid RowDefinitions="14,56,14">
+              <Canvas x:Name="WaveformCanvas" Grid.Row="1" Background="Transparent">
+                <Border x:Name="WavePlayed" Height="56" Width="0" Background="{StaticResource BrushSignal}" Opacity="0.35"
+                        IsVisible="False" IsHitTestVisible="False" Canvas.Left="0"/>
+                <Border x:Name="WaveRemain" Height="56" Width="0" Background="{StaticResource BrushShade}"
+                        IsVisible="False" IsHitTestVisible="False" Canvas.Left="0"/>
+                <Rectangle x:Name="WaveCursor" Width="2" Height="56" Fill="{StaticResource BrushSignal}"
+                           IsVisible="False"/>
+              </Canvas>
+              <TextBlock x:Name="IdleHint" Grid.Row="1" Text="{Binding IdleHint}" IsVisible="{Binding !HasCurrent}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"
+                         Foreground="{StaticResource BrushDim}" IsHitTestVisible="False" TextTrimming="CharacterEllipsis"/>
+              <Canvas x:Name="MarkerCanvas" Grid.Row="0" Grid.RowSpan="3" IsHitTestVisible="False"/>
+              <Canvas x:Name="MarkerEditorCanvas" Grid.Row="0" Grid.RowSpan="3"/>
+            </Grid>
+          </Border>
+        </Border>
+      </Grid>
     </Grid>
   </Border>
 </UserControl>

@@ -55,6 +55,37 @@ public partial class PlaybackHeader : UserControl
     private Popup? _actionPopup;
     private Marker? _actionMarker;
     private IBrush _actionHoverBrush = new ImmutableSolidColorBrush(Color.Parse("#18191A"));
+    private HotkeyService? _hotkeys;
+
+    public void ApplyGestures(HotkeyService hotkeys)
+    {
+        _hotkeys = hotkeys;
+        ApplyTips();
+    }
+
+    private void ApplyTips()
+    {
+        if (_hotkeys is null)
+        {
+            return;
+        }
+        ToolTip.SetTip(StopButton, HotkeyLabels.Tip(HotkeyLabels.Label("stop"), _hotkeys.GestureFor("stop")));
+        ToolTip.SetTip(NextButton, HotkeyLabels.Tip(HotkeyLabels.Label("next"), _hotkeys.GestureFor("next")));
+        ApplyPlayPauseTip();
+    }
+
+    private void ApplyPlayPauseTip()
+    {
+        if (_hotkeys is null)
+        {
+            return;
+        }
+        var playing = _viewModel?.IsPlaying ?? false;
+        var tip = playing
+            ? HotkeyLabels.Tip(HotkeyLabels.Label("pause"), _hotkeys.GestureFor("pause"))
+            : HotkeyLabels.Tip(HotkeyLabels.Label("play"), _hotkeys.GestureFor("play"));
+        ToolTip.SetTip(PlayPauseButton, tip);
+    }
 
     internal bool IsActionPopupOpen => _actionPopup?.IsOpen == true;
 
@@ -133,6 +164,11 @@ public partial class PlaybackHeader : UserControl
         if (e.PropertyName is nameof(TransportViewModel.Markers) or nameof(TransportViewModel.CurrentDuration))
         {
             DrawMarkers();
+            return;
+        }
+        if (e.PropertyName == nameof(TransportViewModel.IsPlaying))
+        {
+            ApplyPlayPauseTip();
             return;
         }
         if (e.PropertyName == nameof(TransportViewModel.CurrentTrackId)

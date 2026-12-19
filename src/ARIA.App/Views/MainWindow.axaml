@@ -62,9 +62,10 @@
       <Setter Property="Background" Value="{StaticResource BrushLine}"/>
     </Style>
   </Window.Styles>
-  <Grid RowDefinitions="Auto,*,Auto" Margin="20,16,20,0">
-    <views:PlaybackHeader x:Name="PlaybackHeader" Grid.Row="0" Margin="0,0,0,12" />
-    <SplitView Grid.Row="1" x:Name="ScriptDrawer" PanePlacement="Right" DisplayMode="Overlay"
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <views:Masthead x:Name="Masthead" Grid.Row="0" />
+    <views:PlaybackHeader x:Name="PlaybackHeader" Grid.Row="1" />
+    <SplitView Grid.Row="2" x:Name="ScriptDrawer" PanePlacement="Right" DisplayMode="Overlay"
                OpenPaneLength="340" IsPaneOpen="False">
       <SplitView.Pane>
         <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1,0,0,0">
@@ -96,7 +97,7 @@
       <views:QueueColumn Grid.Column="2" x:Name="QueueColumn" IsVisible="False" />
       </Grid>
     </SplitView>
-    <views:TransportBar x:Name="TransportBar" Grid.Row="2" Margin="-20,12,-20,0" />
-    <Border x:Name="FocusSink" Grid.RowSpan="3" Width="0" Height="0" Focusable="True" IsHitTestVisible="False"/>
+    <views:TransportBar x:Name="TransportBar" Grid.Row="3" />
+    <Border x:Name="FocusSink" Grid.RowSpan="4" Width="0" Height="0" Focusable="True" IsHitTestVisible="False"/>
   </Grid>
 </Window>

@@ -59,7 +59,24 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     private string rejectNotice = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StatusLabel))]
     private string statusText = "STOP";
+
+    public string StatusLabel => StatusText switch
+    {
+        "PLAY" => "В ЭФИРЕ",
+        "PAUSE" => "ПАУЗА",
+        "PANIC" => "ПАНИКА",
+        _ => "СТОП",
+    };
+
+    public string ElapsedText => _trackElapsedText;
+
+    public string DurationText => CurrentDuration > TimeSpan.Zero ? Format(CurrentDuration) : "--:--";
+
+    public string TrackTimeText => $"{ElapsedText} / {DurationText}";
+
+    public string WallClockText => _timeOfDayText;
 
     [ObservableProperty]
     private string displayName = "—";
@@ -170,6 +187,8 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
                 Remaining = "--:--";
                 _trackElapsedText = "--:--";
                 PositionFraction = 0;
+                OnPropertyChanged(nameof(ElapsedText));
+                OnPropertyChanged(nameof(TrackTimeText));
                 RefreshTimerSubText();
             }));
         }
@@ -206,6 +225,9 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
 
     public string VolumeDbText =>
         string.Create(CultureInfo.InvariantCulture, $"Громкость — {_masterGainDb:F1} дБ");
+
+    public string VolumeDbShortText =>
+        string.Create(CultureInfo.InvariantCulture, $"{_masterGainDb:F1} дБ").Replace('-', '−');
 
     public string VolumePercentText => $"{_volumePercent:F0}%";
 
@@ -248,6 +270,7 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     public void RefreshWallClock()
     {
         _timeOfDayText = DateTime.Now.ToString("HH:mm:ss");
+        OnPropertyChanged(nameof(WallClockText));
         RefreshTimerSubText();
     }
 
@@ -432,6 +455,8 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
         CurrentTrackId = state.Current?.TrackId;
         CurrentEntryId = state.Current?.EntryId;
         CurrentDuration = state.Current?.Duration ?? TimeSpan.Zero;
+        OnPropertyChanged(nameof(DurationText));
+        OnPropertyChanged(nameof(TrackTimeText));
         var currentMarkers = state.Current?.Markers ?? default;
         Markers = currentMarkers.IsDefaultOrEmpty ? [] : currentMarkers;
         NextLine = state.Next is null ? "—" : Truncate($"Далее: {TrackDisplay(state.Next)}");
@@ -458,6 +483,7 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
         _volumePercent = DbToPercent(state.MasterGainDb);
         OnPropertyChanged(nameof(VolumePercent));
         OnPropertyChanged(nameof(VolumeDbText));
+        OnPropertyChanged(nameof(VolumeDbShortText));
         OnPropertyChanged(nameof(VolumePercentText));
         Muted = state.Muted;
     }
@@ -466,6 +492,8 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     {
         Remaining = Format(snapshot.Remaining);
         _trackElapsedText = Format(snapshot.FilePosition);
+        OnPropertyChanged(nameof(ElapsedText));
+        OnPropertyChanged(nameof(TrackTimeText));
         var total = (snapshot.Deck.CueOut ?? snapshot.Deck.Duration).TotalSeconds;
         PositionFraction = total > 0 ? Math.Clamp(snapshot.FilePosition.TotalSeconds / total, 0.0, 1.0) : 0.0;
         RefreshTimerSubText();

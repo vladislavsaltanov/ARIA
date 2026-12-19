@@ -25,11 +25,17 @@ public sealed class TransportBarHeadlessTests
 
             var bar = window.FindControl<Views.TransportBar>("TransportBar");
             Assert.NotNull(bar);
-            Assert.NotNull(bar.FindControl<Avalonia.Controls.Button>("PlayPauseButton"));
-            Assert.NotNull(bar.FindControl<Avalonia.Controls.Button>("StopButton"));
-            Assert.NotNull(bar.FindControl<Avalonia.Controls.Button>("NextButton"));
             Assert.NotNull(bar.FindControl<Avalonia.Controls.Button>("MuteButton"));
             Assert.NotNull(bar.FindControl<Avalonia.Controls.Button>("PanicButton"));
+            var header = window.FindControl<Views.PlaybackHeader>("PlaybackHeader");
+            Assert.NotNull(header);
+            Assert.NotNull(header.FindControl<Avalonia.Controls.Button>("PlayPauseButton"));
+            Assert.NotNull(header.FindControl<Avalonia.Controls.Button>("StopButton"));
+            Assert.NotNull(header.FindControl<Avalonia.Controls.Button>("NextButton"));
+            var masthead = window.FindControl<Views.Masthead>("Masthead");
+            Assert.NotNull(masthead);
+            Assert.NotNull(masthead.FindControl<Avalonia.Controls.Button>("LockIcon"));
+            Assert.NotNull(masthead.FindControl<Avalonia.Controls.Button>("SettingsButton"));
             Assert.NotNull(window.FindControl<Views.RailProjects>("RailProjects"));
             Assert.Null(window.FindControl<Avalonia.Controls.Control>("LibrarySection"));
             Assert.NotNull(window.FindControl<Views.ProjectCenter>("ProjectCenter"));
@@ -147,9 +153,9 @@ public sealed class TransportBarHeadlessTests
             using var viewModel = new ViewModels.TransportViewModel(bus);
             var window = new MainWindow(null) { DataContext = viewModel };
             window.Show();
-            var bar = window.FindControl<TransportBar>("TransportBar");
-            Assert.NotNull(bar);
-            var notice = bar!.FindControl<TextBlock>("RejectNotice");
+            var header = window.FindControl<PlaybackHeader>("PlaybackHeader");
+            Assert.NotNull(header);
+            var notice = header!.FindControl<TextBlock>("RejectNotice");
             Assert.NotNull(notice);
             Assert.False(notice!.IsVisible);
 

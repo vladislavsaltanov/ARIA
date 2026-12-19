@@ -3,7 +3,6 @@ namespace Aria.App.Tests;
 using Aria.App.Views;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.VisualTree;
 
@@ -18,38 +17,47 @@ public sealed class TransportBarLayoutTests
     }
 
     [Fact]
-    public async Task ProgressStrip_StaysAbove_TrackNameRow()
+    public async Task Deck_ControlsAndWave_StayInsideHeader_AtDefaultAndMinSize()
     {
-        var stripHeight = 0.0;
-        var stripBottom = double.MaxValue;
-        var nameTop = double.MinValue;
-        await _session.Dispatch(() =>
+        foreach (var (width, height) in new[] { (1440.0, 900.0), (1100.0, 700.0) })
         {
-            var window = new MainWindow(null);
-            window.Show();
-            window.Measure(new Size(1440, 900));
-            window.Arrange(new Rect(0, 0, 1440, 900));
-            var bar = window.FindControl<TransportBar>("TransportBar");
-            Assert.NotNull(bar);
-            var grid = bar.GetVisualDescendants().OfType<Grid>()
-                .First(g => g.RowDefinitions.Count == 3 && g.Parent is Border);
-            var strip = grid.Children.OfType<ProgressBar>().First(p => Grid.GetRow(p) == 0);
-            var names = grid.Children.OfType<StackPanel>().First(p => Grid.GetRow(p) == 1);
-            var stripRect = ToBarRect(strip, bar);
-            var namesRect = ToBarRect(names, bar);
-            stripHeight = stripRect.Height;
-            stripBottom = stripRect.Bottom;
-            nameTop = namesRect.Top;
-            window.Close();
-            return 0;
-        }, CancellationToken.None);
+            await _session.Dispatch(() =>
+            {
+                var window = new MainWindow(null);
+                window.Show();
+                window.Width = width;
+                window.Height = height;
+                window.Measure(new Size(width, height));
+                window.Arrange(new Rect(0, 0, width, height));
+                window.UpdateLayout();
+                var header = window.FindControl<PlaybackHeader>("PlaybackHeader");
+                Assert.NotNull(header);
+                var headerRect = ToRect(header, window);
+                Assert.True(headerRect.Height > 100, $"deck height {headerRect.Height}");
 
-        Assert.True(stripHeight > 0);
-        Assert.True(stripBottom <= nameTop);
+                foreach (var name in new[] { "DeckTitle", "PlayPauseButton", "StopButton", "NextButton", "WaveformStrip", "TrackTimeText", "DeckRemainingText" })
+                {
+                    var control = header.GetVisualDescendants().OfType<Control>().First(c => c.Name == name);
+                    var rect = ToRect(control, header);
+                    Assert.True(rect.Top >= -0.5, $"{name} above deck at {width}x{height}: {rect}");
+                    Assert.True(rect.Bottom <= headerRect.Height + 0.5, $"{name} overflows deck at {width}x{height}: {rect}");
+                    Assert.True(rect.Left >= -0.5, $"{name} left of deck at {width}x{height}: {rect}");
+                    Assert.True(rect.Right <= headerRect.Width + 0.5, $"{name} right of deck at {width}x{height}: {rect}");
+                }
+
+                var buttons = new[] { "PlayPauseButton", "StopButton", "NextButton" }
+                    .Select(name => ToRect(header.GetVisualDescendants().OfType<Control>().First(c => c.Name == name), header))
+                    .ToArray();
+                var wave = ToRect(header.GetVisualDescendants().OfType<Control>().First(c => c.Name == "WaveformStrip"), header);
+                Assert.True(buttons[0].Right <= wave.Left + 0.5, $"transport overlaps wave at {width}x{height}");
+                window.Close();
+                return 0;
+            }, CancellationToken.None);
+        }
     }
 
     [Fact]
-    public async Task TransportBar_ClustersShareHeight_AndNothingOverflows_AtDefaultAndMinSize()
+    public async Task Footer_MetersAndControls_FitInsideBar_AtDefaultAndMinSize()
     {
         foreach (var (width, height) in new[] { (1440.0, 900.0), (1100.0, 700.0) })
         {
@@ -64,49 +72,28 @@ public sealed class TransportBarLayoutTests
                 window.UpdateLayout();
                 var bar = window.FindControl<TransportBar>("TransportBar");
                 Assert.NotNull(bar);
-                var barRect = ToBarRect(bar, window);
+                var barRect = ToRect(bar, window);
+                Assert.InRange(barRect.Height, 60.0, 76.0);
 
-                var clusters = bar.GetVisualDescendants().OfType<Border>()
-                    .Where(b => b.Classes.Contains("cluster") && b.IsVisible).ToList();
-                Assert.NotEmpty(clusters);
-                var clusterHeights = clusters.Select(c => c.Bounds.Height).ToList();
-                Assert.All(clusterHeights, h => Assert.InRange(h, 44.0, 60.0));
-                Assert.All(clusterHeights, h => Assert.Equal(clusterHeights[0], h, 3));
-
-                var meters = bar.FindControl<Border>("MetersCluster");
-                Assert.NotNull(meters);
-                foreach (var child in meters.GetVisualDescendants().OfType<Control>())
+                foreach (var name in new[] { "LufsValue", "LufsBar", "LevelLeftBar", "LevelRightBar", "MuteButton", "PanicButton" })
                 {
-                    var rect = ToBarRect(child, bar);
-                    if (rect.Height <= 0 || rect.Width <= 0)
-                    {
-                        continue;
-                    }
-                    Assert.True(rect.Top >= -0.5, $"meters child above bar at {width}x{height}: {rect}");
-                    Assert.True(rect.Bottom <= barRect.Height + 0.5, $"meters child overflows bar at {width}x{height}: {rect} > {barRect.Height}");
+                    var control = bar.GetVisualDescendants().OfType<Control>().First(c => c.Name == name);
+                    var rect = ToRect(control, bar);
+                    Assert.True(rect.Top >= -0.5, $"{name} above footer at {width}x{height}: {rect}");
+                    Assert.True(rect.Bottom <= barRect.Height + 0.5, $"{name} overflows footer at {width}x{height}: {rect}");
+                    Assert.True(rect.Left >= -0.5, $"{name} left of footer at {width}x{height}: {rect}");
+                    Assert.True(rect.Right <= barRect.Width + 0.5, $"{name} right of footer at {width}x{height}: {rect}");
                 }
 
-                var grid = bar.GetVisualDescendants().OfType<Grid>()
-                    .First(g => g.RowDefinitions.Count == 3 && g.Parent is Border);
-                var names = grid.Children.OfType<StackPanel>().First(p => Grid.GetRow(p) == 1);
-                var controls = grid.Children.OfType<Grid>().First(g => Grid.GetRow(g) == 2);
-                var namesRect = ToBarRect(names, bar);
-                var controlsRect = ToBarRect(controls, bar);
-                Assert.True(namesRect.Bottom <= controlsRect.Top + 0.5, $"header overlaps controls at {width}x{height}: {namesRect.Bottom} > {controlsRect.Top}");
-
-                foreach (var button in new[] { "PlayPauseButton", "StopButton", "NextButton", "MuteButton", "LockIcon", "SettingsButton", "PanicButton" })
-                {
-                    var control = bar.GetVisualDescendants().OfType<Button>().First(b => b.Name == button);
-                    var rect = ToBarRect(control, bar);
-                    Assert.True(rect.Bottom <= barRect.Height + 0.5, $"{button} overflows bar at {width}x{height}: {rect.Bottom} > {barRect.Height}");
-                }
-
+                var panic = ToRect(bar.GetVisualDescendants().OfType<Control>().First(c => c.Name == "PanicButton"), bar);
+                var meter = ToRect(bar.GetVisualDescendants().OfType<Control>().First(c => c.Name == "LufsBar"), bar);
+                Assert.True(panic.Left > meter.Right, $"PANIC overlaps meters at {width}x{height}");
                 window.Close();
                 return 0;
             }, CancellationToken.None);
         }
     }
 
-    private static Rect ToBarRect(Control control, Control bar) =>
-        new(control.TranslatePoint(new Point(0, 0), bar) ?? new Point(0, 0), control.Bounds.Size);
+    private static Rect ToRect(Control control, Control relativeTo) =>
+        new(control.TranslatePoint(new Point(0, 0), relativeTo) ?? new Point(0, 0), control.Bounds.Size);
 }

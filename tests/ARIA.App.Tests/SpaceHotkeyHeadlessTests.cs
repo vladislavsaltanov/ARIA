@@ -35,7 +35,7 @@ public sealed class SpaceHotkeyHeadlessTests
             var window = new MainWindow(null) { DataContext = viewModel };
             window.Show();
 
-            var button = window.FindControl<TransportBar>("TransportBar")?.FindControl<Button>("PlayPauseButton");
+            var button = window.FindControl<PlaybackHeader>("PlaybackHeader")?.FindControl<Button>("PlayPauseButton");
             Assert.NotNull(button);
             var clicks = 0;
             button.Click += (_, _) => clicks++;

@@ -16,4 +16,5 @@
   <StreamGeometry x:Key="icon_script">F0 M6,2.5 h9.2 l4.3,4.3 v14.7 h-13.5 Z M8.4,10.2 h8 v1.6 h-8 Z M8.4,13.6 h8 v1.6 h-8 Z M8.4,17 h5.2 v1.6 h-5.2 Z</StreamGeometry>
   <StreamGeometry x:Key="icon_import">F1 M11,2 h2 v9 h-2 Z M6,10 H18 L12,17 Z M3,15 h2.2 v4.8 h13.6 V15 H21 v7 H3 Z</StreamGeometry>
   <StreamGeometry x:Key="icon_export">F1 M11,9 h2 v6 h-2 Z M6,10 H18 L12,3 Z M3,15 h2.2 v4.8 h13.6 V15 H21 v7 H3 Z</StreamGeometry>
+  <StreamGeometry x:Key="icon_reset">F1 M6.8,8.2 A6.4,6.4 0 1 1 5.4,13 M7,4.6 v3.7 H3.3</StreamGeometry>
 </ResourceDictionary>
