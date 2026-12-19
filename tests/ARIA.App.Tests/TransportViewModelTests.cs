@@ -74,6 +74,70 @@ public sealed class TransportViewModelTests
         Assert.Equal("PANIC", vm.StatusText);
     }
 
+    [Theory]
+    [InlineData("locked", "Управление заблокировано — снимите блокировку")]
+    [InlineData("panicked", "После PANIC нажмите Play")]
+    [InlineData("superseded-by-panic", "Команда отменена: сработал PANIC")]
+    [InlineData("internal-error", "Внутренняя ошибка команды — смотрите лог")]
+    [InlineData("nothing-to-play", "Нечего играть: плейлист пуст")]
+    [InlineData("something-new", "Команда отклонена")]
+    public void RejectNoticeText_MapsReasonsToHumanMessages(string reason, string expected) =>
+        Assert.Equal(expected, TransportViewModel.RejectNoticeText(reason));
+
+    [Fact]
+    public void Rejected_Locked_ShowsNotice()
+    {
+        using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+        using var vm = new TransportViewModel(bus);
+        bus.Submit(new ClientId("desktop-playlists"), 1, new SetLocked(true));
+
+        vm.PlayCommand.Execute(null);
+
+        Assert.Equal("Управление заблокировано — снимите блокировку", vm.RejectNotice);
+    }
+
+    [Fact]
+    public void Rejected_Panicked_ShowsPlayHint()
+    {
+        using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+        using var vm = new TransportViewModel(bus);
+        vm.PanicCommand.Execute(null);
+
+        vm.NextCommand.Execute(null);
+
+        Assert.Equal("После PANIC нажмите Play", vm.RejectNotice);
+    }
+
+    [Fact]
+    public void Rejected_RemoteClient_DoesNotShowNotice()
+    {
+        using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+        using var vm = new TransportViewModel(bus);
+        bus.Submit(new ClientId("setup"), 1, new SetLocked(true));
+
+        bus.Submit(new ClientId("pult-abc123"), 1, new Play());
+
+        Assert.Equal(string.Empty, vm.RejectNotice);
+    }
+
+    [Fact]
+    public async Task RejectedNotice_ClearsAfterTtl()
+    {
+        using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+        using var vm = new TransportViewModel(bus, rejectNoticeTtl: TimeSpan.FromMilliseconds(30));
+        bus.Submit(new ClientId("setup"), 1, new SetLocked(true));
+        vm.PlayCommand.Execute(null);
+        Assert.NotEqual(string.Empty, vm.RejectNotice);
+
+        var deadline = DateTime.UtcNow.AddSeconds(2);
+        while (vm.RejectNotice != string.Empty && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+        }
+
+        Assert.Equal(string.Empty, vm.RejectNotice);
+    }
+
     [Fact]
     public void Lock_ToggleLock_DispatchesShowCommand_ButtonsStayEnabled()
     {

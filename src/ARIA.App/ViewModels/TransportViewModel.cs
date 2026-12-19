@@ -16,6 +16,7 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
 {
     private const double VolumeMinDb = -80.0;
     private const double VolumeMaxDb = 12.0;
+    private static readonly TimeSpan DefaultRejectNoticeTtl = TimeSpan.FromSeconds(4);
     private static SolidColorBrush CreateFgBrush() => new(Color.Parse("#ECECEC"));
     private readonly SolidColorBrush _brushFg = CreateFgBrush();
     private static SolidColorBrush CreateDimBrush() => new(Color.Parse("#8A8A8A"));
@@ -51,6 +52,11 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     private LufsMeterZones _zones = LufsMeterZones.Default;
     private string _trackElapsedText = "--:--";
     private string _timeOfDayText = "--:--:--";
+    private readonly TimeSpan _rejectNoticeTtl;
+    private CancellationTokenSource? _rejectNoticeCts;
+
+    [ObservableProperty]
+    private string rejectNotice = string.Empty;
 
     [ObservableProperty]
     private string statusText = "STOP";
@@ -144,12 +150,14 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
         SynchronizationContext? sync = null,
         MeterMonitor? meters = null,
         Func<ImmutableArray<Track>>? trackSource = null,
-        AppSettings? rowSettings = null)
+        AppSettings? rowSettings = null,
+        TimeSpan? rejectNoticeTtl = null)
     {
         _bus = bus;
         _trackSource = trackSource;
         _rowSettings = rowSettings ?? AppSettings.Default;
         _meterSmoothing = _rowSettings.EffectiveMeterSmoothing;
+        _rejectNoticeTtl = rejectNoticeTtl ?? DefaultRejectNoticeTtl;
         _sync = sync;
         _subscription = bus.Subscribe(ApplyEvent);
         if (monitor is not null)
@@ -242,6 +250,9 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _rejectNoticeCts?.Cancel();
+        _rejectNoticeCts?.Dispose();
+        _rejectNoticeCts = null;
         _subscription.Dispose();
         _monitorSubscription?.Dispose();
         if (_meters is not null)
@@ -320,8 +331,57 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
             case MixerDelta mixer:
                 Post(() => ApplyMixer(mixer.State));
                 break;
+            case Rejected rejected:
+                Post(() => ApplyRejected(rejected));
+                break;
         }
     }
+
+    private void ApplyRejected(Rejected rejected)
+    {
+        if (!rejected.Client.Value.StartsWith("desktop", StringComparison.Ordinal)
+            && rejected.Client.Value != "app")
+        {
+            return;
+        }
+        RejectNotice = RejectNoticeText(rejected.Reason);
+        _rejectNoticeCts?.Cancel();
+        _rejectNoticeCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _rejectNoticeCts = cts;
+        _ = ClearRejectNoticeAfterDelayAsync(cts);
+    }
+
+    private async Task ClearRejectNoticeAfterDelayAsync(CancellationTokenSource cts)
+    {
+        try
+        {
+            await Task.Delay(_rejectNoticeTtl, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        Post(() =>
+        {
+            if (!cts.IsCancellationRequested && ReferenceEquals(_rejectNoticeCts, cts))
+            {
+                RejectNotice = string.Empty;
+            }
+        });
+    }
+
+    internal static string RejectNoticeText(string reason) => reason switch
+    {
+        "locked" => "Управление заблокировано — снимите блокировку",
+        "panicked" => "После PANIC нажмите Play",
+        "superseded-by-panic" => "Команда отменена: сработал PANIC",
+        "internal-error" => "Внутренняя ошибка команды — смотрите лог",
+        "nothing-to-play" => "Нечего играть: плейлист пуст",
+        "not-playing" => "Сейчас ничего не играет",
+        "nothing-to-seek" => "Нечего перематывать",
+        _ => "Команда отклонена",
+    };
 
     public void UpdateRowSettings(AppSettings settings)
     {

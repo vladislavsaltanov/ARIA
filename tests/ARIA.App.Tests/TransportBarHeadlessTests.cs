@@ -138,6 +138,31 @@ public sealed class TransportBarHeadlessTests
         }, CancellationToken.None);
     }
 
+    [Fact]
+    public async Task TransportBar_ShowsRejectNotice_WhenBound()
+    {
+        await _session.Dispatch(() =>
+        {
+            using var bus = new Core.Runtime.CommandBus(new ShowControllerStub(), Core.Runtime.BusMode.Inline);
+            using var viewModel = new ViewModels.TransportViewModel(bus);
+            var window = new MainWindow(null) { DataContext = viewModel };
+            window.Show();
+            var bar = window.FindControl<TransportBar>("TransportBar");
+            Assert.NotNull(bar);
+            var notice = bar!.FindControl<TextBlock>("RejectNotice");
+            Assert.NotNull(notice);
+            Assert.False(notice!.IsVisible);
+
+            viewModel.RejectNotice = "Управление заблокировано — снимите блокировку";
+
+            Assert.True(notice.IsVisible);
+            Assert.Equal("Управление заблокировано — снимите блокировку", notice.Text);
+
+            window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
     private sealed class ShowControllerStub : Core.Runtime.IShowHandler
     {
         private readonly Core.State.ShowSnapshot _snapshot = new(

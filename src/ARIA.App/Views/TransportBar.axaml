@@ -116,6 +116,9 @@
           <StackPanel Grid.Column="0" VerticalAlignment="Center">
             <TextBlock Text="{Binding DisplayName}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
             <TextBlock Text="{Binding NextLine}" FontSize="13" Foreground="{StaticResource BrushDim}" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="RejectNotice" Text="{Binding RejectNotice}" FontSize="12" Foreground="{StaticResource BrushSignal}"
+                       Margin="0,3,0,0" TextTrimming="CharacterEllipsis"
+                       IsVisible="{Binding RejectNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center" Margin="16,0,0,0">
             <TextBlock Text="{Binding RemainingText}" Classes="barValue" FontSize="13"
