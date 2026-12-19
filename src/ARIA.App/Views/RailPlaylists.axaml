@@ -74,7 +74,7 @@
         <TextBlock x:Name="RailTitle" Text="ПРОЕКТЫ" Classes="railMicro" VerticalAlignment="Center"/>
         <Button x:Name="RailExpandButton" Grid.ColumnSpan="2" Classes="railChip" HorizontalAlignment="Center" IsVisible="False"
                 Click="OnRailExpandClick" ToolTip.Tip="Показать панель проектов">
-          <Path Data="{StaticResource icon_chevron_right_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="14" Height="14"/>
+          <Path Data="{StaticResource icon_chevron_right_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="14" Height="14"/>
         </Button>
         <StackPanel x:Name="RailActions" Grid.Column="1" Orientation="Horizontal" Spacing="2">
           <Button x:Name="RailImportButton" Classes="railChip" ToolTip.Tip="Импорт проекта">
@@ -85,7 +85,7 @@
                 <MenuItem Header="Папка проекта…" Command="{Binding ImportProjectFolderCommand}"/>
               </MenuFlyout>
             </Button.Flyout>
-            <Path Data="{StaticResource icon_import_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="14" Height="14"/>
+            <Path Data="{StaticResource icon_import_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="14" Height="14"/>
           </Button>
           <Button x:Name="RailExportButton" Classes="railChip" ToolTip.Tip="Экспорт проекта">
             <Button.Flyout>
@@ -95,10 +95,10 @@
                 <MenuItem Header="Проект в папку…" Command="{Binding ExportProjectToFolderCommand}"/>
               </MenuFlyout>
             </Button.Flyout>
-            <Path Data="{StaticResource icon_export_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="14" Height="14"/>
+            <Path Data="{StaticResource icon_export_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="14" Height="14"/>
           </Button>
           <Button Classes="railChip" Command="{Binding CreateProjectCommand}" ToolTip.Tip="Новый проект">
-            <Path Data="{StaticResource icon_plus_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="14" Height="14"/>
+            <Path Data="{StaticResource icon_plus_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="14" Height="14"/>
           </Button>
         </StackPanel>
       </Grid>
@@ -117,7 +117,7 @@
                 </ContextMenu>
               </Border.ContextMenu>
               <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                <Path Data="{StaticResource icon_folder_line}" Fill="Transparent" Stroke="{StaticResource BrushDim}" StrokeThickness="1.7" StrokeLineCap="Round" Width="14" Height="14" VerticalAlignment="Center"/>
+                <Path Data="{StaticResource icon_folder_line}" Fill="Transparent" Stroke="{StaticResource BrushDim}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center"/>
                 <TextBlock Classes="projName" Text="{Binding Name}" FontSize="13" Foreground="{StaticResource BrushFg2}" VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis"/>
               </StackPanel>

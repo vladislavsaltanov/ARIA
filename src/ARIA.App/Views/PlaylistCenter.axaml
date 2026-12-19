@@ -234,26 +234,26 @@
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
           <Button x:Name="SearchToggleButton" Classes="chipIcon" Click="OnSearchToggleClick" ToolTip.Tip="Поиск по списку">
-            <Path Data="{StaticResource icon_search_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="15" Height="15"/>
+            <Path Data="{StaticResource icon_search_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="15" Height="15"/>
           </Button>
           <Button x:Name="ImportAudioButton" Classes="chip"
                   Command="{Binding ImportAudioCommand}" ToolTip.Tip="Импорт аудио в проект · папка и проект — ПКМ по списку"
                   VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <Path Data="{StaticResource icon_plus_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="12" Height="12" VerticalAlignment="Center"/>
+              <Path Data="{StaticResource icon_plus_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="12" Height="12" VerticalAlignment="Center"/>
               <TextBlock Text="Аудио" FontSize="12" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
           <Button x:Name="ScenarioButton" Classes="ghost" Click="OnScenarioClick" ToolTip.Tip="Сценарий — Ctrl+T" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <Path Data="{StaticResource icon_script_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="14" Height="14" VerticalAlignment="Center"/>
+              <Path Data="{StaticResource icon_script_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center"/>
               <TextBlock Text="Сценарий" FontSize="12" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
           <Button x:Name="AddNoteButton" Classes="ghost" Click="OnAddNoteClick" ToolTip.Tip="Заметка — текстовая строка в плейлисте"
                   VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <Path Data="{StaticResource icon_note_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="14" Height="14" VerticalAlignment="Center"/>
+              <Path Data="{StaticResource icon_note_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="14" Height="14" VerticalAlignment="Center"/>
               <TextBlock Text="Заметка" FontSize="12" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
@@ -276,7 +276,7 @@
                    Background="Transparent" BorderThickness="0" FontSize="12" MinHeight="28" Padding="4,4"
                    KeyDown="OnSearchBoxKeyDown"/>
           <Button Grid.Column="1" Classes="chipIcon" Width="26" Height="26" Click="OnSearchCloseClick" ToolTip.Tip="Закрыть поиск">
-            <Path Data="{StaticResource icon_x_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="11" Height="11"/>
+            <Path Data="{StaticResource icon_x_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="11" Height="11"/>
           </Button>
         </Grid>
       </Border>
@@ -366,7 +366,7 @@
                   <Path Grid.Column="4" Classes="wave" Data="{Binding Waveform}" Stretch="Fill" Width="120" Height="22"
                         HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0"/>
                   <Panel Grid.Column="5">
-                    <Path Data="{StaticResource icon_warning_line}" Fill="Transparent" Stroke="{StaticResource BrushFaulted}" StrokeThickness="1.7" StrokeLineCap="Round" Width="15" Height="15" VerticalAlignment="Center" HorizontalAlignment="Right"
+                    <Path Data="{StaticResource icon_warning_line}" Fill="Transparent" Stroke="{StaticResource BrushFaulted}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="15" Height="15" VerticalAlignment="Center" HorizontalAlignment="Right"
                               Margin="4,0,2,0" IsVisible="{Binding IsFaulted}"
                               Tapped="OnFaultIconTapped" ToolTip.Tip="Трек не загрузился — показать причину"/>
                     <Button Classes="rowMore" Click="OnRowMoreClick" IsVisible="{Binding !IsFaulted}"
@@ -422,8 +422,8 @@
       <StackPanel Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="0,-20,0,0"
                   IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNull}}">
         <Panel Width="26" Height="26" HorizontalAlignment="Center">
-          <Path Data="{StaticResource icon_list_lines}" Fill="Transparent" Stroke="{StaticResource BrushFaint}" StrokeThickness="1.7" StrokeLineCap="Round" Width="26" Height="26"/>
-          <Path Data="{StaticResource icon_list_dots}" Fill="{StaticResource BrushFaint}" Width="26" Height="26"/>
+          <Path Data="{StaticResource icon_list_lines}" Fill="Transparent" Stroke="{StaticResource BrushFaint}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="26" Height="26"/>
+          <Path Data="{StaticResource icon_list_dots}" Fill="{StaticResource BrushFaint}" Width="26" Height="26" Stretch="Uniform"/>
         </Panel>
         <TextBlock Text="Проектов нет" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center"/>
         <TextBlock Text="Создайте проект кнопкой «+» в рейле «Проекты»" FontSize="12"

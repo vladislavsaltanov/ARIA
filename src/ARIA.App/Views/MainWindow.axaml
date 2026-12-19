@@ -135,8 +135,8 @@
                       Click="OnQueueJumpClick">
                 <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
                   <Panel x:Name="QueueIcon" Width="15" Height="15" VerticalAlignment="Center">
-                    <Path Data="{StaticResource icon_list_lines}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="15" Height="15"/>
-                    <Path Data="{StaticResource icon_list_dots}" Fill="{Binding $parent[Button].Foreground}" Width="15" Height="15"/>
+                    <Path Data="{StaticResource icon_list_lines}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="15" Height="15"/>
+                    <Path Data="{StaticResource icon_list_dots}" Fill="{Binding $parent[Button].Foreground}" Width="15" Height="15" Stretch="Uniform"/>
                   </Panel>
                   <TextBlock x:Name="QueueLabel" Grid.Column="1" Text="Очередь" FontSize="13" FontWeight="Medium" VerticalAlignment="Center" Margin="9,0,0,0"/>
                   <Border Grid.Column="2" x:Name="QueueBadge" Background="{StaticResource BrushRaise}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
@@ -145,7 +145,7 @@
                 </Grid>
               </Button>
               <Button Grid.Column="1" x:Name="RailCollapseButton" Classes="railToggle" Click="OnRailCollapseClick" ToolTip.Tip="Свернуть панель проектов">
-                <Path Data="{StaticResource icon_chevron_left_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="14" Height="14"/>
+                <Path Data="{StaticResource icon_chevron_left_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="14" Height="14"/>
               </Button>
             </Grid>
           </Border>

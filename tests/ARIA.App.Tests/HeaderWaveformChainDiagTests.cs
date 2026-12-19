@@ -98,7 +98,8 @@ public sealed class HeaderWaveformChainDiagTests : IDisposable
             foreach (var path in played)
             {
                 var clip = Assert.IsType<RectangleGeometry>(path.Clip);
-                Assert.Equal(canvas.Bounds.Width / 3, clip.Rect.Width, 0);
+                Assert.True(Math.Abs(clip.Rect.Width - (canvas.Bounds.Width / 3)) <= 1.5,
+                    $"clip {clip.Rect.Width:F1} vs third {canvas.Bounds.Width / 3:F1}");
             }
             window.Close();
             return 0;

@@ -270,6 +270,19 @@ public sealed class TransportViewModelTests
     }
 
     [Fact]
+    public void Lufs_AtFloor_ShowsDash()
+    {
+        using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+        var meters = new MeterMonitor();
+        using var vm = new TransportViewModel(bus, null, null, meters);
+
+        meters.Publish(-70.0);
+
+        Assert.Equal("—", vm.LufsText);
+        Assert.Equal(0, vm.LufsLevel);
+    }
+
+    [Fact]
     public void Levels_PublishChannelPeaksAndClip()
     {
         using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
@@ -332,7 +345,7 @@ public sealed class TransportViewModelTests
     }
 
     [Fact]
-    public void Lufs_Panicked_ShowsMuted()
+    public void Lufs_Panicked_ShowsDash()
     {
         using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
         var meters = new MeterMonitor();
@@ -341,7 +354,7 @@ public sealed class TransportViewModelTests
 
         vm.PanicCommand.Execute(null);
 
-        Assert.Equal("MUTED", vm.LufsText);
+        Assert.Equal("—", vm.LufsText);
         Assert.Equal(0, vm.LufsLevel);
     }
 

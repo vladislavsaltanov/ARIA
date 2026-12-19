@@ -595,7 +595,7 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     {
         if (Panicked)
         {
-            LufsText = "MUTED";
+            LufsText = "—";
             LufsLevel = 0;
             LufsHot = false;
             LufsBarBrush = _brushFg;
@@ -623,8 +623,9 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
             _shownRight = 0;
             return;
         }
-        LufsText = _lastLufs.ToString("F1", CultureInfo.InvariantCulture);
-        _shownLufsLevel = SmoothLevel(_shownLufsLevel, Math.Clamp((_lastLufs + 60.0) / 60.0, 0.0, 1.0), elapsedMs, _meterSmoothing.ReleaseMs, _meterSmoothing.Enabled);
+        var atFloor = _lastLufs <= -69.9;
+        LufsText = atFloor ? "—" : _lastLufs.ToString("F1", CultureInfo.InvariantCulture);
+        _shownLufsLevel = SmoothLevel(_shownLufsLevel, atFloor ? 0 : Math.Clamp((_lastLufs + 60.0) / 60.0, 0.0, 1.0), elapsedMs, _meterSmoothing.ReleaseMs, _meterSmoothing.Enabled);
         LufsLevel = _shownLufsLevel;
         LufsBarBrush = ZoneBrush(_lastLufs, _zones);
         LufsHot = ReferenceEquals(LufsBarBrush, _brushFaulted);

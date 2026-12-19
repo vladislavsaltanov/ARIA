@@ -164,8 +164,8 @@
       <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
         <Button x:Name="MuteButton" Classes="footerIcon" Command="{Binding ToggleMuteCommand}" ToolTip.Tip="Выключить / вернуть звук">
           <Panel>
-            <Path Data="{StaticResource icon_volume_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="17" Height="17" IsVisible="{Binding !Muted}"/>
-            <Path Data="{StaticResource icon_volume_off_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Width="17" Height="17" IsVisible="{Binding Muted}"/>
+            <Path Data="{StaticResource icon_volume_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="17" Height="17" IsVisible="{Binding !Muted}"/>
+            <Path Data="{StaticResource icon_volume_off_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="17" Height="17" IsVisible="{Binding Muted}"/>
           </Panel>
         </Button>
         <Grid Width="140" Height="28" VerticalAlignment="Center">
