@@ -7,10 +7,10 @@
     <Style Selector="Border.qRow">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
-      <Setter Property="BorderThickness" Value="2,0,0,0"/>
+      <Setter Property="BorderThickness" Value="1"/>
     </Style>
     <Style Selector="Border.qRow:pointerover">
-      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+      <Setter Property="Background" Value="{StaticResource BrushPanel2}"/>
     </Style>
     <Style Selector="ListBox#QueueList ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="Transparent"/>
@@ -18,14 +18,26 @@
     <Style Selector="Border.qRow.current">
       <Setter Property="Background" Value="#1D180E"/>
       <Setter Property="BorderBrush" Value="#29F2A93B"/>
-      <Setter Property="BorderThickness" Value="2,0,0,0"/>
     </Style>
     <Style Selector="Border.qRow.current PathIcon">
       <Setter Property="Foreground" Value="{StaticResource BrushSignalBright}"/>
     </Style>
-    <Style Selector="Border.qRow.current TextBlock">
+    <Style Selector="Border.qRow.current TextBlock.qTitle">
       <Setter Property="Foreground" Value="#FBF7EC"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="Border.qRow.current TextBlock.qSub">
+      <Setter Property="Foreground" Value="{StaticResource BrushSignalBright}"/>
+    </Style>
+    <Style Selector="Border.qRow.next TextBlock.qSub">
+      <Setter Property="Foreground" Value="{StaticResource BrushSignalBright}"/>
+    </Style>
+    <Style Selector="TextBlock.qSub">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="LetterSpacing" Value="1"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
     </Style>
     <Style Selector="Button.headerChip">
       <Setter Property="MinHeight" Value="26"/>
@@ -44,7 +56,7 @@
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
     </Style>
     <Style Selector="Button.headerChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+      <Setter Property="Background" Value="{StaticResource BrushRaise}"/>
     </Style>
     <Style Selector="Button.headerChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
@@ -52,9 +64,16 @@
     <Style Selector="Button.headerChip:disabled">
       <Setter Property="Opacity" Value="0.35"/>
     </Style>
+    <Style Selector="TextBlock.micro">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="LetterSpacing" Value="1"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
+    </Style>
   </UserControl.Styles>
   <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1,0,0,0">
-    <Grid RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,*,Auto">
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="18,16,12,8">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <TextBlock Text="Очередь" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -77,22 +96,34 @@
       </Grid>
       <ListBox Grid.Row="1" x:Name="QueueList" ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}"
                DoubleTapped="OnItemDoubleTapped"
-               Background="Transparent" BorderThickness="0" Margin="10,0,10,12"
+               Background="Transparent" BorderThickness="0" Margin="10,2,10,0"
                ItemContainerTheme="{StaticResource PlainRowItem}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:QueueViewModel+QueueItemVm">
-            <Border Classes="qRow" Classes.current="{Binding IsCurrent}" Height="46" CornerRadius="5" Padding="8,0">
+            <Border Classes="qRow" Classes.current="{Binding IsCurrent}" Classes.next="{Binding IsNext}"
+                    MinHeight="46" CornerRadius="5" Padding="8,6" Margin="0,0,0,2">
               <Border.ContextMenu>
                 <ContextMenu>
                   <MenuItem Header="Играть сейчас" Click="OnPlayNowClick"/>
                   <MenuItem Header="Убрать из очереди" Click="OnRemoveClick"/>
                 </ContextMenu>
               </Border.ContextMenu>
-              <Grid ColumnDefinitions="20,*">
-                <PathIcon Data="{StaticResource icon_play}" Width="10" Height="10" VerticalAlignment="Center"
-                          Foreground="{StaticResource BrushDim}" IsVisible="{Binding IsCurrent}"/>
-                <TextBlock Grid.Column="1" Text="{Binding DisplayName}" FontSize="13" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" Margin="6,0,0,0"/>
+              <Grid ColumnDefinitions="16,*,Auto">
+                <Panel VerticalAlignment="Center">
+                  <TextBlock Text="{Binding NumberText}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                             Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"
+                             IsVisible="{Binding !IsCurrent}"/>
+                  <PathIcon Data="{StaticResource icon_play}" Width="10" Height="10" VerticalAlignment="Center"
+                            Foreground="{StaticResource BrushDim}" IsVisible="{Binding IsCurrent}"/>
+                </Panel>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0">
+                  <TextBlock Classes="qTitle" Text="{Binding DisplayName}" FontSize="12.5" FontWeight="Medium"
+                             Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"
+                             TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Classes="qSub" Text="{Binding SubLabel}" Margin="0,3,0,0"/>
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontFamily="{StaticResource MonoFont}" FontSize="11"
+                           Foreground="{StaticResource BrushDim}" VerticalAlignment="Center" Margin="8,0,0,0"/>
               </Grid>
             </Border>
           </DataTemplate>
@@ -107,6 +138,10 @@
                    FontSize="12" MaxWidth="210" Foreground="{StaticResource BrushDim}" HorizontalAlignment="Center"
                    TextWrapping="Wrap" TextAlignment="Center"/>
       </StackPanel>
+      <Border Grid.Row="2" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,1,0,0" Padding="18,10"
+              IsVisible="{Binding !IsEmpty}">
+        <TextBlock Text="ОЧЕРЕДЬ ИГРАЕТ ПЕРВОЙ" Classes="micro"/>
+      </Border>
     </Grid>
   </Border>
 </UserControl>

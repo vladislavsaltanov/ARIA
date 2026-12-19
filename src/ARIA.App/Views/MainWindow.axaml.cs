@@ -68,6 +68,7 @@ public partial class MainWindow : Window
         RailProjects.ExpandRequested += (_, _) => SetRailCollapsed(false);
         global::Aria.App.App.AttachToolTipDismiss(this);
         Masthead.SettingsRequested += OnSettingsRequested;
+        SizeChanged += (_, _) => RefreshWorkspaceColumns();
         Opened += OnOpened;
     }
 
@@ -272,6 +273,13 @@ public partial class MainWindow : Window
 
     private bool _railCollapsed;
 
+    public void SetRemotesProvider(Func<int> countProvider, Func<IReadOnlyList<string>> linesProvider)
+    {
+        Masthead.RemotesCountProvider = countProvider;
+        Masthead.RemotesLinesProvider = linesProvider;
+        Masthead.RefreshRemotes();
+    }
+
     public void SetQueueOpen(bool open)
     {
         QueueColumn.IsVisible = open;
@@ -292,8 +300,9 @@ public partial class MainWindow : Window
 
     private void RefreshWorkspaceColumns()
     {
-        var rail = _railCollapsed ? "56" : "220";
-        var queue = QueueColumn.IsVisible ? "288" : "0";
+        var narrow = Bounds.Width > 0 && Bounds.Width < 1280;
+        var rail = _railCollapsed ? "56" : narrow ? "200" : "220";
+        var queue = QueueColumn.IsVisible ? narrow ? "240" : "288" : "0";
         ContentGrid.ColumnDefinitions = new ColumnDefinitions($"{rail},*,{queue}");
     }
 

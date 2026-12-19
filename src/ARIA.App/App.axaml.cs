@@ -243,7 +243,7 @@ public partial class App : Application
         var transport = new TransportViewModel(host.Bus, host.Monitor, sync, host.Meters, () => host.Tracks, rowSettings);
         var projects = new ProjectsViewModel(host.Bus, () => host.Tracks, thumbs, rowSettings, sync, topLevel: () => desktop.MainWindow, audioImport: host.ImportTracksAsync, trackAudio: host.GetTrackAudio, playingPosition: id => host.Monitor.Latest is { } position && position.Deck.TrackId == id ? position.FilePosition : null, projectFilesPath: Path.Combine(dataDirectory, "project-files.json"));
         projects.TrackRelink = (id, path) => host.RelinkTrackAsync(id, path);
-        var queue = new QueueViewModel(host.Bus, sync);
+        var queue = new QueueViewModel(host.Bus, sync, () => host.Tracks);
         var remote = new RemotePanelViewModel(sync);
         var scripts = new ScriptPanelViewModel(host.Bus, () => host.Tracks, sync, topLevel: () => desktop.MainWindow, projectDirSource: projects.GetProjectDirectory);
         MainWindow? window = null;
@@ -312,6 +312,28 @@ public partial class App : Application
                     return (fresh, RemoteQr.ToBitmap(fresh), store.Load());
                 });
             remote.SetMdns(announcer.Start());
+            window.SetRemotesProvider(
+                () => host.Remote?.ControlConnectionCount ?? 0,
+                () =>
+                {
+                    var lines = new List<string>();
+                    if (host.Remote is { } remoteHost)
+                    {
+                        var count = remoteHost.ControlConnectionCount;
+                        if (count > 0)
+                        {
+                            lines.Add($"Пульт управления ×{count}");
+                        }
+                        if (remoteHost.Monitor is { } hub)
+                        {
+                            foreach (var listener in hub.Listeners)
+                            {
+                                lines.Add($"{listener.Name} — мониторинг");
+                            }
+                        }
+                    }
+                    return (IReadOnlyList<string>)lines;
+                });
             var listen = announcer.AnnounceListen();
             remote.ConfigureListen(
                 listen,

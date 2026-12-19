@@ -22,4 +22,5 @@
   <StreamGeometry x:Key="icon_folder">F0 M3,5 h7 l2,2.2 h9 v11.3 h-18 Z</StreamGeometry>
   <StreamGeometry x:Key="icon_chevron_left">M15.41,7.41 L14,6 L8,12 L14,18 L15.41,16.59 L10.83,12 Z</StreamGeometry>
   <StreamGeometry x:Key="icon_chevron_right">M8.59,16.59 L10,18 L16,12 L10,6 L8.59,7.41 L13.17,12 Z</StreamGeometry>
+  <StreamGeometry x:Key="icon_chevron_down">M16.59,8.59 L12,13.17 L7.41,8.59 L6,10 L12,16 L18,10 Z</StreamGeometry>
 </ResourceDictionary>

@@ -84,6 +84,8 @@ public sealed class RemoteHost : IAsyncDisposable
 
     public Uri WebsocketEndpoint { get; private set; } = new("ws://127.0.0.1:0/ws");
 
+    public int ControlConnectionCount => _connections.Count;
+
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
         var bindAddress = _options.BindAddress ?? IPAddress.Loopback;

@@ -14,6 +14,8 @@
 | BrushSurface | #0F1011 | панели, шапка, рейл, очередь |
 | BrushSurfaceAlt | #18191A | поверхности, попапы, карточки |
 | BrushHover | #1E1F20 | hover строк и списков — один шаг яркости |
+| BrushRaise | #1E1F20 | приподнятые поверхности: бейджи, активный тоггл очереди |
+| BrushPanel2 | #131415 | deck «В эфире», hover строк плейлиста |
 | BrushSurfaceHi | #272829 | активное, упоминания, бейджи |
 | BrushLine | #2A2B2C | разделители, кромка трека прогресса |
 | BrushLineSoft | #1B1C1D | тонкие разделители |
@@ -26,6 +28,8 @@
 | BrushFaultedSoft | #2A1415 | плашка PANIC |
 | BrushSignal | #F2A93B | сейчас в эфире: курсор, прогресс, текущие строки |
 | BrushSignalBright | #FFBC52 | активный янтарный: фокус, playhead |
+| BrushSignalLine | #6BF2A93B | рамка янтарных акцентов (42%) |
+| BrushFaultLine | #8CFF6161 | рамка PANIC (55%) |
 | BrushSignalSoft | #2A2113 | подложка текущих строк |
 | BrushOk | #7BCB8C | пульт подключён, измерено |
 | BrushWave | #606263 | форма волны в строке; linked — BrushDim |

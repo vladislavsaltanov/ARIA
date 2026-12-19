@@ -15,17 +15,17 @@
     <Style Selector="Border.plRow">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
-      <Setter Property="BorderThickness" Value="2,0,0,0"/>
-      <Setter Property="Padding" Value="8,0,12,0"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="12,0,10,0"/>
       <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="Margin" Value="0,0,0,1"/>
     </Style>
     <Style Selector="Border.plRow:pointerover">
-      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Background" Value="{StaticResource BrushPanel2}"/>
     </Style>
     <Style Selector="Border.plRow.current:not(.selected)">
       <Setter Property="Background" Value="#1D180E"/>
       <Setter Property="BorderBrush" Value="#29F2A93B"/>
-      <Setter Property="BorderThickness" Value="2,0,0,0"/>
     </Style>
     <Style Selector="Border.plRow.current TextBlock.col-title">
       <Setter Property="FontWeight" Value="SemiBold"/>
@@ -33,6 +33,10 @@
     </Style>
     <Style Selector="Border.plRow.current Path.wave">
       <Setter Property="Fill" Value="{StaticResource BrushSignal}"/>
+    </Style>
+    <Style Selector="Border.plRow.current.selected">
+      <Setter Property="Background" Value="#1D180E"/>
+      <Setter Property="BorderBrush" Value="#33F2A93B"/>
     </Style>
     <Style Selector="Border.plRow.selected">
       <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
@@ -61,7 +65,6 @@
     <Style Selector="Border.plRow.linked">
       <Setter Property="Background" Value="#1D180E"/>
       <Setter Property="BorderBrush" Value="#29F2A93B"/>
-      <Setter Property="BorderThickness" Value="2,0,0,0"/>
     </Style>
     <Style Selector="Border.plRow Path.wave">
       <Setter Property="Fill" Value="{StaticResource BrushWave}"/>
@@ -148,11 +151,57 @@
     </Style>
     <Style Selector="TextBlock.col">
       <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
-      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="FontSize" Value="11"/>
       <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="LetterSpacing" Value="1"/>
       <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.rowMore">
+      <Setter Property="Width" Value="24"/>
+      <Setter Property="Height" Value="24"/>
+      <Setter Property="MinHeight" Value="24"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
+      <Setter Property="Opacity" Value="0.55"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Button.rowMore /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style Selector="Button.rowMore:pointerover">
+      <Setter Property="Background" Value="{StaticResource BrushRaise}"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+      <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="Button.rowMore:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushRaise}"/>
+      <Setter Property="CornerRadius" Value="4"/>
+    </Style>
+    <Style Selector="Border.plRow:pointerover Button.rowMore">
+      <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="Border.plRow.selected Button.rowMore">
+      <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="Border.plRow.current Button.rowMore">
+      <Setter Property="Opacity" Value="1"/>
+    </Style>
+    <Style Selector="Button.noteMore">
+      <Setter Property="Opacity" Value="0"/>
+    </Style>
+    <Style Selector="Border.plRow.note:pointerover Button.noteMore">
+      <Setter Property="Opacity" Value="0.9"/>
+    </Style>
+    <Style Selector="Border.plRow.note.selected Button.noteMore">
+      <Setter Property="Opacity" Value="0.9"/>
     </Style>
     <Style Selector="Border.badge">
       <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
@@ -232,18 +281,18 @@
         </Grid>
       </Border>
     </Grid>
-    <Grid Grid.Row="1" ColumnDefinitions="28,*,72,58,110,24" Margin="10,0,12,6"
+    <Grid Grid.Row="1" ColumnDefinitions="32,*,96,62,136,24" Margin="13,0,11,6"
           IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}">
       <TextBlock Grid.Column="0" Text="№" Classes="col"/>
       <TextBlock Grid.Column="1" Text="ТРЕК" Classes="col" Margin="8,0,0,0"/>
       <TextBlock Grid.Column="2" Text="ДЕЙСТВИЕ" Classes="col" HorizontalAlignment="Right"/>
       <TextBlock Grid.Column="3" Text="ДЛИТ." Classes="col" HorizontalAlignment="Right"/>
       <TextBlock Grid.Column="4" Text="ВОЛНА" Classes="col" Margin="10,0,0,0"/>
-      <Border Grid.ColumnSpan="6" BorderBrush="{StaticResource BrushLine}" BorderThickness="0,0,0,1" VerticalAlignment="Bottom" Margin="0,0,0,-3"/>
+      <Border Grid.ColumnSpan="6" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,0,0,1" VerticalAlignment="Bottom" Margin="0,0,0,-3"/>
     </Grid>
-    <Panel Grid.Row="2" x:Name="PlaylistArea" ToolTip.Tip="Перетащите файлы для импорта · ПКМ — импорт и экспорт"
+    <Grid Grid.Row="2" RowDefinitions="*,Auto" x:Name="PlaylistArea" ToolTip.Tip="Перетащите файлы для импорта · ПКМ — импорт и экспорт"
            DragDrop.AllowDrop="True" DragDrop.Drop="OnFilesDropped" DragDrop.DragOver="OnFilesDragOver">
-      <Panel.ContextMenu>
+      <Grid.ContextMenu>
         <ContextMenu>
           <MenuItem Header="Добавить заметку" Click="OnAddNoteClick"/>
           <MenuItem Header="Импорт">
@@ -258,10 +307,10 @@
             <MenuItem Header="ZIP со звуком (.aria.zip)" Command="{Binding ExportZipCommand}"/>
           </MenuItem>
         </ContextMenu>
-      </Panel.ContextMenu>
-      <ListBox x:Name="EntryList" ItemsSource="{Binding VisibleEntries}" SelectedItem="{Binding SelectedEntry}"
+      </Grid.ContextMenu>
+      <ListBox Grid.Row="0" x:Name="EntryList" ItemsSource="{Binding VisibleEntries}" SelectedItem="{Binding SelectedEntry}"
                DoubleTapped="OnEntryDoubleTapped" KeyDown="OnEntryListKeyDown" DragDrop.AllowDrop="True" DragDrop.Drop="OnFilesDropped" DragDrop.DragOver="OnFilesDragOver"
-               Background="Transparent" BorderThickness="0" Margin="0,0,0,36"
+               Background="Transparent" BorderThickness="0"
                ItemContainerTheme="{StaticResource PlaylistRowItem}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:ProjectsViewModel+EntryVm">
@@ -286,14 +335,15 @@
                   <MenuItem Header="Звук…" Click="OnAudioClick" IsVisible="{Binding !IsNote}"/>
                 </ContextMenu>
               </Border.ContextMenu>
-              <StackPanel>
-                <Grid ColumnDefinitions="28,*,72,58,110,24" MinHeight="50" IsVisible="{Binding !IsNote}" Tapped="OnRowTapped">
+              <Panel>
+                <StackPanel>
+                <Grid ColumnDefinitions="32,*,96,62,136,24" MinHeight="50" IsVisible="{Binding !IsNote}" Tapped="OnRowTapped">
                   <Panel>
                     <TextBlock Text="{Binding Position}" FontFamily="{StaticResource MonoFont}" FontSize="11"
                                Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"
-                               IsVisible="{Binding !IsLinked}"/>
+                               IsVisible="{Binding ShowPosition}"/>
                     <PathIcon Data="{StaticResource icon_play}" Width="10" Height="10" VerticalAlignment="Center"
-                              Foreground="{StaticResource BrushSignal}" IsVisible="{Binding IsLinked}"/>
+                              Foreground="{StaticResource BrushSignal}" IsVisible="{Binding ShowPlayGlyph}"/>
                   </Panel>
                   <TextBlock Grid.Column="1" Classes="col-title" Text="{Binding RowText}" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource BrushFg}" VerticalAlignment="Center" Margin="8,0,0,0"
                              TextTrimming="CharacterEllipsis" IsVisible="{Binding RenameTextVisible}"/>
@@ -313,15 +363,21 @@
                   </Border>
                   <TextBlock Grid.Column="3" Classes="duration" Text="{Binding DurationText}" FontFamily="{StaticResource MonoFont}" FontSize="12"
                              Foreground="{StaticResource BrushFg2}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-                  <Path Grid.Column="4" Classes="wave" Data="{Binding Waveform}" Stretch="Fill" Width="98" Height="18"
-                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                  <PathIcon Grid.Column="5" Data="{StaticResource icon_alert}" Width="15" Height="15"
-                            Foreground="{StaticResource BrushFaulted}" VerticalAlignment="Center" HorizontalAlignment="Right"
-                            Margin="4,0,2,0" IsVisible="{Binding IsFaulted}"
-                            Tapped="OnFaultIconTapped" ToolTip.Tip="Трек не загрузился — показать причину"/>
+                  <Path Grid.Column="4" Classes="wave" Data="{Binding Waveform}" Stretch="Fill" Width="120" Height="22"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                  <Panel Grid.Column="5">
+                    <PathIcon Data="{StaticResource icon_alert}" Width="15" Height="15"
+                              Foreground="{StaticResource BrushFaulted}" VerticalAlignment="Center" HorizontalAlignment="Right"
+                              Margin="4,0,2,0" IsVisible="{Binding IsFaulted}"
+                              Tapped="OnFaultIconTapped" ToolTip.Tip="Трек не загрузился — показать причину"/>
+                    <Button Classes="rowMore" Click="OnRowMoreClick" IsVisible="{Binding !IsFaulted}"
+                            HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip.Tip="Действия с треком">
+                      <PathIcon Data="{StaticResource icon_dots}" Width="14" Height="14"/>
+                    </Button>
+                  </Panel>
                   <Border Grid.ColumnSpan="6" Height="1" Background="{StaticResource BrushLineSoft}" VerticalAlignment="Bottom"/>
                 </Grid>
-                <Grid IsVisible="{Binding IsNote}">
+                <Panel IsVisible="{Binding IsNote}">
                   <Grid x:Name="NoteDivider" ColumnDefinitions="*,Auto,*" MinHeight="52" Tapped="OnRowTapped" IsVisible="{Binding !IsEditing}" SizeChanged="OnNoteDividerSizeChanged">
                     <Grid Grid.Column="0" ClipToBounds="True" Margin="0,0,14,0">
                       <Border x:Name="NoteRuleLeft" Width="132" Height="1" Background="{StaticResource BrushLine}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
@@ -333,6 +389,10 @@
                       <Border x:Name="NoteRuleRight" Width="132" Height="1" Background="{StaticResource BrushLine}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                     </Grid>
                   </Grid>
+                  <Button Classes="rowMore noteMore" Click="OnRowMoreClick"
+                          HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" ToolTip.Tip="Действия заметки">
+                    <PathIcon Data="{StaticResource icon_dots}" Width="14" Height="14"/>
+                  </Button>
                   <TextBox x:Name="NoteEditor"
                            Text="{Binding $parent[ListBox].DataContext.NoteDraft, Mode=TwoWay}"
                            AcceptsReturn="True" TextWrapping="Wrap"
@@ -349,16 +409,18 @@
                     <TextBlock Text="{Binding Note}" FontFamily="{StaticResource SansFont}" FontSize="13" Foreground="{StaticResource BrushFg}"
                                TextWrapping="Wrap" TextAlignment="Center"/>
                   </Border>
-                </Grid>
-              </StackPanel>
+                </Panel>
+                </StackPanel>
+                <Border Width="2" Background="{StaticResource BrushSignal}" CornerRadius="1" HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="-1,9,0,9" IsVisible="{Binding IsCurrent}" IsHitTestVisible="False"/>
+              </Panel>
             </Border>
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
-      <TextBlock Text="Перетащите файлы в список, чтобы добавить аудио" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                 Margin="0,0,0,10" FontSize="12" Foreground="{StaticResource BrushDim}" IsHitTestVisible="False"
+      <TextBlock Grid.Row="1" Text="Перетащите файлы в список, чтобы добавить аудио" HorizontalAlignment="Center"
+                 Margin="0,2,0,10" FontSize="12" Foreground="{StaticResource BrushDim}" IsHitTestVisible="False"
                  IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="0,-20,0,0"
+      <StackPanel Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="0,-20,0,0"
                   IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNull}}">
         <PathIcon Data="{StaticResource icon_list}" Width="26" Height="26" Foreground="{StaticResource BrushFaint}"
                   HorizontalAlignment="Center"/>
@@ -366,6 +428,6 @@
         <TextBlock Text="Создайте проект кнопкой «+» в рейле «Проекты»" FontSize="12"
                    Foreground="{StaticResource BrushDim}" HorizontalAlignment="Center"/>
       </StackPanel>
-    </Panel>
+    </Grid>
   </Grid>
 </UserControl>

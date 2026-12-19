@@ -87,9 +87,18 @@ public sealed class HeaderWaveformChainDiagTests : IDisposable
             Assert.Equal(2, paths.Count);
             foreach (var path in paths)
             {
-                Assert.Equal(0.6, path.Opacity);
+                Assert.Equal(1, path.Opacity);
                 var geometry = Assert.IsAssignableFrom<Geometry>(path.Data);
                 Assert.True(geometry.Bounds.Width > 0 && geometry.Bounds.Height > 0);
+            }
+            var played = paths
+                .Where(path => path.Fill is ISolidColorBrush brush && brush.Color == Color.Parse("#F2A93B"))
+                .ToList();
+            Assert.Single(played);
+            foreach (var path in played)
+            {
+                var clip = Assert.IsType<RectangleGeometry>(path.Clip);
+                Assert.Equal(canvas.Bounds.Width / 3, clip.Rect.Width, 0);
             }
             window.Close();
             return 0;

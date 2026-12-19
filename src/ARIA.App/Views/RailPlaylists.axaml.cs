@@ -23,7 +23,7 @@ public partial class RailProjects : UserControl
         RailActions.IsVisible = !collapsed;
         RailExpandButton.IsVisible = collapsed;
         ProjectNames.Classes.Set("collapsed", collapsed);
-        ProjectNames.Margin = collapsed ? new Avalonia.Thickness(8, 0, 8, 4) : new Avalonia.Thickness(12, 0, 12, 4);
+        ProjectNames.Margin = collapsed ? new Avalonia.Thickness(8, 0, 8, 4) : new Avalonia.Thickness(10, 0, 10, 4);
     }
 
     private void OnRailDragOver(object? sender, DragEventArgs e) => e.DragEffects = DragDropEffects.Copy;

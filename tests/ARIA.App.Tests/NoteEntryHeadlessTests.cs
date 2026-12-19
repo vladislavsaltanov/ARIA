@@ -212,7 +212,7 @@ public sealed class NoteEntryHeadlessTests : IDisposable
             center.EntryListBox.UpdateLayout();
 
             var item = Assert.IsType<ListBoxItem>(center.EntryListBox.ContainerFromIndex(0));
-            var presenter = Assert.Single(item.GetVisualDescendants().OfType<ContentPresenter>(), p => p.Name == "PART_ContentPresenter");
+            var presenter = Assert.Single(item.GetVisualDescendants().OfType<ContentPresenter>(), p => p.Name == "PART_ContentPresenter" && p.Parent is ListBoxItem);
             Assert.Equal(Colors.Transparent, ColorOf(presenter.Background));
 
             center.EntryListBox.SelectedItem = null;
@@ -223,7 +223,7 @@ public sealed class NoteEntryHeadlessTests : IDisposable
             window.UpdateLayout();
 
             var row = item.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("plRow"));
-            Assert.Equal(Colors.Transparent, ColorOf(row.Background));
+            Assert.Equal(Color.Parse("#FF131415"), ColorOf(row.Background));
             Assert.Equal(Colors.Transparent, ColorOf(presenter.Background));
 
             center.EntryListBox.SelectedItem = vm.Projects[0].Entries[0];
@@ -239,7 +239,7 @@ public sealed class NoteEntryHeadlessTests : IDisposable
             window.UpdateLayout();
 
             Assert.DoesNotContain("selected", row.Classes);
-            Assert.Equal(Colors.Transparent, ColorOf(row.Background));
+            Assert.Equal(Color.Parse("#FF131415"), ColorOf(row.Background));
             window.Close();
             return 0;
         }, CancellationToken.None);

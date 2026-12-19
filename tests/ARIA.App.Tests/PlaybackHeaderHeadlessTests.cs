@@ -48,7 +48,9 @@ public sealed class PlaybackHeaderHeadlessTests
             var header = window.FindControl<Views.PlaybackHeader>("PlaybackHeader");
             Assert.NotNull(header);
             Assert.NotNull(header.FindControl<TextBlock>("DeckTitle"));
-            Assert.NotNull(header.FindControl<TextBlock>("DeckNext"));
+            Assert.NotNull(header.FindControl<TextBlock>("NextTitleText"));
+            Assert.NotNull(header.FindControl<TextBlock>("NextDurationText"));
+            Assert.NotNull(header.FindControl<TextBlock>("TrackIndexText"));
             Assert.NotNull(header.FindControl<Button>("PlayPauseButton"));
             Assert.NotNull(header.FindControl<Button>("StopButton"));
             Assert.NotNull(header.FindControl<Button>("NextButton"));

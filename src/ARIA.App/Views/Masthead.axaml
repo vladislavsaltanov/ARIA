@@ -5,9 +5,9 @@
              x:DataType="vm:TransportViewModel">
   <UserControl.Styles>
     <Style Selector="Button.mastIcon">
-      <Setter Property="Width" Value="32"/>
-      <Setter Property="Height" Value="32"/>
-      <Setter Property="MinHeight" Value="32"/>
+      <Setter Property="Width" Value="38"/>
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="MinHeight" Value="38"/>
       <Setter Property="Padding" Value="0"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
@@ -33,24 +33,58 @@
       <Setter Property="Opacity" Value="0.35"/>
     </Style>
     <Style Selector="Button.clockBtn">
-      <Setter Property="Width" Value="28"/>
+      <Setter Property="Width" Value="30"/>
       <Setter Property="Height" Value="28"/>
       <Setter Property="MinHeight" Value="28"/>
       <Setter Property="Padding" Value="0"/>
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
-      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="CornerRadius" Value="4"/>
       <Setter Property="Foreground" Value="{StaticResource BrushFg2}"/>
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
+    <Style Selector="Button.clockBtn /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+    </Style>
     <Style Selector="Button.clockBtn:pointerover">
-      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+    </Style>
+    <Style Selector="Button.clockBtn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushRaise}"/>
+      <Setter Property="CornerRadius" Value="4"/>
     </Style>
     <Style Selector="Button.clockBtn:disabled">
       <Setter Property="Opacity" Value="0.35"/>
+    </Style>
+    <Style Selector="Button.remoteChip">
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="MinHeight" Value="32"/>
+      <Setter Property="Padding" Value="8,0"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushFg2}"/>
+    </Style>
+    <Style Selector="Button.remoteChip /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="Button.remoteChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource BrushRaise}"/>
+    </Style>
+    <Style Selector="TextBlock.remoteMicro">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="LetterSpacing" Value="1"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushFg2}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style Selector="TextBlock.micro">
       <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
@@ -71,42 +105,60 @@
         <StackPanel VerticalAlignment="Center" Spacing="1">
           <TextBlock Text="ЧАСЫ ШОУ" Classes="micro"/>
           <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-            <TextBlock x:Name="ShowClockBig" Text="{Binding ShowClockText}" FontFamily="{StaticResource MonoFont}" FontSize="25" FontWeight="SemiBold" Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="ShowClockBig" Text="{Binding ShowClockText}" FontFamily="{StaticResource MonoFont}" FontSize="25" FontWeight="Medium" LetterSpacing="0.3" Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"/>
             <StackPanel VerticalAlignment="Center" Spacing="2">
-              <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
-                <Ellipse x:Name="ClockDot" Width="6" Height="6" Fill="{StaticResource BrushOk}" VerticalAlignment="Center" IsVisible="{Binding ClockRunning}"/>
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Ellipse x:Name="ClockDot" Width="6" Height="6" Fill="{StaticResource BrushSignalBright}" VerticalAlignment="Center" IsVisible="{Binding ClockRunning}"/>
                 <Ellipse Width="6" Height="6" Fill="{StaticResource BrushFaint}" VerticalAlignment="Center" IsVisible="{Binding !ClockRunning}"/>
-                <TextBlock Text="идут" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushFg2}" IsVisible="{Binding ClockRunning}"/>
-                <TextBlock Text="стоп" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}" IsVisible="{Binding !ClockRunning}"/>
+                <TextBlock Text="ИДУТ" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" LetterSpacing="1" Foreground="{StaticResource BrushSignalBright}" IsVisible="{Binding ClockRunning}"/>
+                <TextBlock Text="СТОП" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" LetterSpacing="1" Foreground="{StaticResource BrushDim}" IsVisible="{Binding !ClockRunning}"/>
               </StackPanel>
               <TextBlock x:Name="WallClockText" Text="{Binding WallClockText}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}"/>
             </StackPanel>
           </StackPanel>
         </StackPanel>
-        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-          <Button x:Name="StartClockButton" Classes="clockBtn" Command="{Binding StartClockCommand}" IsEnabled="{Binding !ClockRunning}" ToolTip.Tip="Запустить часы шоу">
-            <PathIcon Data="{StaticResource icon_play}" Width="11" Height="11"/>
-          </Button>
-          <Button x:Name="PauseClockButton" Classes="clockBtn" Command="{Binding PauseClockCommand}" IsEnabled="{Binding ClockRunning}" ToolTip.Tip="Остановить часы шоу">
-            <PathIcon Data="{StaticResource icon_pause}" Width="11" Height="11"/>
-          </Button>
-          <Button x:Name="ResetClockButton" Classes="clockBtn" Command="{Binding ResetClockCommand}" ToolTip.Tip="Сбросить часы шоу">
-            <PathIcon Data="{StaticResource icon_reset}" Width="11" Height="11"/>
-          </Button>
-        </StackPanel>
+        <Border Background="{StaticResource BrushPanel2}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="6" Padding="2" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button x:Name="StartClockButton" Classes="clockBtn" Command="{Binding StartClockCommand}" IsEnabled="{Binding !ClockRunning}" ToolTip.Tip="Запустить часы шоу">
+              <PathIcon Data="{StaticResource icon_play}" Width="11" Height="11"/>
+            </Button>
+            <Button x:Name="PauseClockButton" Classes="clockBtn" Command="{Binding PauseClockCommand}" IsEnabled="{Binding ClockRunning}" ToolTip.Tip="Остановить часы шоу">
+              <PathIcon Data="{StaticResource icon_pause}" Width="11" Height="11"/>
+            </Button>
+            <Button x:Name="ResetClockButton" Classes="clockBtn" Command="{Binding ResetClockCommand}" ToolTip.Tip="Сбросить часы шоу">
+              <PathIcon Data="{StaticResource icon_reset}" Width="11" Height="11"/>
+            </Button>
+          </StackPanel>
+        </Border>
       </StackPanel>
-      <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-        <Border x:Name="LockChip" IsVisible="{Binding Locked}" Background="{StaticResource BrushSignalSoft}" BorderBrush="{StaticResource BrushSignal}" BorderThickness="1" CornerRadius="4" Padding="7,3" VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal" Spacing="5">
-            <PathIcon Data="{StaticResource icon_lock}" Width="11" Height="11" Foreground="{StaticResource BrushSignal}"/>
-            <TextBlock Text="БЛОК" FontFamily="{StaticResource MonoFont}" FontSize="10" FontWeight="SemiBold" LetterSpacing="1" Foreground="{StaticResource BrushSignal}"/>
+      <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+        <Button x:Name="RemotesChip" Classes="remoteChip" IsVisible="False" ToolTip.Tip="Активные пульты" Click="OnRemotesChipClick">
+          <Button.Flyout>
+            <Flyout>
+              <StackPanel Spacing="6" Margin="4">
+                <TextBlock Text="АКТИВНЫЕ ПУЛЬТЫ" Classes="micro"/>
+                <TextBlock x:Name="RemotesListText" FontSize="12" Foreground="{StaticResource BrushFg2}" TextWrapping="Wrap" MaxWidth="260"/>
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+          <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+            <Ellipse x:Name="RemotesDot" Width="6" Height="6" Fill="{StaticResource BrushOk}" VerticalAlignment="Center"/>
+            <TextBlock Text="ПУЛЬТЫ" Classes="remoteMicro"/>
+            <TextBlock x:Name="RemotesCountText" Text="0" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="Medium" Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"/>
+            <PathIcon Data="{StaticResource icon_chevron_down}" Width="12" Height="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+        <Border x:Name="LockChip" IsVisible="{Binding Locked}" Background="{StaticResource BrushRaise}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="4" Padding="8,0" Height="24" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <PathIcon Data="{StaticResource icon_lock}" Width="11" Height="11" Foreground="{StaticResource BrushFg}"/>
+            <TextBlock Text="БЛОК" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" LetterSpacing="1" Foreground="{StaticResource BrushFg}"/>
           </StackPanel>
         </Border>
         <Button x:Name="LockIcon" Classes="mastIcon" Command="{Binding ToggleLockCommand}" ToolTip.Tip="Блокировка управления">
-          <PathIcon Data="{StaticResource icon_lock}" Width="18" Height="18" Foreground="{Binding LockBrush}"/>
+          <PathIcon Data="{StaticResource icon_lock}" Width="17" Height="17" Foreground="{Binding LockBrush}"/>
         </Button>
         <Button x:Name="SettingsButton" Classes="mastIcon" Click="OnSettingsClick" ToolTip.Tip="Настройки">
-          <PathIcon Data="{StaticResource icon_settings}" Width="18" Height="18"/>
+          <PathIcon Data="{StaticResource icon_settings}" Width="17" Height="17"/>
         </Button>
       </StackPanel>
     </Grid>

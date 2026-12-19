@@ -33,6 +33,9 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     private readonly Func<ImmutableArray<Track>>? _trackSource;
     private AppSettings _rowSettings = AppSettings.Default;
     private TransportState? _lastTransport;
+    private ShowState? _lastShow;
+    private DeckContent? _lastNext;
+    private QueueItem? _queueFirst;
     private readonly SynchronizationContext? _sync;
     private readonly IDisposable _subscription;
     private readonly IDisposable? _monitorSubscription;
@@ -80,6 +83,21 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     public string TrackTimeText => $"{ElapsedText} / {DurationText}";
 
     public string WallClockText => _timeOfDayText;
+
+    [ObservableProperty]
+    private string trackIndexText = string.Empty;
+
+    [ObservableProperty]
+    private string nextTitle = "—";
+
+    [ObservableProperty]
+    private string nextDurationText = string.Empty;
+
+    [ObservableProperty]
+    private bool nextIsQueue;
+
+    [ObservableProperty]
+    private bool hasNext;
 
     [ObservableProperty]
     private string displayName = "—";
@@ -201,6 +219,7 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
             meters.Changed += OnLufs;
         }
         var snapshot = bus.Snapshot();
+        _queueFirst = snapshot.Queue.Items.FirstOrDefault();
         _masterGainDb = snapshot.Mixer.MasterGainDb;
         _volumePercent = DbToPercent(_masterGainDb);
         Apply(snapshot.Transport);
@@ -373,6 +392,13 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     {
         switch (e)
         {
+            case QueueDelta queue:
+                Post(() =>
+                {
+                    _queueFirst = queue.State.Items.FirstOrDefault();
+                    RefreshNextQueueTag();
+                });
+                break;
             case TransportDelta delta:
                 Post(() => Apply(delta.State));
                 break;
@@ -463,6 +489,12 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
         var currentMarkers = state.Current?.Markers ?? default;
         Markers = currentMarkers.IsDefaultOrEmpty ? [] : currentMarkers;
         NextLine = state.Next is null ? "—" : Truncate($"Далее: {TrackDisplay(state.Next)}");
+        _lastNext = state.Next;
+        NextTitle = state.Next is null ? "—" : Truncate(TrackDisplay(state.Next));
+        NextDurationText = state.Next is null ? string.Empty : Format(state.Next.Duration);
+        HasNext = state.Next is not null;
+        RefreshNextQueueTag();
+        RefreshTrackIndex();
         Panicked = state.Status == TransportStatus.Panicked;
         _playing = state.Status == TransportStatus.Playing;
         IsPlaying = _playing;
@@ -471,10 +503,46 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
 
     private void ApplyShow(ShowState state)
     {
+        _lastShow = state;
         Locked = state.Locked;
         LockBrush = state.Locked ? _brushFg : _brushDim;
         ShowClockText = FormatClock(state.Clock.Elapsed);
         ClockRunning = state.Clock.Running;
+        RefreshTrackIndex();
+    }
+
+    private void RefreshNextQueueTag()
+    {
+        NextIsQueue = _queueFirst is { } first
+            && _lastNext is { } next
+            && (first.EntryId is { } entryId ? next.EntryId == entryId : first.TrackId == next.TrackId);
+    }
+
+    private void RefreshTrackIndex()
+    {
+        if (_lastShow is null || (CurrentEntryId is null && CurrentTrackId is null))
+        {
+            TrackIndexText = string.Empty;
+            return;
+        }
+        var project = _lastShow.Projects.FirstOrDefault(p => p.Id == _lastShow.ActiveId)
+            ?? _lastShow.Projects.FirstOrDefault();
+        if (project is null)
+        {
+            TrackIndexText = string.Empty;
+            return;
+        }
+        var trackEntries = project.Entries.Where(entry => entry.Content is TrackContent).ToList();
+        var index = CurrentEntryId is { } entryId
+            ? trackEntries.FindIndex(entry => entry.Id == entryId)
+            : -1;
+        if (index < 0 && CurrentTrackId is { } trackId)
+        {
+            index = trackEntries.FindIndex(entry => entry.Content is TrackContent content && content.TrackId == trackId);
+        }
+        TrackIndexText = index >= 0
+            ? $"ТРЕК {index + 1:00} / {trackEntries.Count:00}"
+            : string.Empty;
     }
 
     private void ApplyMixer(MixerState state)

@@ -26,10 +26,13 @@ public sealed partial class QueueViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<QueueItemVm> Items { get; } = [];
 
-    public QueueViewModel(ICommandBus bus, SynchronizationContext? sync = null)
+    private readonly Func<ImmutableArray<Track>>? _trackSource;
+
+    public QueueViewModel(ICommandBus bus, SynchronizationContext? sync = null, Func<ImmutableArray<Track>>? trackSource = null)
     {
         _bus = bus;
         _sync = sync;
+        _trackSource = trackSource;
         _subscription = bus.Subscribe(Apply);
         var snapshot = bus.Snapshot();
         Rebuild(snapshot.Queue.Items, snapshot.Transport.Current);
@@ -131,15 +134,23 @@ public sealed partial class QueueViewModel : ObservableObject, IDisposable
     private void Rebuild(ImmutableArray<QueueItem> items, DeckContent? current)
     {
         var selectedId = Selected?.Id;
+        var tracks = _trackSource?.Invoke();
         Items.Clear();
-        foreach (var item in items)
+        for (var i = 0; i < items.Length; i++)
         {
+            var item = items[i];
             var isCurrent = current is { } deck && item.EntryId is { } entryId && deck.EntryId == entryId;
+            var duration = tracks is { } source
+                ? source.FirstOrDefault(track => track.Id == item.TrackId)?.Duration ?? TimeSpan.Zero
+                : TimeSpan.Zero;
             Items.Add(new QueueItemVm(
                 item.EntryId?.Value ?? item.TrackId.Value,
                 item.DisplayName,
                 isCurrent,
-                item.EntryId));
+                item.EntryId,
+                (i + 1).ToString("00"),
+                FormatDuration(duration),
+                i == 0 && !isCurrent));
         }
         Selected = Items.FirstOrDefault(i => i.Id == selectedId);
         IsEmpty = Items.Count == 0;
@@ -153,15 +164,27 @@ public sealed partial class QueueViewModel : ObservableObject, IDisposable
         }
     }
 
-    public sealed class QueueItemVm
+    private static string FormatDuration(TimeSpan duration) =>
+        duration >= TimeSpan.FromHours(1)
+            ? $"{(int)duration.TotalHours}:{duration.Minutes:00}:{duration.Seconds:00}"
+            : $"{(int)duration.TotalMinutes:00}:{duration.Seconds:00}";
+
+    public sealed class QueueItemVm : System.ComponentModel.INotifyPropertyChanged
     {
-        public QueueItemVm(Guid id, string displayName, bool isCurrent, EntryId? entryId = null)
+        private bool _isCurrent;
+
+        public QueueItemVm(Guid id, string displayName, bool isCurrent, EntryId? entryId = null, string numberText = "", string durationText = "", bool isNext = false)
         {
             Id = id;
             DisplayName = displayName;
-            IsCurrent = isCurrent;
+            _isCurrent = isCurrent;
             EntryId = entryId;
+            NumberText = numberText;
+            DurationText = durationText;
+            IsNext = isNext;
         }
+
+        public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 
         public Guid Id { get; }
 
@@ -169,7 +192,28 @@ public sealed partial class QueueViewModel : ObservableObject, IDisposable
 
         public string DisplayName { get; }
 
-        public bool IsCurrent { get; set; }
+        public string NumberText { get; }
+
+        public string DurationText { get; }
+
+        public bool IsNext { get; }
+
+        public string SubLabel => IsCurrent ? "ИГРАЕТ" : IsNext ? "СЛЕДУЮЩИЙ" : "В ОЧЕРЕДИ";
+
+        public bool IsCurrent
+        {
+            get => _isCurrent;
+            set
+            {
+                if (_isCurrent == value)
+                {
+                    return;
+                }
+                _isCurrent = value;
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(IsCurrent)));
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(SubLabel)));
+            }
+        }
 
         public Guid RowKey => Id;
     }

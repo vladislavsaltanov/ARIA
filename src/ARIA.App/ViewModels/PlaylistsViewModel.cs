@@ -217,6 +217,9 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             _faulted.Add(id);
         }
         MirrorFaultCauses(snapshot.Transport);
+        _currentEntryId = snapshot.Transport.Status is TransportStatus.Playing or TransportStatus.Paused
+            ? snapshot.Transport.Current?.EntryId
+            : null;
         Rebuild(snapshot.Show, _trackSource?.Invoke() ?? []);
     }
 
@@ -2385,6 +2388,10 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         string? TrackPath = null)
     {
         public bool RenameTextVisible => !IsNote && !IsRenaming;
+
+        public bool ShowPlayGlyph => IsCurrent || IsLinked;
+
+        public bool ShowPosition => !ShowPlayGlyph;
 
         public string? TrackTip => IsNote
             ? null

@@ -96,9 +96,16 @@ public sealed class DragCoordinatorHeadlessTests
             window.UpdateLayout();
             list.UpdateLayout();
 
-            var grabbed = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(12));
-            var target = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(15));
-            var grabbedVm = vm.VisibleEntries[12];
+            var realized = Enumerable.Range(0, 30)
+                .Select(index => list.ContainerFromIndex(index))
+                .OfType<ListBoxItem>()
+                .ToList();
+            Assert.True(realized.Count >= 3, $"realized={realized.Count}");
+            var grabbed = realized[1];
+            var target = realized[2];
+            var grabbedIndex = list.IndexFromContainer(grabbed);
+            var targetIndex = list.IndexFromContainer(target);
+            var grabbedVm = vm.VisibleEntries[grabbedIndex];
             var press = grabbed.TranslatePoint(new Point(80, grabbed.Bounds.Height / 2), window)!.Value;
             var release = target.TranslatePoint(new Point(80, 2), window)!.Value;
 
@@ -110,7 +117,7 @@ public sealed class DragCoordinatorHeadlessTests
             window.MouseUp(release, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
 
-            Assert.Equal(14, vm.EntryIndex(grabbedVm.Id));
+            Assert.Equal(targetIndex - 1, vm.EntryIndex(grabbedVm.Id));
             window.Close();
             return 0;
         }, CancellationToken.None);

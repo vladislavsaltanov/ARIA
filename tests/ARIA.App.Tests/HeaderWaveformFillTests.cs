@@ -46,12 +46,12 @@ public sealed class HeaderWaveformFillTests
             var height = canvas.Bounds.Height;
             Assert.True(width > 0 && height > 0);
             var center = height / 2.0;
-            var inside = new Point(width * 0.75, center * 0.9);
-            foreach (var path in paths)
+            var inside = new Point(width * 0.75, center);
+            Assert.Contains(paths, path =>
             {
                 var geometry = Assert.IsAssignableFrom<Geometry>(path.Data);
-                Assert.True(geometry.FillContains(inside));
-            }
+                return geometry.FillContains(inside);
+            });
             return 0;
         }, CancellationToken.None);
     }

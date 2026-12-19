@@ -11,7 +11,7 @@
       <Setter Property="CornerRadius" Value="5"/>
     </Style>
     <Style Selector="ListBox#ProjectNames ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Background" Value="{StaticResource BrushPanel2}"/>
     </Style>
     <Style Selector="ListBox#ProjectNames ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushRaise}"/>
@@ -23,9 +23,9 @@
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
     <Style Selector="Button.railChip">
-      <Setter Property="Width" Value="26"/>
-      <Setter Property="Height" Value="26"/>
-      <Setter Property="MinHeight" Value="26"/>
+      <Setter Property="Width" Value="30"/>
+      <Setter Property="Height" Value="30"/>
+      <Setter Property="MinHeight" Value="30"/>
       <Setter Property="Padding" Value="0"/>
       <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="Background" Value="Transparent"/>
@@ -41,7 +41,7 @@
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
     </Style>
     <Style Selector="Button.railChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushHover}"/>
+      <Setter Property="Background" Value="{StaticResource BrushRaise}"/>
     </Style>
     <Style Selector="Button.railChip:pressed /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
@@ -68,9 +68,9 @@
       <Setter Property="IsVisible" Value="False"/>
     </Style>
   </UserControl.Styles>
-  <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLine}" BorderThickness="0,0,1,0">
+  <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,0,1,0">
     <Grid RowDefinitions="Auto,*" DragDrop.AllowDrop="True" DragDrop.Drop="OnRailDropped" DragDrop.DragOver="OnRailDragOver">
-      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="16,14,12,10">
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="20,14,10,8">
         <TextBlock x:Name="RailTitle" Text="ПРОЕКТЫ" Classes="railMicro" VerticalAlignment="Center"/>
         <Button x:Name="RailExpandButton" Grid.ColumnSpan="2" Classes="railChip" HorizontalAlignment="Center" IsVisible="False"
                 Click="OnRailExpandClick" ToolTip.Tip="Показать панель проектов">
@@ -103,12 +103,12 @@
         </StackPanel>
       </Grid>
       <ListBox Grid.Row="1" x:Name="ProjectNames" ItemsSource="{Binding Projects}" SelectedItem="{Binding SelectedProject}"
-               Background="Transparent" BorderThickness="0" Margin="12,0,12,4"
+               Background="Transparent" BorderThickness="0" Margin="10,0,10,4"
                DragDrop.AllowDrop="True" DragDrop.Drop="OnRailDropped" DragDrop.DragOver="OnRailDragOver"
                ItemContainerTheme="{StaticResource PlainRowItem}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:ProjectsViewModel+ProjectVm">
-            <Border Classes="projRow" Height="36" CornerRadius="5" Background="Transparent">
+            <Border Classes="projRow" Height="38" CornerRadius="5" Background="Transparent" Margin="0,0,0,2">
               <Border.ContextMenu>
                 <ContextMenu>
                   <MenuItem Header="Настройки проекта…" Click="OnProjectSettingsClick"/>

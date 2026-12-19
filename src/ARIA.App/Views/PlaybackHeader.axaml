@@ -50,6 +50,18 @@
     <Style Selector="Border.statusPill.panicked TextBlock">
       <Setter Property="Foreground" Value="{StaticResource BrushFaulted}"/>
     </Style>
+    <Style Selector="TextBlock.micro">
+      <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="LetterSpacing" Value="1"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.statusPill.paused Border.statusGlyph">
+      <Setter Property="Width" Value="6"/>
+      <Setter Property="Height" Value="7"/>
+    </Style>
     <Style Selector="Button.deckPlay">
       <Setter Property="Width" Value="58"/>
       <Setter Property="Height" Value="58"/>
@@ -117,14 +129,24 @@
   <Border Background="{StaticResource BrushPanel2}" BorderBrush="{StaticResource BrushLine}" BorderThickness="0,0,0,1">
     <Grid ColumnDefinitions="432,*" ColumnSpacing="24" Margin="20,16,20,14">
       <StackPanel Grid.Column="0" VerticalAlignment="Center">
-        <Border Classes="statusPill" Classes.playing="{Binding IsPlaying}" Classes.paused="{Binding IsPaused}" Classes.panicked="{Binding Panicked}" HorizontalAlignment="Left">
-          <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-            <Border Classes="statusGlyph" Width="6" Height="6" VerticalAlignment="Center"/>
-            <TextBlock x:Name="StatusLabel" Text="{Binding StatusLabel}" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="SemiBold" LetterSpacing="1"/>
-          </StackPanel>
-        </Border>
+        <Grid ColumnDefinitions="*,Auto">
+          <Border Classes="statusPill" Classes.playing="{Binding IsPlaying}" Classes.paused="{Binding IsPaused}" Classes.panicked="{Binding Panicked}" HorizontalAlignment="Left">
+            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+              <Border Classes="statusGlyph" Width="6" Height="6" VerticalAlignment="Center"/>
+              <TextBlock x:Name="StatusLabel" Text="{Binding StatusLabel}" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="SemiBold" LetterSpacing="1"/>
+            </StackPanel>
+          </Border>
+          <TextBlock Grid.Column="1" x:Name="TrackIndexText" Text="{Binding TrackIndexText}" Classes="micro"/>
+        </Grid>
         <TextBlock x:Name="DeckTitle" Text="{Binding DisplayName}" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource BrushFg}" TextTrimming="CharacterEllipsis" Margin="0,9,0,0"/>
-        <TextBlock x:Name="DeckNext" Text="{Binding NextLine}" FontSize="12.5" Foreground="{StaticResource BrushFg2}" TextTrimming="CharacterEllipsis" Margin="0,7,0,0"/>
+        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,7,0,0" VerticalAlignment="Center">
+          <TextBlock Text="ДАЛЕЕ" Classes="micro"/>
+          <TextBlock x:Name="NextTitleText" Text="{Binding NextTitle}" FontSize="12.5" Foreground="{StaticResource BrushFg2}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+          <TextBlock x:Name="NextDurationText" Text="{Binding NextDurationText}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+          <Border x:Name="NextSourceTag" IsVisible="{Binding NextIsQueue}" Background="{StaticResource BrushSignalSoft}" BorderBrush="{StaticResource BrushSignalLine}" BorderThickness="1" CornerRadius="3" Padding="5,2" VerticalAlignment="Center">
+            <TextBlock Text="ОЧЕРЕДЬ" FontFamily="{StaticResource MonoFont}" FontSize="10" FontWeight="SemiBold" LetterSpacing="1" Foreground="{StaticResource BrushSignalBright}"/>
+          </Border>
+        </StackPanel>
         <TextBlock x:Name="RejectNotice" Text="{Binding RejectNotice}" FontSize="12" Foreground="{StaticResource BrushSignal}"
                    TextTrimming="CharacterEllipsis" IsVisible="{Binding RejectNotice, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
         <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,13,0,0">
@@ -136,7 +158,7 @@
             </Panel>
           </Button>
           <Button x:Name="StopButton" Classes="deckTransport" Command="{Binding StopCommand}" ToolTip.Tip="Стоп">
-            <PathIcon Data="{StaticResource icon_stop}" Width="20" Height="20"/>
+            <PathIcon Data="{StaticResource icon_stop}" Width="14" Height="14"/>
           </Button>
           <Button x:Name="NextButton" Classes="deckTransport" Command="{Binding NextCommand}" ToolTip.Tip="Следующий трек">
             <PathIcon Data="{StaticResource icon_next}" Width="20" Height="20"/>
@@ -157,13 +179,14 @@
         </Grid>
         <Border Grid.Row="1" x:Name="WaveformBorder" Classes="headerWave" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,1,0,1" Background="#0F1011">
           <Border x:Name="WaveformStrip" Background="Transparent">
-            <Grid RowDefinitions="14,56,14">
+            <Grid RowDefinitions="17,78,17">
+              <Canvas x:Name="WaveGridCanvas" Grid.Row="1" Background="Transparent" IsHitTestVisible="False"/>
               <Canvas x:Name="WaveformCanvas" Grid.Row="1" Background="Transparent">
-                <Border x:Name="WavePlayed" Height="56" Width="0" Background="{StaticResource BrushSignal}" Opacity="0.35"
+                <Border x:Name="WavePlayed" Height="78" Width="0" Background="{StaticResource BrushSignal}" Opacity="0"
                         IsVisible="False" IsHitTestVisible="False" Canvas.Left="0"/>
-                <Border x:Name="WaveRemain" Height="56" Width="0" Background="{StaticResource BrushShade}"
+                <Border x:Name="WaveRemain" Height="78" Width="0" Background="{StaticResource BrushShade}" Opacity="0"
                         IsVisible="False" IsHitTestVisible="False" Canvas.Left="0"/>
-                <Rectangle x:Name="WaveCursor" Width="2" Height="56" Fill="{StaticResource BrushSignal}"
+                <Rectangle x:Name="WaveCursor" Width="2" Height="78" Fill="{StaticResource BrushSignal}"
                            IsVisible="False"/>
               </Canvas>
               <TextBlock x:Name="IdleHint" Grid.Row="1" Text="{Binding IdleHint}" IsVisible="{Binding !HasCurrent}"

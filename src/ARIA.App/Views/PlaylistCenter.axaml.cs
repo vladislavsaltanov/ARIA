@@ -395,6 +395,17 @@ public partial class ProjectCenter : UserControl
         }
     }
 
+    private void OnRowMoreClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control anchor)
+        {
+            return;
+        }
+        var menu = anchor.GetVisualAncestors().OfType<Border>().FirstOrDefault(border => border.ContextMenu is not null)?.ContextMenu;
+        menu?.Open(anchor);
+        e.Handled = true;
+    }
+
     private void OnAddNoteClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is ProjectsViewModel viewModel && viewModel.SelectedProject is { } project)

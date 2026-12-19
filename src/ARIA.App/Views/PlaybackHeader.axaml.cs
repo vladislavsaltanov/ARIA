@@ -22,8 +22,8 @@ using Avalonia.Threading;
 
 public partial class PlaybackHeader : UserControl
 {
-    private const double MarkerTimeRowHeight = 14.0;
-    private const double MarkerWaveHeight = 56.0;
+    private const double MarkerTimeRowHeight = 17.0;
+    private const double MarkerWaveHeight = 78.0;
     private const double MarkerTextMaxWidth = 140.0;
     private const double MarkerEditorMaxWidth = 200.0;
     private const double MarkerEditorMinWidth = 80.0;
@@ -32,9 +32,12 @@ public partial class PlaybackHeader : UserControl
     private const double MarkerCloseDelayMs = 150.0;
     private const long SeekPendingTimeoutMs = 3000;
 
-    private static readonly IBrush WaveBrush = new ImmutableSolidColorBrush(Color.Parse("#EEEEEC"));
+    private static readonly IBrush WaveBrush = new ImmutableSolidColorBrush(Color.Parse("#717375"));
+    private static readonly IBrush SignalWaveBrush = new ImmutableSolidColorBrush(Color.Parse("#F2A93B"));
     private static readonly IBrush MarkerBrush = new ImmutableSolidColorBrush(Color.Parse("#8A8C8D"));
     private static readonly IBrush MarkerHoverBrush = new ImmutableSolidColorBrush(Color.Parse("#EEEEEC"));
+    private static readonly IBrush GridLineBrush = new ImmutableSolidColorBrush(Color.Parse("#262728"));
+    private static readonly IBrush RulerTextBrush = new ImmutableSolidColorBrush(Color.Parse("#8A8C8D"));
 
     private IWaveformStore? _waveforms;
     private PlaybackMonitor? _monitor;
@@ -55,6 +58,7 @@ public partial class PlaybackHeader : UserControl
     private Popup? _actionPopup;
     private Marker? _actionMarker;
     private IBrush _actionHoverBrush = new ImmutableSolidColorBrush(Color.Parse("#18191A"));
+    private readonly List<Path> _playedPaths = [];
     private HotkeyService? _hotkeys;
 
     public void ApplyGestures(HotkeyService hotkeys)
@@ -161,6 +165,11 @@ public partial class PlaybackHeader : UserControl
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (!Avalonia.Threading.Dispatcher.UIThread.CheckAccess())
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() => OnViewModelPropertyChanged(sender, e));
+            return;
+        }
         if (e.PropertyName is nameof(TransportViewModel.Markers) or nameof(TransportViewModel.CurrentDuration))
         {
             DrawMarkers();
@@ -265,6 +274,11 @@ public partial class PlaybackHeader : UserControl
         WaveRemain.Width = Math.Max(0.0, width - at);
         WavePlayed.IsVisible = true;
         WaveRemain.IsVisible = true;
+        var clip = new RectangleGeometry(new Rect(0, 0, at, WaveformCanvas.Bounds.Height));
+        foreach (var played in _playedPaths)
+        {
+            played.Clip = clip;
+        }
     }
 
     private void HidePlayhead()
@@ -272,6 +286,11 @@ public partial class PlaybackHeader : UserControl
         WaveCursor.IsVisible = false;
         WavePlayed.IsVisible = false;
         WaveRemain.IsVisible = false;
+        var empty = new RectangleGeometry(new Rect(0, 0, 0, WaveformCanvas.Bounds.Height));
+        foreach (var played in _playedPaths)
+        {
+            played.Clip = empty;
+        }
     }
 
     private void DrawWaveform()
@@ -303,22 +322,46 @@ public partial class PlaybackHeader : UserControl
         var center = height / 2.0;
         var scale = center * 0.9;
 
-        WaveformCanvas.Children.Add(WavePath(BuildHalf(points, step, center, scale, useMax: true)));
-        WaveformCanvas.Children.Add(WavePath(BuildHalf(points, step, center, scale, useMax: false)));
+        var geometry = BuildBars(points, width, center, scale);
+        WaveformCanvas.Children.Add(WavePath(geometry));
+        _playedPaths.Clear();
+        var played = WavePath(geometry);
+        played.Fill = SignalWaveBrush;
+        played.Clip = new RectangleGeometry(new Rect(0, 0, 0, height));
+        _playedPaths.Add(played);
+        WaveformCanvas.Children.Add(played);
     }
 
-    private static StreamGeometry BuildHalf(ImmutableArray<PeakPoint> points, double step, double center, double scale, bool useMax)
+    private static StreamGeometry BuildBars(ImmutableArray<PeakPoint> points, double width, double center, double scale)
     {
         var geometry = new StreamGeometry();
-        using (var context = geometry.Open())
+        var pitch = 4.0;
+        var barWidth = 2.0;
+        var buckets = Math.Max(1, (int)(width / pitch));
+        var perBucket = Math.Max(1, (int)Math.Ceiling(points.Length / (double)buckets));
+        using var context = geometry.Open();
+        for (var bucket = 0; bucket < buckets; bucket++)
         {
-            context.BeginFigure(new Point(0, center), true);
-            for (var index = 0; index < points.Length; index++)
+            var start = bucket * perBucket;
+            if (start >= points.Length)
             {
-                var peak = useMax ? points[index].Max : points[index].Min;
-                context.LineTo(new Point(index * step, center - peak * scale));
+                break;
             }
-            context.LineTo(new Point(points.Length * step, center));
+            var end = Math.Min(points.Length, start + perBucket);
+            var min = 0f;
+            var max = 0f;
+            for (var i = start; i < end; i++)
+            {
+                min = Math.Min(min, points[i].Min);
+                max = Math.Max(max, points[i].Max);
+            }
+            var x = bucket * pitch;
+            var top = center - max * scale;
+            var bottom = center - min * scale;
+            context.BeginFigure(new Point(x, top), true);
+            context.LineTo(new Point(x + barWidth, top));
+            context.LineTo(new Point(x + barWidth, bottom));
+            context.LineTo(new Point(x, bottom));
         }
         return geometry;
     }
@@ -327,7 +370,7 @@ public partial class PlaybackHeader : UserControl
     {
         Data = geometry,
         Fill = WaveBrush,
-        Opacity = 0.6,
+        Opacity = 1,
     };
 
     private void OnWaveCanvasSizeChanged(object? sender, SizeChangedEventArgs e)
@@ -495,8 +538,14 @@ public partial class PlaybackHeader : UserControl
         MarkerCanvas.Children.Clear();
         var width = WaveformCanvas.Bounds.Width;
         var duration = _viewModel?.CurrentDuration ?? TimeSpan.Zero;
+        if (width <= 0 || duration <= TimeSpan.Zero)
+        {
+            WaveGridCanvas.Children.Clear();
+            return;
+        }
+        DrawRuler(width, duration);
         var markers = VisibleMarkers();
-        if (markers.IsDefaultOrEmpty || width <= 0 || duration <= TimeSpan.Zero)
+        if (markers.IsDefaultOrEmpty)
         {
             return;
         }
@@ -505,18 +554,7 @@ public partial class PlaybackHeader : UserControl
         {
             var x = MarkerLaneLayout.MarkerX(marker.Position, duration, width);
             var brush = _hoverMarker is { } hover && hover == marker ? MarkerHoverBrush : MarkerBrush;
-            MarkerCanvas.Children.Add(MarkerLine(x, brush));
             MarkerCanvas.Children.Add(MarkerDiamond(x, brush));
-            var time = new TextBlock
-            {
-                Text = FormatMarkerTime(marker.Position),
-                FontSize = 10,
-                FontFamily = MonoFont,
-                Foreground = brush,
-                IsHitTestVisible = false,
-            };
-            MarkerCanvas.Children.Add(time);
-            Place(time, x, 0, width);
         }
         foreach (var index in labels)
         {
@@ -534,7 +572,9 @@ public partial class PlaybackHeader : UserControl
                 IsHitTestVisible = false,
             };
             MarkerCanvas.Children.Add(block);
-            Place(block, x, MarkerTimeRowHeight + MarkerWaveHeight, width);
+            block.Measure(Size.Infinity);
+            Canvas.SetLeft(block, Math.Clamp(x + 8, 0.0, Math.Max(0.0, width - block.DesiredSize.Width)));
+            Canvas.SetTop(block, 1);
         }
     }
 
@@ -551,20 +591,6 @@ public partial class PlaybackHeader : UserControl
             }
         }
         return _pendingMarker is { } pending ? list.Add(pending) : list;
-    }
-
-    private static Rectangle MarkerLine(double x, IBrush brush)
-    {
-        var line = new Rectangle
-        {
-            Width = 1,
-            Height = MarkerWaveHeight,
-            Fill = brush,
-            IsHitTestVisible = false,
-        };
-        Canvas.SetLeft(line, x);
-        Canvas.SetTop(line, MarkerTimeRowHeight);
-        return line;
     }
 
     private static Path MarkerDiamond(double x, IBrush brush)
@@ -584,7 +610,7 @@ public partial class PlaybackHeader : UserControl
             IsHitTestVisible = false,
         };
         Canvas.SetLeft(diamond, x - 3.5);
-        Canvas.SetTop(diamond, MarkerTimeRowHeight - 1);
+        Canvas.SetTop(diamond, MarkerTimeRowHeight - 8);
         return diamond;
     }
 
@@ -597,8 +623,57 @@ public partial class PlaybackHeader : UserControl
     }
 
 
-    private static string FormatMarkerTime(TimeSpan position) =>
-        $"{(int)position.TotalMinutes:00}:{position.Seconds:00}.{position.Milliseconds / 100}";
+    private void DrawRuler(double width, TimeSpan duration)
+    {
+        WaveGridCanvas.Children.Clear();
+        var seconds = duration.TotalSeconds;
+        var step = 600.0;
+        foreach (var candidate in new[] { 10.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0 })
+        {
+            if (seconds / candidate <= 6.0)
+            {
+                step = candidate;
+                break;
+            }
+        }
+        var rulerTop = MarkerTimeRowHeight + MarkerWaveHeight + 2;
+        for (var t = 0.0; t < seconds; t += step)
+        {
+            var x = MarkerLaneLayout.MarkerX(TimeSpan.FromSeconds(t), duration, width);
+            if (t > 0)
+            {
+                var line = new Border { Width = 1, Height = MarkerWaveHeight, Background = GridLineBrush, IsHitTestVisible = false };
+                Canvas.SetLeft(line, x);
+                Canvas.SetTop(line, MarkerTimeRowHeight);
+                WaveGridCanvas.Children.Add(line);
+            }
+            var label = new TextBlock
+            {
+                Text = FormatRulerTime(TimeSpan.FromSeconds(t)),
+                FontSize = 10,
+                FontFamily = MonoFont,
+                Foreground = RulerTextBrush,
+                IsHitTestVisible = false,
+            };
+            WaveGridCanvas.Children.Add(label);
+            Place(label, x, rulerTop, width);
+        }
+        var endLabel = new TextBlock
+        {
+            Text = FormatRulerTime(duration),
+            FontSize = 10,
+            FontFamily = MonoFont,
+            Foreground = RulerTextBrush,
+            IsHitTestVisible = false,
+        };
+        WaveGridCanvas.Children.Add(endLabel);
+        Place(endLabel, MarkerLaneLayout.MarkerX(duration, duration, width), rulerTop, width);
+    }
+
+    private static string FormatRulerTime(TimeSpan value) =>
+        value >= TimeSpan.FromHours(1)
+            ? $"{(int)value.TotalHours:00}:{value.Minutes:00}:{value.Seconds:00}"
+            : $"{(int)value.TotalMinutes:00}:{value.Seconds:00}";
 
     private FontFamily MonoFont =>
         this.TryFindResource("MonoFont", out var value) && value is FontFamily family ? family : FontFamily.Default;
