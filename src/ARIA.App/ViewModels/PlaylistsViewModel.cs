@@ -93,6 +93,9 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
     private string entryCountText = string.Empty;
 
     [ObservableProperty]
+    private bool isSelectedProjectEmpty;
+
+    [ObservableProperty]
     private string projectIoStatus = string.Empty;
 
     [ObservableProperty]
@@ -2259,8 +2262,10 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         if (SelectedProject is null)
         {
             EntryCountText = string.Empty;
+            IsSelectedProjectEmpty = false;
             return;
         }
+        IsSelectedProjectEmpty = SelectedProject.Entries.Count == 0;
         var seconds = 0;
         foreach (var entry in SelectedProject.Entries)
         {
@@ -2351,6 +2356,8 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         public bool IsActive { get; private set; } = isActive;
 
         public ObservableCollection<EntryVm> Entries { get; } = [];
+
+        public bool HasEntries => Entries.Count > 0;
 
         public void SetActive(bool value)
         {

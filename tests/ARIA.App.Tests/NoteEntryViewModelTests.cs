@@ -105,6 +105,18 @@ public sealed class NoteEntryViewModelTests
     }
 
     [Fact]
+    public void IsSelectedProjectEmpty_TracksProjectEmptiness()
+    {
+        var (_, _, emptyVm) = Setup();
+        using var _ = emptyVm;
+        Assert.True(emptyVm.IsSelectedProjectEmpty);
+
+        var (_, _, vm) = Setup(TrackEntry());
+        using var _2 = vm;
+        Assert.False(vm.IsSelectedProjectEmpty);
+    }
+
+    [Fact]
     public void CountText_ListsTracksAndNotes()
     {
         var (_, _, vm) = Setup(TrackEntry(), NoteEntry("один"), NoteEntry("два"));

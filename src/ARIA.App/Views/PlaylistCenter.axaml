@@ -290,7 +290,7 @@
       <TextBlock Grid.Column="4" Text="ВОЛНА" Classes="col" Margin="10,0,0,0"/>
       <Border Grid.ColumnSpan="6" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,0,0,1" VerticalAlignment="Bottom" Margin="0,0,0,-3"/>
     </Grid>
-    <Grid Grid.Row="2" RowDefinitions="*,Auto" x:Name="PlaylistArea" ToolTip.Tip="Перетащите файлы для импорта · ПКМ — импорт и экспорт"
+    <Grid Grid.Row="2" x:Name="PlaylistArea" ToolTip.Tip="Перетащите файлы для импорта · ПКМ — импорт и экспорт"
            DragDrop.AllowDrop="True" DragDrop.Drop="OnFilesDropped" DragDrop.DragOver="OnFilesDragOver">
       <Grid.ContextMenu>
         <ContextMenu>
@@ -416,10 +416,15 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
-      <TextBlock Grid.Row="1" Text="Перетащите файлы в список, чтобы добавить аудио" HorizontalAlignment="Center"
-                 Margin="0,2,0,10" FontSize="12" Foreground="{StaticResource BrushDim}" IsHitTestVisible="False"
-                 IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}"/>
-      <StackPanel Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="0,-20,0,0"
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8"
+                  IsVisible="{Binding IsSelectedProjectEmpty}" IsHitTestVisible="False">
+        <Panel Width="26" Height="26" HorizontalAlignment="Center">
+          <Path Data="{StaticResource icon_list_lines}" Fill="Transparent" Stroke="{StaticResource BrushDim}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="26" Height="26"/>
+          <Path Data="{StaticResource icon_list_dots}" Fill="{StaticResource BrushDim}" Width="26" Height="26" Stretch="Uniform"/>
+        </Panel>
+        <TextBlock Text="Перетащите файлы в список, чтобы добавить аудио" FontSize="12" Foreground="{StaticResource BrushDim}" HorizontalAlignment="Center"/>
+      </StackPanel>
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="0,-20,0,0"
                   IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNull}}">
         <Panel Width="26" Height="26" HorizontalAlignment="Center">
           <Path Data="{StaticResource icon_list_lines}" Fill="Transparent" Stroke="{StaticResource BrushFaint}" StrokeThickness="1.7" StrokeLineCap="Round" Stretch="Uniform" Width="26" Height="26"/>
