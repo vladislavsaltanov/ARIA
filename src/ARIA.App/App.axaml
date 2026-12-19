@@ -28,7 +28,8 @@
       <SolidColorBrush x:Key="BrushWave" Color="#606263"/>
       <SolidColorBrush x:Key="BrushWaveDim" Color="#2A2B2C"/>
       <SolidColorBrush x:Key="BrushShade" Color="#B30A0B0C"/>
-      <FontFamily x:Key="MonoFont">Menlo, Consolas, monospace</FontFamily>
+      <FontFamily x:Key="SansFont">avares://ARIA.App/Assets/Fonts#IBM Plex Sans</FontFamily>
+      <FontFamily x:Key="MonoFont">avares://ARIA.App/Assets/Fonts#IBM Plex Mono</FontFamily>
       <x:Double x:Key="TextControlPlaceholderOpacity">0.8</x:Double>
       <ControlTheme x:Key="PlainRowItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
         <Setter Property="Background" Value="Transparent"/>
@@ -59,6 +60,12 @@
         <ColorPaletteResources x:Key="Dark" Accent="#F2A93B" RegionColor="#0A0B0C" ErrorText="#FF6161"/>
       </FluentTheme.Palettes>
     </FluentTheme>
+    <Style Selector="Window">
+      <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
+    </Style>
+    <Style Selector="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
+    </Style>
     <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
     </Style>
@@ -66,10 +73,23 @@
       <Setter Property="Background" Value="{StaticResource BrushHover}"/>
     </Style>
     <Style Selector="TextBox">
+      <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
       <Setter Property="SelectionBrush" Value="{StaticResource BrushSurfaceHi}"/>
       <Setter Property="SelectionForegroundBrush" Value="{StaticResource BrushFg}"/>
       <Setter Property="CaretBrush" Value="{StaticResource BrushSignal}"/>
       <Setter Property="PlaceholderForeground" Value="{StaticResource BrushDim}"/>
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
+    </Style>
+    <Style Selector="CheckBox">
+      <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
+    </Style>
+    <Style Selector="RadioButton">
+      <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
+    </Style>
+    <Style Selector="ToggleSwitch">
+      <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
     </Style>
     <Style Selector="TextBox /template/ ScrollViewer">
       <Setter Property="Background" Value="Transparent"/>
@@ -87,9 +107,10 @@
     </Style>
     <Style Selector="ToolTip">
       <Setter Property="IsHitTestVisible" Value="False"/>
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceHi}"/>
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
       <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+      <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
       <Setter Property="FontSize" Value="12"/>
     </Style>
     <Style Selector="Slider /template/ RepeatButton#PART_DecreaseButton">
@@ -108,8 +129,9 @@
       <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
       <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="CornerRadius" Value="5"/>
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+      <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="MinHeight" Value="30"/>
       <Setter Property="Padding" Value="12,0"/>
@@ -128,10 +150,12 @@
       <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
       <Setter Property="Padding" Value="4"/>
     </Style>
     <Style Selector="MenuItem">
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>
+      <Setter Property="FontFamily" Value="{StaticResource SansFont}"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="Padding" Value="10,5"/>
       <Setter Property="CornerRadius" Value="4"/>
