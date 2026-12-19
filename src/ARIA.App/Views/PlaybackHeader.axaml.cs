@@ -32,9 +32,9 @@ public partial class PlaybackHeader : UserControl
     private const double MarkerCloseDelayMs = 150.0;
     private const long SeekPendingTimeoutMs = 3000;
 
-    private static readonly IBrush WaveBrush = new ImmutableSolidColorBrush(Color.Parse("#ECECEC"));
-    private static readonly IBrush MarkerBrush = new ImmutableSolidColorBrush(Color.Parse("#8A8A8A"));
-    private static readonly IBrush MarkerHoverBrush = new ImmutableSolidColorBrush(Color.Parse("#ECECEC"));
+    private static readonly IBrush WaveBrush = new ImmutableSolidColorBrush(Color.Parse("#EEEEEC"));
+    private static readonly IBrush MarkerBrush = new ImmutableSolidColorBrush(Color.Parse("#8A8C8D"));
+    private static readonly IBrush MarkerHoverBrush = new ImmutableSolidColorBrush(Color.Parse("#EEEEEC"));
 
     private IWaveformStore? _waveforms;
     private PlaybackMonitor? _monitor;
@@ -54,7 +54,7 @@ public partial class PlaybackHeader : UserControl
     private DispatcherTimer? _closeTimer;
     private Popup? _actionPopup;
     private Marker? _actionMarker;
-    private IBrush _actionHoverBrush = new ImmutableSolidColorBrush(Color.Parse("#1F1F1F"));
+    private IBrush _actionHoverBrush = new ImmutableSolidColorBrush(Color.Parse("#18191A"));
 
     internal bool IsActionPopupOpen => _actionPopup?.IsOpen == true;
 
@@ -683,7 +683,7 @@ public partial class PlaybackHeader : UserControl
         {
             foreground = fgBrush;
         }
-        _actionHoverBrush = new ImmutableSolidColorBrush(Color.Parse("#1F1F1F"));
+        _actionHoverBrush = new ImmutableSolidColorBrush(Color.Parse("#18191A"));
         if (this.TryFindResource("BrushSurfaceAlt", out var alt) && alt is IBrush altBrush)
         {
             _actionHoverBrush = altBrush;

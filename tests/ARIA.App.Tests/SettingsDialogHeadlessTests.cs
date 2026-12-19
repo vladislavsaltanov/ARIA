@@ -193,7 +193,7 @@ public sealed class SettingsDialogHeadlessTests : IDisposable
             nav.SelectedIndex = 1;
             await Task.Delay(350);
             nav.UpdateLayout();
-            Assert.Equal(Color.Parse("#FF1F1F1F"), BackgroundOf(1));
+            Assert.Equal(Color.Parse("#FF18191A"), BackgroundOf(1));
             Assert.Equal(Colors.Transparent, BackgroundOf(0));
 
             var hoverItem = Assert.IsType<ListBoxItem>(nav.ContainerFromIndex(2));

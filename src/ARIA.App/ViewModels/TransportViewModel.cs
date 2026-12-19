@@ -17,15 +17,15 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     private const double VolumeMinDb = -80.0;
     private const double VolumeMaxDb = 12.0;
     private static readonly TimeSpan DefaultRejectNoticeTtl = TimeSpan.FromSeconds(4);
-    private static SolidColorBrush CreateFgBrush() => new(Color.Parse("#ECECEC"));
+    private static SolidColorBrush CreateFgBrush() => new(Color.Parse("#EEEEEC"));
     private readonly SolidColorBrush _brushFg = CreateFgBrush();
-    private static SolidColorBrush CreateDimBrush() => new(Color.Parse("#8A8A8A"));
+    private static SolidColorBrush CreateDimBrush() => new(Color.Parse("#8A8C8D"));
     private readonly SolidColorBrush _brushDim = CreateDimBrush();
-    private static SolidColorBrush CreateFaultedBrush() => new(Color.Parse("#E5484D"));
+    private static SolidColorBrush CreateFaultedBrush() => new(Color.Parse("#FF6161"));
     private readonly SolidColorBrush _brushFaulted = CreateFaultedBrush();
-    private static SolidColorBrush CreateOkBrush() => new(Color.Parse("#3FB950"));
+    private static SolidColorBrush CreateOkBrush() => new(Color.Parse("#7BCB8C"));
     private readonly SolidColorBrush _brushOk = CreateOkBrush();
-    private static SolidColorBrush CreateWarmBrush() => new(Color.Parse("#D29922"));
+    private static SolidColorBrush CreateWarmBrush() => new(Color.Parse("#F2A93B"));
     private readonly SolidColorBrush _brushWarm = CreateWarmBrush();
 
     private readonly ICommandBus _bus;

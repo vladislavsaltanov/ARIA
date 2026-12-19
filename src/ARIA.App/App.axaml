@@ -7,24 +7,27 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://ARIA.App/Icons.axaml"/>
       </ResourceDictionary.MergedDictionaries>
-      <SolidColorBrush x:Key="BrushBg" Color="#0F0F0F"/>
-      <SolidColorBrush x:Key="BrushSurface" Color="#161616"/>
-      <SolidColorBrush x:Key="BrushSurfaceAlt" Color="#1F1F1F"/>
-      <SolidColorBrush x:Key="BrushHover" Color="#1A1A1A"/>
-      <SolidColorBrush x:Key="BrushSurfaceHi" Color="#2A2A2A"/>
-      <SolidColorBrush x:Key="BrushLine" Color="#2C2C2C"/>
-      <SolidColorBrush x:Key="BrushNoteLine" Color="#662C2C2C"/>
-      <SolidColorBrush x:Key="BrushFg" Color="#ECECEC"/>
-      <SolidColorBrush x:Key="BrushDim" Color="#8A8A8A"/>
-      <SolidColorBrush x:Key="BrushFaint" Color="#565656"/>
-      <SolidColorBrush x:Key="BrushFaulted" Color="#E5484D"/>
-      <SolidColorBrush x:Key="BrushFaultedSoft" Color="#281314"/>
-      <SolidColorBrush x:Key="BrushSignal" Color="#E5A63B"/>
+      <SolidColorBrush x:Key="BrushBg" Color="#0A0B0C"/>
+      <SolidColorBrush x:Key="BrushSurface" Color="#0F1011"/>
+      <SolidColorBrush x:Key="BrushSurfaceAlt" Color="#18191A"/>
+      <SolidColorBrush x:Key="BrushHover" Color="#1E1F20"/>
+      <SolidColorBrush x:Key="BrushSurfaceHi" Color="#272829"/>
+      <SolidColorBrush x:Key="BrushLine" Color="#2A2B2C"/>
+      <SolidColorBrush x:Key="BrushLineSoft" Color="#1B1C1D"/>
+      <SolidColorBrush x:Key="BrushNoteLine" Color="#662A2B2C"/>
+      <SolidColorBrush x:Key="BrushFg" Color="#EEEEEC"/>
+      <SolidColorBrush x:Key="BrushFg2" Color="#AEB0B1"/>
+      <SolidColorBrush x:Key="BrushDim" Color="#8A8C8D"/>
+      <SolidColorBrush x:Key="BrushFaint" Color="#5A5C5D"/>
+      <SolidColorBrush x:Key="BrushFaulted" Color="#FF6161"/>
+      <SolidColorBrush x:Key="BrushFaultedSoft" Color="#2A1415"/>
+      <SolidColorBrush x:Key="BrushSignal" Color="#F2A93B"/>
+      <SolidColorBrush x:Key="BrushSignalBright" Color="#FFBC52"/>
       <SolidColorBrush x:Key="BrushSignalSoft" Color="#2A2113"/>
-      <SolidColorBrush x:Key="BrushOk" Color="#6FCF7B"/>
-      <SolidColorBrush x:Key="BrushWave" Color="#565656"/>
-      <SolidColorBrush x:Key="BrushWaveDim" Color="#2E2E2E"/>
-      <SolidColorBrush x:Key="BrushShade" Color="#B30F0F0F"/>
+      <SolidColorBrush x:Key="BrushOk" Color="#7BCB8C"/>
+      <SolidColorBrush x:Key="BrushWave" Color="#606263"/>
+      <SolidColorBrush x:Key="BrushWaveDim" Color="#2A2B2C"/>
+      <SolidColorBrush x:Key="BrushShade" Color="#B30A0B0C"/>
       <FontFamily x:Key="MonoFont">Menlo, Consolas, monospace</FontFamily>
       <x:Double x:Key="TextControlPlaceholderOpacity">0.8</x:Double>
       <ControlTheme x:Key="PlainRowItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -53,7 +56,7 @@
   <Application.Styles>
     <FluentTheme>
       <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Dark" Accent="#E5A63B" RegionColor="#0F0F0F" ErrorText="#E5484D"/>
+        <ColorPaletteResources x:Key="Dark" Accent="#F2A93B" RegionColor="#0A0B0C" ErrorText="#FF6161"/>
       </FluentTheme.Palettes>
     </FluentTheme>
     <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">

@@ -286,22 +286,22 @@ public sealed class TransportViewModelTests
         Assert.Equal(0.3, vm.LevelRight, 3);
         Assert.False(vm.LevelHot);
 
-        Assert.Equal("#FFECECEC", ((SolidColorBrush)vm.LevelBarBrush).Color.ToString(), StringComparer.OrdinalIgnoreCase);
+        Assert.Equal("#FFEEEEEC", ((SolidColorBrush)vm.LevelBarBrush).Color.ToString(), StringComparer.OrdinalIgnoreCase);
 
         meters.Publish(-20.0, 0.5f, 1.0f);
 
         Assert.True(vm.LevelHot);
-        Assert.Equal("#FFE5484D", ((SolidColorBrush)vm.LevelBarBrush).Color.ToString(), StringComparer.OrdinalIgnoreCase);
+        Assert.Equal("#FFFF6161", ((SolidColorBrush)vm.LevelBarBrush).Color.ToString(), StringComparer.OrdinalIgnoreCase);
     }
 
     [Theory]
-    [InlineData(-30.0, "#FFECECEC")]
-    [InlineData(-15.0, "#FF3FB950")]
-    [InlineData(-12.0, "#FF3FB950")]
-    [InlineData(-9.0, "#FFD29922")]
-    [InlineData(-7.0, "#FFD29922")]
-    [InlineData(-5.0, "#FFE5484D")]
-    [InlineData(-1.0, "#FFE5484D")]
+    [InlineData(-30.0, "#FFEEEEEC")]
+    [InlineData(-15.0, "#FF7BCB8C")]
+    [InlineData(-12.0, "#FF7BCB8C")]
+    [InlineData(-9.0, "#FFF2A93B")]
+    [InlineData(-7.0, "#FFF2A93B")]
+    [InlineData(-5.0, "#FFFF6161")]
+    [InlineData(-1.0, "#FFFF6161")]
     public void Lufs_Zones_PaintBar(double lufs, string expected)
     {
         using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
@@ -324,11 +324,11 @@ public sealed class TransportViewModelTests
         meters.Publish(-13.5);
 
         Assert.False(vm.LufsHot);
-        Assert.Equal("#FFECECEC", ((SolidColorBrush)vm.LufsBarBrush).Color.ToString(), StringComparer.OrdinalIgnoreCase);
+        Assert.Equal("#FFEEEEEC", ((SolidColorBrush)vm.LufsBarBrush).Color.ToString(), StringComparer.OrdinalIgnoreCase);
 
         meters.Publish(-7.0);
 
-        Assert.Equal("#FF3FB950", ((SolidColorBrush)vm.LufsBarBrush).Color.ToString(), StringComparer.OrdinalIgnoreCase);
+        Assert.Equal("#FF7BCB8C", ((SolidColorBrush)vm.LufsBarBrush).Color.ToString(), StringComparer.OrdinalIgnoreCase);
     }
 
     [Fact]

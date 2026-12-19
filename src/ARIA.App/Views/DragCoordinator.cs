@@ -186,7 +186,7 @@ internal sealed class DragCoordinator
                 return;
             }
             ClearHighlight();
-            list.Background = new SolidColorBrush(Color.Parse("#2A2A2A"));
+            list.Background = new SolidColorBrush(Color.Parse("#272829"));
             _listHighlight = list;
             return;
         }
@@ -212,7 +212,7 @@ internal sealed class DragCoordinator
                 return;
             }
             ClearHighlight();
-            border.Background = new SolidColorBrush(Color.Parse("#2A2A2A"));
+            border.Background = new SolidColorBrush(Color.Parse("#272829"));
             _rowHighlight = border;
             return;
         }
@@ -221,7 +221,7 @@ internal sealed class DragCoordinator
             return;
         }
         ClearHighlight();
-        list.Background = new SolidColorBrush(Color.Parse("#2A2A2A"));
+        list.Background = new SolidColorBrush(Color.Parse("#272829"));
         _listHighlight = list;
     }
 

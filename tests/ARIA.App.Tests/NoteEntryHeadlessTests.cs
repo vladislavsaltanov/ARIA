@@ -120,7 +120,7 @@ public sealed class NoteEntryHeadlessTests : IDisposable
             window.UpdateLayout();
 
             Assert.Contains("selected", row.Classes);
-            Assert.Equal(Color.Parse("#FF222222"), ColorOf(row.Background));
+            Assert.Equal(Color.Parse("#FF18191A"), ColorOf(row.Background));
             Assert.Equal(Colors.Transparent, ColorOf(presenter.Background));
 
             center.EntryListBox.SelectedItem = null;
@@ -159,7 +159,7 @@ public sealed class NoteEntryHeadlessTests : IDisposable
             window.UpdateLayout();
             center.EntryListBox.UpdateLayout();
             var previous = RowOf(center, 0);
-            Assert.Equal(Color.Parse("#FF222222"), ColorOf(previous.Background));
+            Assert.Equal(Color.Parse("#FF18191A"), ColorOf(previous.Background));
 
             Click(window, center, 1);
             Assert.Equal(Colors.Transparent, ColorOf(previous.Background));
@@ -168,7 +168,7 @@ public sealed class NoteEntryHeadlessTests : IDisposable
             await Task.Delay(300);
             window.UpdateLayout();
             center.EntryListBox.UpdateLayout();
-            Assert.Equal(Color.Parse("#FF222222"), ColorOf(RowOf(center, 1).Background));
+            Assert.Equal(Color.Parse("#FF18191A"), ColorOf(RowOf(center, 1).Background));
             window.Close();
             return 0;
         }, CancellationToken.None);
