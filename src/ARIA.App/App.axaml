@@ -12,6 +12,7 @@
       <SolidColorBrush x:Key="BrushPanel2" Color="#131415"/>
       <SolidColorBrush x:Key="BrushSurfaceAlt" Color="#18191A"/>
       <SolidColorBrush x:Key="BrushHover" Color="#1E1F20"/>
+      <SolidColorBrush x:Key="BrushRaise" Color="#1E1F20"/>
       <SolidColorBrush x:Key="BrushSurfaceHi" Color="#272829"/>
       <SolidColorBrush x:Key="BrushLine" Color="#2A2B2C"/>
       <SolidColorBrush x:Key="BrushLineSoft" Color="#1B1C1D"/>
@@ -23,6 +24,9 @@
       <SolidColorBrush x:Key="BrushFaulted" Color="#FF6161"/>
       <SolidColorBrush x:Key="BrushFaultedSoft" Color="#2A1415"/>
       <SolidColorBrush x:Key="BrushSignal" Color="#F2A93B"/>
+      <SolidColorBrush x:Key="BrushSignalLine" Color="#6BF2A93B"/>
+      <SolidColorBrush x:Key="BrushSignalSoftHover" Color="#29F2A93B"/>
+      <SolidColorBrush x:Key="BrushFaultLine" Color="#8CFF6161"/>
       <SolidColorBrush x:Key="BrushSignalBright" Color="#FFBC52"/>
       <SolidColorBrush x:Key="BrushSignalSoft" Color="#2A2113"/>
       <SolidColorBrush x:Key="BrushOk" Color="#7BCB8C"/>

@@ -60,7 +60,10 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusLabel))]
+    [NotifyPropertyChangedFor(nameof(IsPaused))]
     private string statusText = "STOP";
+
+    public bool IsPaused => StatusText == "PAUSE";
 
     public string StatusLabel => StatusText switch
     {

@@ -35,7 +35,7 @@ public sealed class TransportBarLayoutTests
                 var headerRect = ToRect(header, window);
                 Assert.True(headerRect.Height > 100, $"deck height {headerRect.Height}");
 
-                foreach (var name in new[] { "DeckTitle", "PlayPauseButton", "StopButton", "NextButton", "WaveformStrip", "TrackTimeText", "DeckRemainingText" })
+                foreach (var name in new[] { "DeckTitle", "PlayPauseButton", "StopButton", "NextButton", "WaveformStrip", "ElapsedText", "DurationText", "DeckRemainingText" })
                 {
                     var control = header.GetVisualDescendants().OfType<Control>().First(c => c.Name == name);
                     var rect = ToRect(control, header);

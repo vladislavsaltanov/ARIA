@@ -54,6 +54,7 @@ public partial class MainWindow : Window
         {
             _queue = queueViewModel;
             QueueColumn.DataContext = queueViewModel;
+            QueueButton.DataContext = queueViewModel;
         }
         if (scriptViewModel is not null)
         {
@@ -271,7 +272,7 @@ public partial class MainWindow : Window
     public void SetQueueOpen(bool open)
     {
         QueueColumn.IsVisible = open;
-        ContentGrid.ColumnDefinitions = new ColumnDefinitions(open ? "260,*,300" : "260,*,0");
+        ContentGrid.ColumnDefinitions = new ColumnDefinitions(open ? "220,*,288" : "220,*,0");
     }
 
     private void OnQueueJumpClick(object? sender, RoutedEventArgs e)

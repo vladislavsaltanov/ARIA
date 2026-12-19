@@ -346,6 +346,9 @@
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
+      <TextBlock Text="Перетащите файлы в список, чтобы добавить аудио" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                 Margin="0,0,0,12" FontSize="12" Foreground="{StaticResource BrushDim}" IsHitTestVisible="False"
+                 IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}"/>
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="0,-20,0,0"
                   IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNull}}">
         <PathIcon Data="{StaticResource icon_list}" Width="26" Height="26" Foreground="{StaticResource BrushFaint}"

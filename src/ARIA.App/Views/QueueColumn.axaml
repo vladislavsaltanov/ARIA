@@ -103,7 +103,7 @@
         <PathIcon Data="{StaticResource icon_list}" Width="24" Height="24" Foreground="{StaticResource BrushFaint}"
                   HorizontalAlignment="Center"/>
         <TextBlock Text="Очередь пуста" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-        <TextBlock Text="Добавьте трек из плейлиста: меню «В очередь» или перетащите сюда"
+        <TextBlock Text="Перетащите трек сюда или выберите «В очередь» в контекстном меню трека"
                    FontSize="12" Foreground="{StaticResource BrushDim}" HorizontalAlignment="Center"
                    TextWrapping="Wrap" TextAlignment="Center"/>
       </StackPanel>

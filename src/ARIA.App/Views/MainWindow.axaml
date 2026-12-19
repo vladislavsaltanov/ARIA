@@ -78,23 +78,28 @@
           </Grid>
         </Border>
       </SplitView.Pane>
-      <Grid x:Name="ContentGrid" ColumnDefinitions="260,*,0">
+      <Grid x:Name="ContentGrid" ColumnDefinitions="220,*,288">
       <Border Grid.Column="0" Background="{StaticResource BrushBg}" BorderBrush="{StaticResource BrushLine}" BorderThickness="0,0,1,0">
         <Grid RowDefinitions="*,Auto,Auto">
           <views:RailProjects Grid.Row="0" x:Name="RailProjects" />
-          <Border Grid.Row="1" Height="1" Background="{StaticResource BrushLine}" Margin="16,0,16,0"/>
-          <Button Grid.Row="2" x:Name="QueueButton" Classes="railAction" Height="36" Margin="16,8,16,12" Padding="8,0,8,0"
-                  CornerRadius="6" BorderThickness="0" Click="OnQueueJumpClick">
-            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-              <PathIcon Data="{StaticResource icon_list}" Width="15" Height="15" VerticalAlignment="Center"
-                        Foreground="{StaticResource BrushDim}"/>
-              <TextBlock Text="Очередь" FontSize="13" VerticalAlignment="Center"/>
-            </StackPanel>
+          <Border Grid.Row="1" Height="1" Background="{StaticResource BrushLine}" Margin="12,0,12,0"/>
+          <Button Grid.Row="2" x:Name="QueueButton" Classes="railAction" Height="36" Margin="12,8,12,12" Padding="9,0,8,0"
+                  CornerRadius="5" BorderThickness="1" BorderBrush="{StaticResource BrushLine}" Background="{StaticResource BrushSurfaceAlt}"
+                  Click="OnQueueJumpClick">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" VerticalAlignment="Center">
+              <PathIcon Data="{StaticResource icon_list}" Width="14" Height="14" VerticalAlignment="Center"
+                        Foreground="{StaticResource BrushFg2}"/>
+              <TextBlock Grid.Column="1" Text="Очередь" FontSize="12.5" VerticalAlignment="Center" Margin="8,0,0,0"/>
+              <Border Grid.Column="2" Background="{StaticResource BrushPanel2}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
+                <TextBlock Text="{ReflectionBinding Items.Count}" FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{StaticResource BrushFg2}"/>
+              </Border>
+              <PathIcon Grid.Column="3" Data="{StaticResource icon_chevron_left}" Width="12" Height="12" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource BrushDim}"/>
+            </Grid>
           </Button>
         </Grid>
       </Border>
       <views:ProjectCenter Grid.Column="1" x:Name="ProjectCenter" />
-      <views:QueueColumn Grid.Column="2" x:Name="QueueColumn" IsVisible="False" />
+      <views:QueueColumn Grid.Column="2" x:Name="QueueColumn" />
       </Grid>
     </SplitView>
     <views:TransportBar x:Name="TransportBar" Grid.Row="3" />
