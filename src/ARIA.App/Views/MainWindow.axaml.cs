@@ -249,6 +249,15 @@ public partial class MainWindow : Window
 
     public void ResetDrag() => _drag?.Reset();
 
+    internal bool TryHandleDialogPanic(KeyEventArgs e)
+    {
+        if (_hotkeys is null || IsTextInput(e.Source))
+        {
+            return false;
+        }
+        return _hotkeys.TryHandle(HotkeyInput.GestureFor(e.Key, e.KeyModifiers), "panic");
+    }
+
     public void AttachPlaybackHeader(PlaybackMonitor monitor, IWaveformStore? waveforms)
     {
         if (PlaybackHeader is { } header)

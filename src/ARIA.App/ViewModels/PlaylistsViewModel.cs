@@ -453,7 +453,9 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         }
         else if (_topLevel?.Invoke() is Window owner)
         {
-            kind = await new ProjectSaveAsDialog().ShowDialog<ProjectSaveKind?>(owner);
+            var dialog = new ProjectSaveAsDialog();
+            App.AttachDialogHotkeys(dialog, owner);
+            kind = await dialog.ShowDialog<ProjectSaveKind?>(owner);
         }
         else
         {
@@ -1514,6 +1516,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
             return;
         }
         var dialog = new ProjectSettingsDialog(CreateProjectSettingsVm(target));
+        App.AttachDialogHotkeys(dialog, owner);
         await dialog.ShowDialog(owner);
     }
 

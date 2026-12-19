@@ -29,6 +29,18 @@ public sealed class HotkeyTests
     }
 
     [Fact]
+    public void TryHandle_WithRequiredAction_IgnoresOtherBoundActions()
+    {
+        var actions = new List<string>();
+        var service = new HotkeyService(HotkeyConfig.Default, actions.Add);
+
+        Assert.False(service.TryHandle("Space", "panic"));
+        Assert.Empty(actions);
+        Assert.True(service.TryHandle("Ctrl+Shift+P", "panic"));
+        Assert.Equal("panic", Assert.Single(actions));
+    }
+
+    [Fact]
     public void UnknownGesture_ReturnsFalse()
     {
         var actions = new List<string>();

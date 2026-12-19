@@ -124,6 +124,20 @@ public partial class App : Application
         }
     }
 
+    internal static void AttachDialogHotkeys(Window dialog, Window owner)
+    {
+        dialog.AddHandler(
+            InputElement.KeyDownEvent,
+            (_, e) =>
+            {
+                if (owner is MainWindow main && main.TryHandleDialogPanic(e))
+                {
+                    e.Handled = true;
+                }
+            },
+            RoutingStrategies.Tunnel);
+    }
+
     internal static void AttachToolTipDismiss(Window window)
     {
         window.Deactivated += (_, _) => HideOpenTooltips(window);

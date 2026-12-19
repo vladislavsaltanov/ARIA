@@ -80,6 +80,7 @@ public partial class ScriptPanel : UserControl
                 },
             },
         };
+        global::Aria.App.App.AttachDialogHotkeys(dialog, owner);
         remove.Click += (_, _) => dialog.Close(true);
         cancel.Click += (_, _) => dialog.Close(false);
         return await dialog.ShowDialog<bool>(owner);
@@ -117,6 +118,7 @@ public partial class ScriptPanel : UserControl
                 },
             },
         };
+        global::Aria.App.App.AttachDialogHotkeys(dialog, owner);
         ((Button)((StackPanel)dialog.Content!).Children[1]).Click += (_, _) => dialog.Close();
         await dialog.ShowDialog(owner);
     }

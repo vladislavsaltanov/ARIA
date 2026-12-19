@@ -52,10 +52,14 @@ public sealed class HotkeyService
         return _bindings.TryGetValue(normalized, out var bound) && bound != action ? bound : null;
     }
 
-    public bool TryHandle(string gesture)
+    public bool TryHandle(string gesture, string? requiredAction = null)
     {
         var normalized = Normalize(gesture);
         if (normalized.Length == 0 || !_bindings.TryGetValue(normalized, out var action))
+        {
+            return false;
+        }
+        if (requiredAction is not null && !string.Equals(action, requiredAction, StringComparison.Ordinal))
         {
             return false;
         }
