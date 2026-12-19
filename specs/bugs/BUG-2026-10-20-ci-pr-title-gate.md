@@ -51,12 +51,17 @@
 
 ## Acceptance Criteria
 
-- [ ] PR с человеческим заголовком («Fix/marker pause seek») не роняет CI
-- [ ] PR dependabot («Bump X from A to B») не роняет CI
-- [ ] Релиз собирается как раньше: `release.yml` не меняется, теги/notes на месте
-- [ ] Коммиты ветки остаются conventional (правило в `AGENTS.md`)
-- [ ] Полный локальный прогон `dotnet test` зелёный, 0 warnings
+- [x] PR с человеческим заголовком («Fix/marker pause seek») не роняет CI
+- [x] PR dependabot («Bump X from A to B») не роняет CI
+- [x] Релиз собирается как раньше: `release.yml` не меняется, теги/notes на месте
+- [x] Коммиты ветки остаются conventional (правило в `AGENTS.md`)
+- [x] Полный локальный прогон `dotnet test` зелёный, 0 warnings
 
 ## Resolution
 
-<!-- не начато -->
+Выбран вариант 1: джоб `pr-title` удалён из `.github/workflows/ci.yml`
+(`release.yml` не тронут — релизные notes и раньше собирались из коммитов).
+Требование Conventional Commits для заголовков коммитов явно закреплено в
+`AGENTS.md`. Теперь красный CI не зависит от заголовка PR (человеческого или
+dependabot); остальные гейты PR (`dependency-review`, сборка/тесты) на месте.
+Полный локальный `dotnet test ARIA.slnx` — 1608 зелёных, 0 warnings.

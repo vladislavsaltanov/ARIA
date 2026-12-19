@@ -60,14 +60,52 @@ jobs:
         run: dotnet restore
       - name: Build release
         run: dotnet build -c Release --no-restore -bl:build.binlog
-      - name: Test with one retry for known loopback and headless flakes
+      - name: Test each project, retrying only a failed project
         run: |
-          for attempt in 1 2; do
-            dotnet test -c Release --no-build --logger trx && break
-            status=$?
-            test "$attempt" = 2 && exit "$status"
-            sleep 10
+          failed=0
+          for project in tests/*/*.csproj; do
+            name="$(basename "$project" .csproj)"
+            passed=0
+            for attempt in 1 2; do
+              results="TestResults/$name-attempt$attempt"
+              rm -rf "$results"
+              echo "::group::$name (attempt $attempt)"
+              if dotnet test "$project" -c Release --no-build --logger trx --results-directory "$results"; then
+                passed=1
+                if [ "$attempt" -eq 2 ]; then
+                  echo "::warning title=Flaky test project::$name failed once and passed on retry"
+                fi
+                echo "::endgroup::"
+                break
+              fi
+              echo "::endgroup::"
+              if [ "$attempt" -eq 1 ]; then
+                echo "::warning title=Flaky test project::$name failed on attempt 1; failed tests:"
+                python3 - "$results" <<'PY' || true
+          import glob
+          import sys
+          import xml.etree.ElementTree as ET
+
+          namespace = {"t": "http://microsoft.com/schemas/VisualStudio/TeamTest/2010"}
+          for path in sorted(glob.glob(sys.argv[1] + "/*.trx")):
+              root = ET.parse(path).getroot()
+              for result in root.findall(".//t:UnitTestResult", namespace):
+                  if result.get("outcome") == "Failed":
+                      print(f"  FAILED {result.get('testName')}")
+          PY
+                sleep 10
+              else
+                echo "::error title=Test failure::$name failed twice; regression or persistent failure"
+                failed=1
+              fi
+            done
+            if [ "$passed" -eq 1 ]; then
+              echo "$name: passed"
+            else
+              echo "$name: failed"
+            fi
           done
+          exit "$failed"
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
@@ -265,12 +303,3 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/dependency-review-action@v5
-  pr-title:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: read
-    steps:
-      - uses: amannn/action-semantic-pull-request@v5
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
