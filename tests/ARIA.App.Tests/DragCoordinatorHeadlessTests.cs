@@ -24,6 +24,51 @@ public sealed class DragCoordinatorHeadlessTests
     public DragCoordinatorHeadlessTests(HeadlessSessionFixture fixture) => _session = fixture.Session;
 
     [Fact]
+    public async Task ListWithNotes_DragMovesTrackAcrossNotes()
+    {
+        await _session.Dispatch(() =>
+        {
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            var first = new ProjectEntry(EntryId.New(), new TrackContent(TestTrack.Id));
+            var note = new ProjectEntry(EntryId.New(), new NoteContent("ремарка"));
+            var second = new ProjectEntry(EntryId.New(), new TrackContent(TestTrack.Id));
+            var project = new Project(ProjectId.New(), "Main", [first, note, second]);
+            bus.Submit(new ClientId("setup"), 1, new LoadShow([TestTrack], [project], project.Id));
+            using var vm = new ProjectsViewModel(bus, () => [TestTrack]);
+            var center = new ProjectCenter { DataContext = vm };
+            var queue = new ListBox { IsVisible = false };
+            var window = new Window { Content = new Grid { Children = { center, queue } }, Width = 900, Height = 500 };
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            center.EntryListBox.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+
+            var list = center.EntryListBox;
+            var last = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(2));
+            var firstItem = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(0));
+            var from = last.TranslatePoint(new Point(120, last.Bounds.Height / 2), window)!.Value;
+            var to = firstItem.TranslatePoint(new Point(120, 4), window)!.Value;
+
+            _ = new DragCoordinator(list, queue);
+            window.MouseMove(from);
+            window.MouseDown(from, MouseButton.Left);
+            window.MouseMove(new Point(from.X, from.Y - 10));
+            window.MouseMove(to);
+            window.MouseUp(to, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+
+            var entries = bus.Snapshot().Show.Projects[0].Entries;
+            Assert.Equal(3, entries.Length);
+            Assert.Same(second, entries[0]);
+            Assert.Same(first, entries[1]);
+            Assert.Same(note, entries[2]);
+            window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
+    [Fact]
     public async Task ScrolledList_DragMovesRowUnderPointer()
     {
         await _session.Dispatch(() =>

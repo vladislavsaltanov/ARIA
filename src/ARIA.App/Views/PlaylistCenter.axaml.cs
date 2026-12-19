@@ -791,7 +791,11 @@ public partial class ProjectCenter : UserControl
         }
     }
 
-    private void OnFilesDragOver(object? sender, DragEventArgs e) => e.DragEffects = DragDropEffects.Copy;
+    private void OnFilesDragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = DragDropEffects.Copy;
+        e.Handled = true;
+    }
 
     private async void OnFilesDropped(object? sender, DragEventArgs e)
     {
@@ -799,6 +803,7 @@ public partial class ProjectCenter : UserControl
         {
             return;
         }
+        e.Handled = true;
         try
         {
             if (viewModel.AudioImport is null && App.Host is { } host)

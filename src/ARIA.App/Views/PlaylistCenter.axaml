@@ -16,6 +16,8 @@
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderBrush" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="2,0,0,0"/>
+      <Setter Property="Padding" Value="8,0,12,0"/>
+      <Setter Property="CornerRadius" Value="5"/>
     </Style>
     <Style Selector="Border.plRow:pointerover">
       <Setter Property="Background" Value="Transparent"/>
@@ -231,7 +233,8 @@
       <TextBlock Grid.Column="4" Text="ВОЛНА" Classes="col" Margin="10,0,0,0"/>
       <Border Grid.ColumnSpan="6" BorderBrush="{StaticResource BrushLine}" BorderThickness="0,0,0,1" VerticalAlignment="Bottom" Margin="0,0,0,-3"/>
     </Grid>
-    <Panel Grid.Row="2" x:Name="PlaylistArea" ToolTip.Tip="Перетащите файлы для импорта · ПКМ — импорт и экспорт">
+    <Panel Grid.Row="2" x:Name="PlaylistArea" ToolTip.Tip="Перетащите файлы для импорта · ПКМ — импорт и экспорт"
+           DragDrop.AllowDrop="True" DragDrop.Drop="OnFilesDropped" DragDrop.DragOver="OnFilesDragOver">
       <Panel.ContextMenu>
         <ContextMenu>
           <MenuItem Header="Добавить заметку" Click="OnAddNoteClick"/>
@@ -257,7 +260,7 @@
             <Border Classes="plRow" Classes.linked="{Binding IsLinked}" Classes.note="{Binding IsNote}"
                     Classes.current="{Binding IsCurrent}"
                     Classes.selected="{Binding $parent[ListBoxItem].IsSelected}"
-                    CornerRadius="5" Padding="8,0,12,0" ToolTip.Tip="{Binding TrackTip}">
+                    ToolTip.Tip="{Binding TrackTip}">
               <Border.ContextMenu>
                 <ContextMenu>
                   <MenuItem Header="Вставить заметку" Click="OnAddNoteClick"/>
@@ -309,31 +312,35 @@
                             Margin="4,0,2,0" IsVisible="{Binding IsFaulted}"
                             Tapped="OnFaultIconTapped" ToolTip.Tip="Трек не загрузился — показать причину"/>
                 </Grid>
-                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding IsNote}">
-                  <Grid ColumnDefinitions="*,Auto,*" MinHeight="52" Margin="0,0,30,0" Tapped="OnRowTapped" IsVisible="{Binding !IsEditing}">
-                    <Border Grid.Column="0" Height="1" Background="{StaticResource BrushLine}" MaxWidth="132" HorizontalAlignment="Right" Margin="0,0,14,0" VerticalAlignment="Center"/>
-                    <TextBlock Grid.Column="1" Text="{Binding Note}" FontSize="13" FontStyle="Italic" Foreground="{StaticResource BrushFg2}"
-                               MaxWidth="620" TextTrimming="CharacterEllipsis" TextAlignment="Center" VerticalAlignment="Center"/>
-                    <Border Grid.Column="2" Height="1" Background="{StaticResource BrushLine}" MaxWidth="132" HorizontalAlignment="Left" Margin="14,0,0,0" VerticalAlignment="Center"/>
+                <Grid IsVisible="{Binding IsNote}">
+                  <Grid x:Name="NoteDivider" ColumnDefinitions="*,Auto,*" MinHeight="52" Tapped="OnRowTapped" IsVisible="{Binding !IsEditing}">
+                    <Grid Grid.Column="0" ClipToBounds="True" Margin="36,0,14,0">
+                      <Border x:Name="NoteRuleLeft" Width="132" Height="1" Background="{StaticResource BrushLine}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                    <TextBlock x:Name="NoteDividerText" Grid.Column="1" Text="{Binding Note}" FontFamily="{StaticResource SansFont}" FontSize="13.5" FontStyle="Italic"
+                               Foreground="{StaticResource BrushFg2}" MaxWidth="620" TextTrimming="CharacterEllipsis"
+                               TextAlignment="Center" VerticalAlignment="Center"/>
+                    <Grid Grid.Column="2" ClipToBounds="True" Margin="14,0,36,0">
+                      <Border x:Name="NoteRuleRight" Width="132" Height="1" Background="{StaticResource BrushLine}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                    </Grid>
                   </Grid>
-                  <TextBlock Grid.Column="1" Text="—" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushFaint}"
-                             VerticalAlignment="Center" Margin="0,0,8,0" IsVisible="{Binding !IsEditing}"/>
+                  <TextBox x:Name="NoteEditor"
+                           Text="{Binding $parent[ListBox].DataContext.NoteDraft, Mode=TwoWay}"
+                           AcceptsReturn="True" TextWrapping="Wrap"
+                           IsVisible="{Binding IsEditing}"
+                           FontFamily="{StaticResource SansFont}" FontSize="13.5" Foreground="{StaticResource BrushFg}"
+                           Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushSignal}" BorderThickness="1,1,1,1"
+                           CornerRadius="5" Margin="0,4,0,6" Padding="10,9,10,7" MinHeight="46" MaxWidth="600"
+                           HorizontalAlignment="Stretch" VerticalContentAlignment="Top"
+                           KeyDown="OnNoteEditorKeyDown" LostFocus="OnNoteEditorLostFocus"
+                           AttachedToVisualTree="OnNoteEditorAttached"/>
+                  <Border x:Name="NoteBody" IsVisible="{Binding NoteExpandedVisible}" MaxWidth="560" HorizontalAlignment="Center"
+                          Margin="0,0,0,10" Padding="16,10" Background="{StaticResource BrushPanel2}" BorderBrush="{StaticResource BrushLineSoft}"
+                          BorderThickness="1" CornerRadius="4">
+                    <TextBlock Text="{Binding Note}" FontFamily="{StaticResource SansFont}" FontSize="13" Foreground="{StaticResource BrushFg}"
+                               TextWrapping="Wrap" TextAlignment="Center"/>
+                  </Border>
                 </Grid>
-                <TextBox Grid.Column="1" x:Name="NoteEditor"
-                         Text="{Binding $parent[ListBox].DataContext.NoteDraft, Mode=TwoWay}"
-                         AcceptsReturn="True" TextWrapping="Wrap"
-                         IsVisible="{Binding IsEditing}"
-                         FontSize="13.5" Foreground="{StaticResource BrushFg}"
-                         Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushSignal}" BorderThickness="1"
-                         CornerRadius="5" Margin="10,4,10,6" Padding="10,8,10,6" MinHeight="46" MaxWidth="600"
-                         HorizontalAlignment="Stretch" VerticalContentAlignment="Top"
-                         KeyDown="OnNoteEditorKeyDown" LostFocus="OnNoteEditorLostFocus"
-                         AttachedToVisualTree="OnNoteEditorAttached"/>
-                <Border x:Name="NoteBody" IsVisible="{Binding NoteExpandedVisible}" MaxWidth="560" HorizontalAlignment="Center"
-                        Margin="0,2,0,10" Padding="16,10" Background="{StaticResource BrushPanel2}" BorderBrush="{StaticResource BrushLineSoft}"
-                        BorderThickness="1" CornerRadius="4">
-                  <TextBlock Text="{Binding Note}" FontSize="13" Foreground="{StaticResource BrushFg}" TextWrapping="Wrap" TextAlignment="Center"/>
-                </Border>
               </StackPanel>
             </Border>
           </DataTemplate>

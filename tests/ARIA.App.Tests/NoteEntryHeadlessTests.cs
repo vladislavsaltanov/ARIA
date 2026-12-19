@@ -77,6 +77,58 @@ public sealed class NoteEntryHeadlessTests : IDisposable
         }, CancellationToken.None);
     }
 
+    [Fact]
+    public async Task NoteRow_DividerTextAndBody_AreCentered_WithEqualRules()
+    {
+        await _session.Dispatch(() =>
+        {
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            var note = new ProjectEntry(EntryId.New(), new NoteContent("Ремарка посреди строки"));
+            var project = new Project(ProjectId.New(), "Main", [note]);
+            bus.Submit(new ClientId("setup"), 1, new LoadShow([TestTrack], [project], project.Id));
+            using var vm = new ProjectsViewModel(bus, () => [TestTrack]);
+            var center = new ProjectCenter { DataContext = vm };
+            var window = new Window { Content = center, Width = 1000, Height = 700 };
+            window.Show();
+            window.UpdateLayout();
+            center.EntryListBox.UpdateLayout();
+
+            var row = RowOf(center, 0);
+            var left = Find<Border>(center, 0, "NoteRuleLeft")!;
+            var right = Find<Border>(center, 0, "NoteRuleRight")!;
+            var text = Find<TextBlock>(center, 0, "NoteDividerText")!;
+            Assert.True(left.Bounds.Width > 20);
+            Assert.Equal(left.Bounds.Width, right.Bounds.Width, 3);
+            Assert.Equal(left.Bounds.Height, right.Bounds.Height, 3);
+
+            var rowCenter = CenterX(row, center);
+            Assert.Equal(rowCenter, CenterX(text, center), 1.0);
+            Assert.Equal(rowCenter, (CenterX(left, center) + CenterX(right, center)) / 2, 1.0);
+
+            vm.ToggleNoteExpanded(vm.Projects[0].Entries[0]);
+            window.UpdateLayout();
+            center.EntryListBox.UpdateLayout();
+            var body = Find<Border>(center, 0, "NoteBody")!;
+            Assert.True(body.IsVisible);
+            Assert.Equal(rowCenter, CenterX(body, center), 1.0);
+            Assert.True(body.Bounds.Width <= 560.5);
+
+            vm.BeginNoteEdit(vm.Projects[0].Entries[0]);
+            window.UpdateLayout();
+            center.EntryListBox.UpdateLayout();
+            var editor = Find<TextBox>(center, 0, "NoteEditor")!;
+            Assert.True(editor.IsVisible);
+            Assert.Equal(rowCenter, CenterX(editor, center), 1.0);
+            Assert.True(editor.Bounds.Width <= 600.5);
+            Assert.True(editor.Bounds.Width <= row.Bounds.Width + 0.5);
+            window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
+    private static double CenterX(Control control, Visual root) =>
+        control.TranslatePoint(new Point(control.Bounds.Width / 2, 0), root)!.Value.X;
+
     private static T? Find<T>(ProjectCenter center, int index, string name) where T : Control =>
         (center.EntryListBox.ContainerFromIndex(index) as Control)?
             .GetVisualDescendants()
