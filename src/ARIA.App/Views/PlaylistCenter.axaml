@@ -23,12 +23,20 @@
       <Setter Property="Background" Value="Transparent"/>
     </Style>
     <Style Selector="Border.plRow.current:not(.selected)">
-      <Setter Property="Background" Value="{StaticResource BrushSignalSoft}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource BrushSignal}"/>
+      <Setter Property="Background" Value="#1D180E"/>
+      <Setter Property="BorderBrush" Value="#29F2A93B"/>
       <Setter Property="BorderThickness" Value="2,0,0,0"/>
     </Style>
+    <Style Selector="Border.plRow.current TextBlock.col-title">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="#FBF7EC"/>
+    </Style>
+    <Style Selector="Border.plRow.current Path.wave">
+      <Setter Property="Fill" Value="{StaticResource BrushSignal}"/>
+    </Style>
     <Style Selector="Border.plRow.selected">
-      <Setter Property="Background" Value="#18191A"/>
+      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushLineSoft}"/>
       <Setter Property="Transitions">
       </Setter>
     </Style>
@@ -51,8 +59,8 @@
       <Setter Property="Background" Value="Transparent"/>
     </Style>
     <Style Selector="Border.plRow.linked">
-      <Setter Property="Background" Value="{StaticResource BrushSignalSoft}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource BrushSignal}"/>
+      <Setter Property="Background" Value="#1D180E"/>
+      <Setter Property="BorderBrush" Value="#29F2A93B"/>
       <Setter Property="BorderThickness" Value="2,0,0,0"/>
     </Style>
     <Style Selector="Border.plRow Path.wave">
@@ -253,7 +261,7 @@
       </Panel.ContextMenu>
       <ListBox x:Name="EntryList" ItemsSource="{Binding VisibleEntries}" SelectedItem="{Binding SelectedEntry}"
                DoubleTapped="OnEntryDoubleTapped" KeyDown="OnEntryListKeyDown" DragDrop.AllowDrop="True" DragDrop.Drop="OnFilesDropped" DragDrop.DragOver="OnFilesDragOver"
-               Background="Transparent" BorderThickness="0" Margin="0,0,0,12"
+               Background="Transparent" BorderThickness="0" Margin="0,0,0,36"
                ItemContainerTheme="{StaticResource PlaylistRowItem}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:ProjectsViewModel+EntryVm">
@@ -287,7 +295,7 @@
                     <PathIcon Data="{StaticResource icon_play}" Width="10" Height="10" VerticalAlignment="Center"
                               Foreground="{StaticResource BrushSignal}" IsVisible="{Binding IsLinked}"/>
                   </Panel>
-                  <TextBlock Grid.Column="1" Text="{Binding RowText}" FontSize="13" VerticalAlignment="Center" Margin="8,0,0,0"
+                  <TextBlock Grid.Column="1" Classes="col-title" Text="{Binding RowText}" FontSize="13.5" FontWeight="Medium" Foreground="{StaticResource BrushFg}" VerticalAlignment="Center" Margin="8,0,0,0"
                              TextTrimming="CharacterEllipsis" IsVisible="{Binding RenameTextVisible}"/>
                   <TextBox Grid.Column="1" x:Name="RenameEditor"
                            Text="{Binding $parent[ListBox].DataContext.RenameDraft, Mode=TwoWay}"
@@ -347,7 +355,7 @@
         </ListBox.ItemTemplate>
       </ListBox>
       <TextBlock Text="Перетащите файлы в список, чтобы добавить аудио" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                 Margin="0,0,0,12" FontSize="12" Foreground="{StaticResource BrushDim}" IsHitTestVisible="False"
+                 Margin="0,0,0,10" FontSize="12" Foreground="{StaticResource BrushDim}" IsHitTestVisible="False"
                  IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNotNull}}"/>
       <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="0,-20,0,0"
                   IsVisible="{Binding SelectedProject, Converter={x:Static ObjectConverters.IsNull}}">

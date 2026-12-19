@@ -16,15 +16,15 @@
       <Setter Property="Background" Value="Transparent"/>
     </Style>
     <Style Selector="Border.qRow.current">
-      <Setter Property="Background" Value="{StaticResource BrushSignalSoft}"/>
-      <Setter Property="BorderBrush" Value="{StaticResource BrushSignal}"/>
+      <Setter Property="Background" Value="#1D180E"/>
+      <Setter Property="BorderBrush" Value="#29F2A93B"/>
       <Setter Property="BorderThickness" Value="2,0,0,0"/>
     </Style>
     <Style Selector="Border.qRow.current PathIcon">
-      <Setter Property="Foreground" Value="{StaticResource BrushSignal}"/>
+      <Setter Property="Foreground" Value="{StaticResource BrushSignalBright}"/>
     </Style>
     <Style Selector="Border.qRow.current TextBlock">
-      <Setter Property="Foreground" Value="{StaticResource BrushSignal}"/>
+      <Setter Property="Foreground" Value="#FBF7EC"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
     <Style Selector="Button.headerChip">
@@ -53,13 +53,13 @@
       <Setter Property="Opacity" Value="0.35"/>
     </Style>
   </UserControl.Styles>
-  <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1,0,0,0">
+  <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1,0,0,0">
     <Grid RowDefinitions="Auto,*">
-      <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="16,12,12,10">
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="18,16,12,8">
         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <TextBlock Text="Очередь" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
-          <Border Background="{StaticResource BrushSurfaceHi}" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
-            <TextBlock Text="{Binding Items.Count}" FontFamily="{StaticResource MonoFont}" FontSize="10"
+          <Border Background="{StaticResource BrushRaise}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="3" Padding="5,1" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Items.Count}" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium"
                        Foreground="{StaticResource BrushFg2}"/>
           </Border>
         </StackPanel>
@@ -99,12 +99,12 @@
         </ListBox.ItemTemplate>
       </ListBox>
       <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Top" Spacing="8"
-                  Margin="20,40,20,0" IsVisible="{Binding IsEmpty}" IsHitTestVisible="False">
-        <PathIcon Data="{StaticResource icon_list}" Width="24" Height="24" Foreground="{StaticResource BrushFaint}"
+                  Margin="24,34,24,0" IsVisible="{Binding IsEmpty}" IsHitTestVisible="False">
+        <PathIcon Data="{StaticResource icon_list}" Width="24" Height="24" Foreground="{StaticResource BrushDim}"
                   HorizontalAlignment="Center"/>
-        <TextBlock Text="Очередь пуста" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+        <TextBlock Text="Очередь пуста" FontSize="13" FontWeight="Medium" Foreground="{StaticResource BrushFg2}" HorizontalAlignment="Center"/>
         <TextBlock Text="Перетащите трек сюда или выберите «В очередь» в контекстном меню трека"
-                   FontSize="12" Foreground="{StaticResource BrushDim}" HorizontalAlignment="Center"
+                   FontSize="12" MaxWidth="210" Foreground="{StaticResource BrushDim}" HorizontalAlignment="Center"
                    TextWrapping="Wrap" TextAlignment="Center"/>
       </StackPanel>
     </Grid>

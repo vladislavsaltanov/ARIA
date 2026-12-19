@@ -14,7 +14,9 @@
       <Setter Property="Background" Value="Transparent"/>
     </Style>
     <Style Selector="ListBox#ProjectNames ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource BrushSurfaceAlt}"/>
+      <Setter Property="Background" Value="{StaticResource BrushRaise}"/>
+      <Setter Property="BorderBrush" Value="{StaticResource BrushLine}"/>
+      <Setter Property="BorderThickness" Value="1"/>
     </Style>
     <Style Selector="ListBoxItem:selected TextBlock">
       <Setter Property="Foreground" Value="{StaticResource BrushFg}"/>

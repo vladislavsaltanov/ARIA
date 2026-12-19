@@ -11,14 +11,13 @@
       <Setter Property="Template">
         <ControlTemplate>
           <Grid Background="Transparent" Height="24" VerticalAlignment="Center">
-            <Border Height="3" Background="{StaticResource BrushLine}" VerticalAlignment="Center" Margin="5,0"/>
             <Track Name="PART_Track" Orientation="Horizontal" VerticalAlignment="Center"
                    Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value}">
               <Track.DecreaseButton>
-                <RepeatButton Name="PART_DecreaseButton" Focusable="False" Background="#D7D8D9" BorderThickness="0" Padding="0" MinHeight="0" Height="3" VerticalAlignment="Center" Margin="5,0,0,0">
+                <RepeatButton Name="PART_DecreaseButton" Focusable="False" Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" Height="3" VerticalAlignment="Center">
                   <RepeatButton.Template>
                     <ControlTemplate TargetType="RepeatButton">
-                      <Border Background="{TemplateBinding Background}"/>
+                      <Border Background="Transparent"/>
                     </ControlTemplate>
                   </RepeatButton.Template>
                 </RepeatButton>
@@ -162,8 +161,13 @@
             <PathIcon Data="{StaticResource icon_volume_off}" Width="17" Height="17" IsVisible="{Binding Muted}"/>
           </Panel>
         </Button>
-        <Slider x:Name="VolumeSlider" Classes="volume" Minimum="0" Maximum="125" Value="{Binding VolumePercent, Mode=TwoWay}"
-                ToolTip.Tip="{Binding VolumeDbText}" VerticalAlignment="Center"/>
+        <Grid Width="140" Height="28" VerticalAlignment="Center">
+          <Border Height="3" Margin="5,0" Background="{StaticResource BrushLine}" VerticalAlignment="Center"/>
+          <ProgressBar Minimum="0" Maximum="125" Value="{Binding VolumePercent}" Height="3" MinWidth="0" Margin="5,0"
+                       Background="Transparent" Foreground="#D7D8D9" BorderThickness="0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+          <Slider x:Name="VolumeSlider" Classes="volume" Minimum="0" Maximum="125" Value="{Binding VolumePercent, Mode=TwoWay}"
+                  ToolTip.Tip="{Binding VolumeDbText}" VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
+        </Grid>
         <StackPanel VerticalAlignment="Center" Spacing="0" MinWidth="48">
           <TextBlock Text="{Binding VolumePercentText}" FontFamily="{StaticResource MonoFont}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrushFg}"/>
           <TextBlock Text="{Binding VolumeDbShortText}" FontFamily="{StaticResource MonoFont}" FontSize="10" Foreground="{StaticResource BrushDim}"/>
