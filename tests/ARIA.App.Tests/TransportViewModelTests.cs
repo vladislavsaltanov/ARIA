@@ -63,6 +63,26 @@ public sealed class TransportViewModelTests
     }
 
     [Fact]
+    public void SetMarkerFade_UpdatesMarker_AndNullInherits()
+    {
+        using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+        var marker = new Marker("m", TimeSpan.FromSeconds(30), MarkerAction.Pause);
+        var track = new Track(TrackId.New(), "/audio/test.flac", "test", TimeSpan.FromMinutes(3), new TrackDefaults(Markers: [marker]));
+        var project = new Project(ProjectId.New(), "Main", [new ProjectEntry(EntryId.New(), new TrackContent(track.Id))]);
+        bus.Submit(new ClientId("setup"), 1, new LoadShow([track], [project], project.Id));
+        using var vm = new TransportViewModel(bus);
+        vm.PlayCommand.Execute(null);
+
+        vm.SetMarkerFade(marker, TimeSpan.FromMilliseconds(400));
+
+        Assert.Equal(TimeSpan.FromMilliseconds(400), bus.Snapshot().Transport.Current!.Markers.Single().Fade);
+
+        vm.SetMarkerFade(marker, null);
+
+        Assert.Null(bus.Snapshot().Transport.Current!.Markers.Single().Fade);
+    }
+
+    [Fact]
     public void TransportDelta_UpdatesStatusAndNames()
     {
         using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);

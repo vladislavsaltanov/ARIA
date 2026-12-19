@@ -748,6 +748,50 @@ public partial class PlaybackHeader : UserControl
             button.PointerExited += OnActionButtonExited;
             panel.Children.Add(button);
         }
+        var fadeLabel = new TextBlock
+        {
+            Text = "Затухание (пауза), мс",
+            FontSize = 10,
+            Foreground = MarkerBrush,
+            Margin = new Thickness(0, 6, 0, 0),
+        };
+        var ownFade = new CheckBox
+        {
+            Content = "Своё затухание",
+            IsChecked = marker.Fade is not null,
+            FontSize = 12,
+            Foreground = foreground,
+            Margin = new Thickness(0, 2, 0, 0),
+        };
+        var fadeValue = new NumericUpDown
+        {
+            Minimum = 0,
+            Maximum = 5000,
+            Increment = 50,
+            FormatString = "0",
+            Value = (decimal)(marker.Fade?.TotalMilliseconds ?? _viewModel.DefaultMarkerFadeMs),
+            IsEnabled = marker.Fade is not null,
+            Width = 120,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+            FontSize = 12,
+        };
+        ownFade.IsCheckedChanged += (_, _) =>
+        {
+            var own = ownFade.IsChecked == true;
+            fadeValue.IsEnabled = own;
+            CommitMarkerFade(own, (double)(fadeValue.Value ?? 0m));
+        };
+        fadeValue.ValueChanged += (_, _) =>
+        {
+            if (_actionMarker is null || ownFade.IsChecked != true)
+            {
+                return;
+            }
+            CommitMarkerFade(true, (double)(fadeValue.Value ?? 0m));
+        };
+        panel.Children.Add(fadeLabel);
+        panel.Children.Add(ownFade);
+        panel.Children.Add(fadeValue);
         var footer = new TextBlock
         {
             Text = MarkerHint,
@@ -821,6 +865,26 @@ public partial class PlaybackHeader : UserControl
         _hoverMarker = null;
         CloseActionPopup();
         DrawMarkers();
+    }
+
+    private void CommitMarkerFade(bool own, double milliseconds)
+    {
+        if (_actionMarker is not { } marker || _viewModel is null)
+        {
+            return;
+        }
+        var fade = own ? TimeSpan.FromMilliseconds(Math.Clamp(milliseconds, 0, 5000)) : (TimeSpan?)null;
+        if (marker.Fade == fade)
+        {
+            return;
+        }
+        var updated = marker with { Fade = fade };
+        _actionMarker = updated;
+        if (_hoverMarker is not null && _hoverMarker.Position == marker.Position)
+        {
+            _hoverMarker = updated;
+        }
+        _viewModel.SetMarkerFade(marker, fade);
     }
 
     private void OnActionButtonEntered(object? sender, PointerEventArgs e)

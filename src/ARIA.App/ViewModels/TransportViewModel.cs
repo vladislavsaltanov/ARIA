@@ -144,6 +144,9 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private ImmutableArray<Marker> markers = [];
 
+    [ObservableProperty]
+    private double defaultMarkerFadeMs = Smoothing.Default.MarkerFade.TotalMilliseconds;
+
     public TransportViewModel(
         ICommandBus bus,
         PlaybackMonitor? monitor = null,
@@ -273,6 +276,28 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
 
     public void SetMarkerAction(Marker marker, MarkerAction action) =>
         SubmitMarkers(Replace(marker, marker with { Action = action }));
+
+    public void SetMarkerFade(Marker marker, TimeSpan? fade)
+    {
+        var markers = EffectiveMarkers;
+        var index = markers.IndexOf(marker);
+        if (index < 0)
+        {
+            for (var candidate = 0; candidate < markers.Length; candidate++)
+            {
+                if (markers[candidate].Position == marker.Position)
+                {
+                    index = candidate;
+                    break;
+                }
+            }
+        }
+        if (index < 0)
+        {
+            return;
+        }
+        SubmitMarkers(markers.SetItem(index, markers[index] with { Fade = fade }));
+    }
 
     public void MoveMarker(Marker marker, TimeSpan position) =>
         SubmitMarkers(Sorted(Replace(marker, marker with { Position = position })));
@@ -427,6 +452,7 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     private void ApplyMixer(MixerState state)
     {
         _zones = state.EffectiveGlobal.EffectiveZones;
+        DefaultMarkerFadeMs = state.Smoothing.MarkerFade.TotalMilliseconds;
         RefreshLufs();
         _masterGainDb = state.MasterGainDb;
         _volumePercent = DbToPercent(state.MasterGainDb);
