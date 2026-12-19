@@ -62,6 +62,7 @@ public partial class Masthead : UserControl
         }
         var entries = RemotesProvider() ?? [];
         RemotesChip.IsVisible = true;
+        RemotesRule.IsVisible = true;
         RemotesDot.Fill = entries.Count > 0 ? RemoteOkBrush : RemoteDimBrush;
         RemotesCountText.Text = entries.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
         RemotesListPanel.Children.Clear();

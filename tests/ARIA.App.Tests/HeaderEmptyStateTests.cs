@@ -18,11 +18,13 @@ public sealed class HeaderEmptyStateTests
         using var vm = new TransportViewModel(bus);
 
         Assert.False(vm.HasCurrent);
-        Assert.Equal("Нет трека в эфире · Далее: test", vm.IdleHint);
+        Assert.Equal("Нет трека в эфире", vm.DeckTitleText);
+        Assert.Equal("Нажмите ▶ — начнётся «test»", vm.IdleHint);
 
         vm.PlayCommand.Execute(null);
 
         Assert.True(vm.HasCurrent);
+        Assert.Equal("test", vm.DeckTitleText);
     }
 
     [Fact]
@@ -32,6 +34,7 @@ public sealed class HeaderEmptyStateTests
         using var vm = new TransportViewModel(bus);
 
         Assert.False(vm.HasCurrent);
-        Assert.Equal("Нет трека в эфире · перетащите файлы в плейлист", vm.IdleHint);
+        Assert.Equal("Нет трека в эфире", vm.DeckTitleText);
+        Assert.Equal("Добавьте трек в плейлист или перетащите файл", vm.IdleHint);
     }
 }

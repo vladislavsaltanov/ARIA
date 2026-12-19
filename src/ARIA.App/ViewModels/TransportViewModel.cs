@@ -66,6 +66,8 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(IsPaused))]
     private string statusText = "STOP";
 
+    public string DeckTitleText => HasCurrent ? DisplayName : "Нет трека в эфире";
+
     public bool IsPaused => StatusText == "PAUSE";
 
     public string StatusLabel => StatusText switch
@@ -88,6 +90,7 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     private string trackIndexText = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IdleHint))]
     private string nextTitle = "—";
 
     [ObservableProperty]
@@ -100,6 +103,7 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     private bool hasNext;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DeckTitleText))]
     private string displayName = "—";
 
     [ObservableProperty]
@@ -114,9 +118,9 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(IdleHint))]
     private string nextLine = "—";
 
-    public string IdleHint => NextLine == "—"
-        ? "Нет трека в эфире · перетащите файлы в плейлист"
-        : $"Нет трека в эфире · {NextLine}";
+    public string IdleHint => NextTitle == "—"
+        ? "Добавьте трек в плейлист или перетащите файл"
+        : $"Нажмите ▶ — начнётся «{NextTitle}»";
 
     [ObservableProperty]
     private bool panicked;
@@ -171,6 +175,7 @@ public sealed partial class TransportViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasCurrent))]
+    [NotifyPropertyChangedFor(nameof(DeckTitleText))]
     private TrackId? currentTrackId;
 
     [ObservableProperty]

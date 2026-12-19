@@ -18,7 +18,7 @@ public partial class TransportBar : UserControl
 
     private static void AddMeterGaps(Canvas canvas)
     {
-        var brush = new SolidColorBrush(Color.Parse("#1F2022"));
+        var brush = new SolidColorBrush(Color.Parse("#0F1011"));
         for (var x = 7.0; x < 112; x += 9)
         {
             var gap = new Border { Width = 2, Height = 5, Background = brush, IsHitTestVisible = false };
