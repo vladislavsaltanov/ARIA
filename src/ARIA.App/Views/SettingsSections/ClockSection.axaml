@@ -12,7 +12,7 @@
     <StackPanel Width="720" HorizontalAlignment="Left" x:DataType="vms:ClockSectionVm" DataContext="{Binding Clock}">
       <StackPanel Spacing="6">
         <TextBlock Text="ТЕКУЩЕЕ ВРЕМЯ ШОУ" Classes="micro"/>
-        <TextBlock x:Name="ClockReadout" Text="00:00:00" FontFamily="{StaticResource MonoFont}" FontSize="46" FontWeight="Medium" LineHeight="46" Foreground="{StaticResource BrushFg}"/>
+        <TextBlock x:Name="ClockReadout" Text="00:00:00" FontFamily="{StaticResource MonoFont}" FontSize="46" FontWeight="Medium" LineHeight="56" Foreground="{StaticResource BrushFg}"/>
         <StackPanel Orientation="Horizontal" Spacing="6">
           <Ellipse x:Name="ClockReadoutDot" Width="6" Height="6" Fill="{StaticResource BrushFaint}" VerticalAlignment="Center"/>
           <TextBlock x:Name="ClockReadoutState" Text="стоп" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" LetterSpacing="1" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>

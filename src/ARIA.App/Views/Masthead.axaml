@@ -91,7 +91,7 @@
       <Setter Property="FontSize" Value="11"/>
       <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="LetterSpacing" Value="1"/>
-      <Setter Property="LineHeight" Value="11"/>
+      <Setter Property="LineHeight" Value="14"/>
       <Setter Property="Foreground" Value="{StaticResource BrushDim}"/>
     </Style>
   </UserControl.Styles>
@@ -99,22 +99,22 @@
     <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto" Margin="20,0,18,0" VerticalAlignment="Center">
       <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
         <Path Data="M4.5,0 L9,4.5 L4.5,9 L0,4.5 Z" Fill="{StaticResource BrushSignal}" Width="9" Height="9" Stretch="Fill"/>
-        <TextBlock Text="ARIA" FontSize="15" FontWeight="SemiBold" LetterSpacing="2.4" LineHeight="15" Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"/>
+        <TextBlock Text="ARIA" FontSize="15" FontWeight="SemiBold" LetterSpacing="2.4" LineHeight="18" Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"/>
       </StackPanel>
       <Border Grid.Column="1" Width="1" Height="26" Background="{StaticResource BrushLine}" Margin="16,0" VerticalAlignment="Center"/>
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
-        <StackPanel VerticalAlignment="Center" Spacing="4">
+        <StackPanel VerticalAlignment="Center" Spacing="3">
           <TextBlock Text="ЧАСЫ ШОУ" Classes="micro"/>
-          <TextBlock x:Name="ShowClockBig" Text="{Binding ShowClockText}" FontFamily="{StaticResource MonoFont}" FontSize="25" FontWeight="Medium" LetterSpacing="0.25" LineHeight="25" Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"/>
+          <TextBlock x:Name="ShowClockBig" Text="{Binding ShowClockText}" FontFamily="{StaticResource MonoFont}" FontSize="25" FontWeight="Medium" LetterSpacing="0.25" LineHeight="32" Foreground="{StaticResource BrushFg}" VerticalAlignment="Center"/>
         </StackPanel>
-        <StackPanel VerticalAlignment="Center" Spacing="5" Margin="2,0,0,0">
+        <StackPanel VerticalAlignment="Center" Spacing="4" Margin="2,0,0,0">
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <Ellipse x:Name="ClockDot" Width="6" Height="6" Fill="{StaticResource BrushSignalBright}" VerticalAlignment="Center" IsVisible="{Binding ClockRunning}"/>
             <Ellipse Width="6" Height="6" Fill="{StaticResource BrushFaint}" VerticalAlignment="Center" IsVisible="{Binding !ClockRunning}"/>
-            <TextBlock Text="ИДУТ" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" LetterSpacing="1" LineHeight="11" Foreground="{StaticResource BrushSignalBright}" VerticalAlignment="Center" IsVisible="{Binding ClockRunning}"/>
-            <TextBlock Text="СТОП" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" LetterSpacing="1" LineHeight="11" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center" IsVisible="{Binding !ClockRunning}"/>
+            <TextBlock Text="ИДУТ" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" LetterSpacing="1" LineHeight="14" Foreground="{StaticResource BrushSignalBright}" VerticalAlignment="Center" IsVisible="{Binding ClockRunning}"/>
+            <TextBlock Text="СТОП" FontFamily="{StaticResource MonoFont}" FontSize="11" FontWeight="Medium" LetterSpacing="1" LineHeight="14" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center" IsVisible="{Binding !ClockRunning}"/>
           </StackPanel>
-          <TextBlock x:Name="WallClockText" Text="{Binding WallClockText}" FontFamily="{StaticResource MonoFont}" FontSize="11" LineHeight="11" Foreground="{StaticResource BrushDim}"/>
+          <TextBlock x:Name="WallClockText" Text="{Binding WallClockText}" FontFamily="{StaticResource MonoFont}" FontSize="11" LineHeight="14" Foreground="{StaticResource BrushDim}"/>
         </StackPanel>
         <Border Background="{StaticResource BrushPanel2}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="6" Padding="2" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal" Spacing="2">
