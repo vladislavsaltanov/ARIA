@@ -278,6 +278,12 @@ public partial class App : Application
             monitorControl: host);
         window = new MainWindow(hotkeys, projects, queue, () => new SettingsDialog(settings, remote, transport, () => host.Remote is { } remoteHost ? remoteHost.ControlConnections.Count : 0), scripts) { DataContext = transport };
         desktop.MainWindow = window;
+        projects.ProjectInspectorRequest = vm => window.OpenProjectInspector(vm);
+        window.ProjectCenter.TrackInspectorRequest = (editor, title) =>
+        {
+            window.OpenTrackInspector(editor, title);
+            return true;
+        };
         host.LibrarySaveFailed += error =>
         {
             var owner = desktop.MainWindow;

@@ -776,16 +776,26 @@ public partial class ProjectCenter : UserControl
         }
     }
 
+    public Func<TrackAudioVm, string, bool>? TrackInspectorRequest { get; set; }
+
     private async void OnAudioClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not MenuItem item
             || item.DataContext is not ProjectsViewModel.EntryVm entry
-            || DataContext is not ProjectsViewModel viewModel
-            || TopLevel.GetTopLevel(this) is not Window owner)
+            || DataContext is not ProjectsViewModel viewModel)
         {
             return;
         }
         ResetDragState();
+        if (TrackInspectorRequest is { } openInspector)
+        {
+            openInspector(viewModel.CreateEntryAudioEditor(entry), entry.DisplayName);
+            return;
+        }
+        if (TopLevel.GetTopLevel(this) is not Window owner)
+        {
+            return;
+        }
         var editor = viewModel.CreateEntryAudioEditor(entry);
         var dialog = new Window
         {

@@ -1,0 +1,138 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Aria.App.ViewModels"
+             xmlns:vms="using:Aria.App.ViewModels.Settings"
+             xmlns:sec="using:Aria.App.Views.SettingsSections"
+             x:Class="Aria.App.Views.ProjectInspectorView"
+             x:DataType="vm:ProjectSettingsVm">
+  <StackPanel>
+    <Border Margin="16,10,16,0" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,0,0,1" Padding="0,0,0,10">
+      <StackPanel Orientation="Horizontal" Spacing="2">
+        <Button x:Name="TabTransitions" Classes="inspTab active" Content="Переход" Click="OnTabClick"/>
+        <Button x:Name="TabNormalization" Classes="inspTab" Content="Нормализация" Click="OnTabClick"/>
+        <Button x:Name="TabEq" Classes="inspTab" Content="Эквалайзер" Click="OnTabClick"/>
+        <Button x:Name="TabProject" Classes="inspTab" Content="Проект" Click="OnTabClick"/>
+      </StackPanel>
+    </Border>
+    <StackPanel x:Name="PaneTransitions" Margin="16,12,16,18" Spacing="4">
+      <StackPanel>
+        <TextBlock Text="Действие в конце" Classes="inspSectionTitle"/>
+        <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+          <TextBlock Text="Своё значение" Classes="inspLabel"/>
+          <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding OwnDefaultEndAction, Mode=TwoWay}"/>
+        </Grid>
+        <Grid ColumnDefinitions="150,*" ColumnSpacing="10" MinHeight="32">
+          <TextBlock Text="После конца трека" Classes="inspLabel"/>
+          <ComboBox Grid.Column="1" x:Name="DefaultEndActionBox" SelectedIndex="{Binding DefaultEndActionIndex, Mode=TwoWay}" IsEnabled="{Binding OwnDefaultEndAction}">
+            <ComboBoxItem Content="Пауза"/>
+            <ComboBoxItem Content="Стоп"/>
+            <ComboBoxItem Content="Повтор"/>
+            <ComboBoxItem Content="Далее"/>
+          </ComboBox>
+        </Grid>
+      </StackPanel>
+      <Border Height="1" Background="{StaticResource BrushLineSoft}" Margin="0,10,0,10"/>
+      <StackPanel>
+        <TextBlock Text="Переходы" Classes="inspSectionTitle"/>
+        <Grid ColumnDefinitions="150,*" ColumnSpacing="10" MinHeight="32">
+          <TextBlock Text="Сглаживание" Classes="inspLabel"/>
+          <ComboBox Grid.Column="1" SelectedIndex="{Binding SmoothingEnabledChoiceIndex, Mode=TwoWay}">
+            <ComboBoxItem Content="Глобал"/>
+            <ComboBoxItem Content="Включены"/>
+            <ComboBoxItem Content="Выключены"/>
+          </ComboBox>
+        </Grid>
+        <Grid ColumnDefinitions="36,132,*,84" ColumnSpacing="8" MinHeight="32">
+          <ToggleButton Classes="switch" IsChecked="{Binding OwnManualCrossfade, Mode=TwoWay}"/>
+          <TextBlock Grid.Column="1" Text="Кроссфейд вручную" Classes="inspLabel"/>
+          <Slider Grid.Column="2" Classes="fader" Minimum="0" Maximum="5000" Value="{Binding ManualCrossfadeMs, Mode=TwoWay}" IsEnabled="{Binding OwnManualCrossfade}"/>
+          <TextBlock Grid.Column="3" Text="{Binding ManualCrossfadeMs, StringFormat={}{0:0} мс}" Classes="inspVal"/>
+        </Grid>
+        <Grid ColumnDefinitions="36,132,*,84" ColumnSpacing="8" MinHeight="32">
+          <ToggleButton Classes="switch" IsChecked="{Binding OwnAutoCrossfade, Mode=TwoWay}"/>
+          <TextBlock Grid.Column="1" Text="Кроссфейд по очереди" Classes="inspLabel"/>
+          <Slider Grid.Column="2" Classes="fader" Minimum="0" Maximum="5000" Value="{Binding AutoCrossfadeMs, Mode=TwoWay}" IsEnabled="{Binding OwnAutoCrossfade}"/>
+          <TextBlock Grid.Column="3" Text="{Binding AutoCrossfadeMs, StringFormat={}{0:0} мс}" Classes="inspVal"/>
+        </Grid>
+        <Grid ColumnDefinitions="36,132,*,84" ColumnSpacing="8" MinHeight="32">
+          <ToggleButton Classes="switch" IsChecked="{Binding OwnStartFade, Mode=TwoWay}"/>
+          <TextBlock Grid.Column="1" Text="Скорость запуска" Classes="inspLabel"/>
+          <Slider Grid.Column="2" Classes="fader" Minimum="0" Maximum="5000" Value="{Binding StartFadeMs, Mode=TwoWay}" IsEnabled="{Binding OwnStartFade}"/>
+          <TextBlock Grid.Column="3" Text="{Binding StartFadeMs, StringFormat={}{0:0} мс}" Classes="inspVal"/>
+        </Grid>
+        <Grid ColumnDefinitions="36,132,*,84" ColumnSpacing="8" MinHeight="32">
+          <ToggleButton Classes="switch" IsChecked="{Binding OwnStopFade, Mode=TwoWay}"/>
+          <TextBlock Grid.Column="1" Text="Скорость затухания" Classes="inspLabel"/>
+          <Slider Grid.Column="2" Classes="fader" Minimum="0" Maximum="5000" Value="{Binding StopFadeMs, Mode=TwoWay}" IsEnabled="{Binding OwnStopFade}"/>
+          <TextBlock Grid.Column="3" Text="{Binding StopFadeMs, StringFormat={}{0:0} мс}" Classes="inspVal"/>
+        </Grid>
+        <Grid ColumnDefinitions="36,132,*,84" ColumnSpacing="8" MinHeight="32">
+          <ToggleButton Classes="switch" IsChecked="{Binding OwnSeekFade, Mode=TwoWay}"/>
+          <TextBlock Grid.Column="1" Text="Кроссфейд перемотки" Classes="inspLabel"/>
+          <Slider Grid.Column="2" Classes="fader" Minimum="0" Maximum="5000" Value="{Binding SeekFadeMs, Mode=TwoWay}" IsEnabled="{Binding OwnSeekFade}"/>
+          <TextBlock Grid.Column="3" Text="{Binding SeekFadeMs, StringFormat={}{0:0} мс}" Classes="inspVal"/>
+        </Grid>
+        <Grid ColumnDefinitions="36,132,*,84" ColumnSpacing="8" MinHeight="32">
+          <ToggleButton Classes="switch" IsChecked="{Binding OwnMarkerFade, Mode=TwoWay}"/>
+          <TextBlock Grid.Column="1" Text="Затухание на метке" Classes="inspLabel"/>
+          <Slider Grid.Column="2" Classes="fader" Minimum="0" Maximum="5000" Value="{Binding MarkerFadeMs, Mode=TwoWay}" IsEnabled="{Binding OwnMarkerFade}"/>
+          <TextBlock Grid.Column="3" Text="{Binding MarkerFadeMs, StringFormat={}{0:0} мс}" Classes="inspVal"/>
+        </Grid>
+        <TextBlock Classes="inspNote" Margin="0,8,0,0" Text="Выключенный переключатель означает наследование глобального значения. Двойной клик по значению возвращает значение по умолчанию."/>
+      </StackPanel>
+    </StackPanel>
+    <StackPanel x:Name="PaneNormalization" Margin="16,12,16,18" Spacing="4" IsVisible="False">
+      <TextBlock Text="Нормализация" Classes="inspSectionTitle"/>
+      <Grid ColumnDefinitions="150,*" ColumnSpacing="10" MinHeight="32">
+        <TextBlock Text="Режим" Classes="inspLabel"/>
+        <ComboBox Grid.Column="1" SelectedIndex="{Binding NormalizeEnabledChoiceIndex, Mode=TwoWay}">
+          <ComboBoxItem Content="Глобал"/>
+          <ComboBoxItem Content="Включена"/>
+          <ComboBoxItem Content="Выключена"/>
+        </ComboBox>
+      </Grid>
+      <Grid ColumnDefinitions="36,132,*,84" ColumnSpacing="8" MinHeight="32">
+        <ToggleButton Classes="switch" IsChecked="{Binding OwnNormalizeTargetLufs, Mode=TwoWay}"/>
+        <TextBlock Grid.Column="1" Text="Своя цель" Classes="inspLabel"/>
+        <Slider Grid.Column="2" Classes="fader" Minimum="-36" Maximum="-6" Value="{Binding NormalizeTargetLufs, Mode=TwoWay}" IsEnabled="{Binding OwnNormalizeTargetLufs}"/>
+        <TextBlock Grid.Column="3" Text="{Binding NormalizeTargetLufs, StringFormat={}{0:0.0} LUFS}" Classes="inspVal"/>
+      </Grid>
+      <TextBlock Classes="inspNote" Margin="0,8,0,0" Text="Без своей цели проект наследует глобальную цель из раздела «Звук». «Измерить весь проект» включается для проекта, если нормализация выключена."/>
+    </StackPanel>
+    <StackPanel x:Name="PaneEq" Margin="16,12,16,18" IsVisible="False">
+      <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+        <TextBlock Text="Своя добавка EQ" Classes="inspLabel"/>
+        <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding OwnEq, Mode=TwoWay}"/>
+      </Grid>
+      <TextBlock Classes="inspNote" Margin="0,8,0,0" Text="Добавляется к глобальному эквалайзеру. Это тот же контрол, что в настройках звука и в звуке вхождения: общий объект состояния и один компонент."/>
+      <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,10,0,0" IsEnabled="{Binding OwnEq}">
+        <StackPanel>
+          <TextBlock Text="Эквалайзер проекта" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource BrushFg}"/>
+          <TextBlock Text="7 полос · Q 1.0 · точки двигаются по усилению" FontSize="11.5" Foreground="{StaticResource BrushDim}" Margin="0,3,0,0"/>
+          <sec:EqCurveControl x:Name="EqCurve" Height="170" Bands="{Binding EqBands}" Margin="0,6,0,0"/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+    <StackPanel x:Name="PaneProject" Margin="16,12,16,18" IsVisible="False">
+      <TextBlock Text="Громкость" Classes="inspSectionTitle"/>
+      <Grid ColumnDefinitions="36,132,*,84" ColumnSpacing="8" MinHeight="32">
+        <ToggleButton Classes="switch" IsChecked="{Binding OwnGainOffsetDb, Mode=TwoWay}"/>
+        <TextBlock Grid.Column="1" Text="Добавка громкости" Classes="inspLabel"/>
+        <Slider Grid.Column="2" Classes="fader" Minimum="-60" Maximum="12" Value="{Binding GainOffsetDb, Mode=TwoWay}" IsEnabled="{Binding OwnGainOffsetDb}"/>
+        <TextBlock Grid.Column="3" Text="{Binding GainOffsetDb, StringFormat={}{0:0.0} дБ}" Classes="inspVal"/>
+      </Grid>
+      <Border Height="1" Background="{StaticResource BrushLineSoft}" Margin="0,10,0,10"/>
+      <TextBlock Text="Нумерация" Classes="inspSectionTitle"/>
+      <Grid ColumnDefinitions="150,*" ColumnSpacing="10" MinHeight="32">
+        <TextBlock Text="Режим" Classes="inspLabel"/>
+        <ComboBox Grid.Column="1" x:Name="NumberingChoiceBox" SelectedIndex="{Binding NumberingChoiceIndex, Mode=TwoWay}">
+          <ComboBoxItem Content="Глобал"/>
+          <ComboBoxItem Content="Все"/>
+          <ComboBoxItem Content="Только треки"/>
+          <ComboBoxItem Content="Выключена"/>
+        </ComboBox>
+      </Grid>
+      <TextBlock Classes="inspNote" Margin="0,8,0,0" Text="Настройки проекта действуют на весь плейлист; вхождение может переопределить часть значений в своём звуке."/>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

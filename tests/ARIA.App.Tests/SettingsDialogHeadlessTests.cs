@@ -239,6 +239,36 @@ public sealed class SettingsDialogHeadlessTests : IDisposable
         }, CancellationToken.None);
     }
 
+    [Fact]
+    public async Task MainWindow_OpensProjectInspectorInPlaceOfQueue_AndRestoresOnClose()
+    {
+        await _session.Dispatch(() =>
+        {
+            var window = new MainWindow(null);
+            window.Show();
+            window.SetQueueOpen(true);
+            window.UpdateLayout();
+            var inspector = window.FindControl<InspectorPanel>("InspectorPanel")!;
+            var queue = window.FindControl<QueueColumn>("QueueColumn")!;
+            Assert.False(inspector.IsVisible);
+            Assert.True(queue.IsVisible);
+
+            var vm = new ProjectSettingsVm(_ => { }, Aria.Core.Model.ProjectId.New(), null, "Проект");
+            window.OpenProjectInspector(vm);
+            window.UpdateLayout();
+            Assert.True(inspector.IsVisible);
+            Assert.False(queue.IsVisible);
+            Assert.NotNull(inspector.GetVisualDescendants().OfType<ProjectInspectorView>().FirstOrDefault());
+
+            inspector.FindControl<Button>("CloseButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            window.UpdateLayout();
+            Assert.False(inspector.IsVisible);
+            Assert.True(queue.IsVisible);
+            window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
     private SettingsViewModel NewSettings(CommandBus bus) => new(
         bus,
         new HotkeyService(HotkeyConfig.Default, _ => { }),

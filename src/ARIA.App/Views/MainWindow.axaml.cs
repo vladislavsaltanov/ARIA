@@ -14,6 +14,7 @@ using Avalonia.VisualTree;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Controls.Shapes;
+using Avalonia.Threading;
 
 public partial class MainWindow : Window
 {
@@ -65,6 +66,7 @@ public partial class MainWindow : Window
         }
         ProjectCenter.ScenarioToggleRequested += (_, _) => ToggleScriptPane();
         QueueColumn.CloseRequested += (_, _) => SetQueueOpen(false);
+        InspectorPanel.CloseRequested += (_, _) => CloseInspector();
         RailProjects.ExpandRequested += (_, _) => SetRailCollapsed(false);
         global::Aria.App.App.AttachToolTipDismiss(this);
         Masthead.SettingsRequested += OnSettingsRequested;
@@ -272,6 +274,74 @@ public partial class MainWindow : Window
     }
 
     private bool _railCollapsed;
+    private bool _inspectorOpen;
+    private bool _queueBeforeInspector;
+    private IDisposable? _inspectorTimer;
+    private Aria.App.ViewModels.TrackAudioVm? _trackInspectorVm;
+
+    public void OpenProjectInspector(Aria.App.ViewModels.ProjectSettingsVm vm)
+    {
+        if (!_inspectorOpen)
+        {
+            _queueBeforeInspector = QueueColumn.IsVisible;
+        }
+        _trackInspectorVm = null;
+        StopInspectorTimer();
+        InspectorPanel.ShowProject(vm);
+        ShowInspector();
+    }
+
+    public void OpenTrackInspector(Aria.App.ViewModels.TrackAudioVm vm, string title)
+    {
+        if (!_inspectorOpen)
+        {
+            _queueBeforeInspector = QueueColumn.IsVisible;
+        }
+        _trackInspectorVm = vm;
+        InspectorPanel.ShowTrack(vm, title);
+        ShowInspector();
+        StopInspectorTimer();
+        _inspectorTimer = DispatcherTimer.Run(
+            () =>
+            {
+                if (!_inspectorOpen || _trackInspectorVm is null)
+                {
+                    return false;
+                }
+                _trackInspectorVm.RefreshMeasurement();
+                return true;
+            },
+            TimeSpan.FromMilliseconds(500));
+    }
+
+    public void CloseInspector()
+    {
+        if (!_inspectorOpen)
+        {
+            return;
+        }
+        _inspectorOpen = false;
+        StopInspectorTimer();
+        _trackInspectorVm = null;
+        InspectorPanel.IsVisible = false;
+        QueueColumn.IsVisible = _queueBeforeInspector;
+        QueueButton.Classes.Set("expanded", _queueBeforeInspector);
+        RefreshWorkspaceColumns();
+    }
+
+    private void ShowInspector()
+    {
+        _inspectorOpen = true;
+        QueueColumn.IsVisible = false;
+        InspectorPanel.IsVisible = true;
+        RefreshWorkspaceColumns();
+    }
+
+    private void StopInspectorTimer()
+    {
+        _inspectorTimer?.Dispose();
+        _inspectorTimer = null;
+    }
 
     public void SetRemotesProvider(Func<IReadOnlyList<Masthead.RemoteEntry>> provider)
     {
@@ -303,7 +373,7 @@ public partial class MainWindow : Window
     {
         var narrow = Bounds.Width > 0 && Bounds.Width < 1280;
         var rail = _railCollapsed ? "56" : narrow ? "200" : "220";
-        var queue = QueueColumn.IsVisible ? narrow ? "240" : "288" : "0";
+        var queue = _inspectorOpen ? narrow ? "440" : "520" : QueueColumn.IsVisible ? narrow ? "240" : "288" : "0";
         ContentGrid.ColumnDefinitions = new ColumnDefinitions($"{rail},*,{queue}");
     }
 
@@ -311,6 +381,13 @@ public partial class MainWindow : Window
 
     private void OnQueueJumpClick(object? sender, RoutedEventArgs e)
     {
+        if (_inspectorOpen)
+        {
+            var openQueue = !_queueBeforeInspector;
+            CloseInspector();
+            SetQueueOpen(openQueue);
+            return;
+        }
         if (QueueColumn.IsVisible)
         {
             SetQueueOpen(false);

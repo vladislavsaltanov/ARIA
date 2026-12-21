@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Aria.App.ViewModels"
+             xmlns:sec="using:Aria.App.Views.SettingsSections"
+             x:Class="Aria.App.Views.TrackInspectorView"
+             x:DataType="vm:TrackAudioVm">
+  <Grid RowDefinitions="Auto,*,Auto">
+    <Border Grid.Row="0" Margin="16,10,16,0" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,0,0,1" Padding="0,0,0,10">
+      <StackPanel Orientation="Horizontal" Spacing="2">
+        <Button x:Name="TabLevel" Classes="inspTab active" Content="Уровень" Click="OnTabClick"/>
+        <Button x:Name="TabMetronome" Classes="inspTab" Content="Метроном" Click="OnTabClick"/>
+        <Button x:Name="TabBacking" Classes="inspTab" Content="Прослушка" Click="OnTabClick"/>
+        <Button x:Name="TabEq" Classes="inspTab" Content="Эквалайзер" Click="OnTabClick"/>
+        <Button x:Name="TabMidi" Classes="inspTab" Content="MIDI" Click="OnTabClick"/>
+      </StackPanel>
+    </Border>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <StackPanel>
+        <StackPanel x:Name="PaneLevel" Margin="16,12,16,18" Spacing="4">
+          <TextBlock Text="Уровень вхождения" Classes="inspSectionTitle"/>
+          <Grid ColumnDefinitions="*,Auto" MinHeight="32" IsVisible="{Binding IsEntry}">
+            <TextBlock Text="Наследовать настройки трека" Classes="inspLabel"/>
+            <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding InheritTrackSettings, Mode=TwoWay}"/>
+          </Grid>
+          <Grid ColumnDefinitions="132,*,84" ColumnSpacing="10" MinHeight="32">
+            <TextBlock Text="Громкость" Classes="inspLabel"/>
+            <Slider Grid.Column="1" Classes="fader" Minimum="-60" Maximum="12" Value="{Binding GainDb, Mode=TwoWay}"/>
+            <TextBlock Grid.Column="2" Text="{Binding GainDb, StringFormat={}{0:0.0} дБ}" Classes="inspVal"/>
+          </Grid>
+          <Grid ColumnDefinitions="132,*,84" ColumnSpacing="10" MinHeight="32">
+            <TextBlock Text="Панорама" Classes="inspLabel"/>
+            <Slider Grid.Column="1" Classes="fader" Minimum="-1" Maximum="1" Value="{Binding Pan, Mode=TwoWay}"/>
+            <TextBlock Grid.Column="2" Text="{Binding Pan, StringFormat={}{0:0.00}}" Classes="inspVal"/>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+            <TextBlock Text="Нормализация" Classes="inspLabel"/>
+            <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding NormalizeEnabled, Mode=TwoWay}"/>
+          </Grid>
+          <TextBlock Text="{Binding NormalizeStatus}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{StaticResource BrushDim}" TextWrapping="Wrap" Margin="0,2,0,4"/>
+          <Grid ColumnDefinitions="36,132,*,84" ColumnSpacing="8" MinHeight="32">
+            <ToggleButton Classes="switch" IsChecked="{Binding OwnTargetLufs, Mode=TwoWay}"/>
+            <TextBlock Grid.Column="1" Text="Своя цель" Classes="inspLabel"/>
+            <Slider Grid.Column="2" Classes="fader" Minimum="-36" Maximum="-6" Value="{Binding TargetLufs, Mode=TwoWay}" IsEnabled="{Binding OwnTargetLufs}"/>
+            <TextBlock Grid.Column="3" Text="{Binding TargetLufs, StringFormat={}{0:0.0} LUFS}" Classes="inspVal"/>
+          </Grid>
+          <TextBlock Classes="inspNote" Margin="0,8,0,0" Text="Изменения применяются сразу. Любое изменение параметра отключает «Наследовать настройки трека». Пульт и транспорт сверху остаются доступны — можно слушать трек и править звук одновременно."/>
+        </StackPanel>
+        <StackPanel x:Name="PaneMetronome" Margin="16,12,16,18" Spacing="4" IsVisible="False">
+          <TextBlock Text="Метроном" Classes="inspSectionTitle"/>
+          <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+            <TextBlock Text="Метроном для трека (во всех плейлистах)" Classes="inspLabel"/>
+            <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding HasGrid, Mode=TwoWay}"/>
+          </Grid>
+          <Grid ColumnDefinitions="132,*,84" ColumnSpacing="10" MinHeight="32" IsEnabled="{Binding HasGrid}">
+            <TextBlock Text="Темп, BPM" Classes="inspLabel"/>
+            <Slider Grid.Column="1" Classes="fader" Minimum="20" Maximum="300" Value="{Binding Bpm, Mode=TwoWay}"/>
+            <TextBlock Grid.Column="2" Text="{Binding Bpm, StringFormat={}{0:0.00}}" Classes="inspVal"/>
+          </Grid>
+          <Grid ColumnDefinitions="132,*,84" ColumnSpacing="10" MinHeight="32" IsEnabled="{Binding HasGrid}">
+            <TextBlock Text="Долей в такте" Classes="inspLabel"/>
+            <Slider Grid.Column="1" Classes="fader" Minimum="1" Maximum="16" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding BeatsPerBar, Mode=TwoWay}"/>
+            <TextBlock Grid.Column="2" Text="{Binding BeatsPerBar, StringFormat={}{0:0}}" Classes="inspVal"/>
+          </Grid>
+          <Grid ColumnDefinitions="132,*,84" ColumnSpacing="10" MinHeight="32" IsEnabled="{Binding HasGrid}">
+            <TextBlock Text="Первая доля, мс" Classes="inspLabel"/>
+            <Slider Grid.Column="1" Classes="fader" Minimum="0" Maximum="5000" Value="{Binding FirstBeatMs, Mode=TwoWay}"/>
+            <TextBlock Grid.Column="2" Text="{Binding FirstBeatMs, StringFormat={}{0:0}}" Classes="inspVal"/>
+          </Grid>
+          <Button Classes="inspAction" Content="← текущая позиция" Command="{Binding TakeCurrentPositionCommand}" IsEnabled="{Binding CanTakeCurrentPosition}" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+          <TextBlock Classes="inspNote" Margin="0,8,0,0" Text="Метроном относится к треку и звучит во всех плейлистах; первая доля задаётся от начала файла."/>
+        </StackPanel>
+        <StackPanel x:Name="PaneBacking" Margin="16,12,16,18" Spacing="6" IsVisible="False">
+          <TextBlock Text="Прослушка вхождения" Classes="inspSectionTitle"/>
+          <TextBlock Text="{Binding BackingName, StringFormat={}Подложка: {0}}" FontSize="12.5" Foreground="{StaticResource BrushFg}" TextWrapping="Wrap"/>
+          <AutoCompleteBox x:Name="BackingSearch" ItemsSource="{Binding BackingOptions}" SelectedItem="{Binding SelectedBacking}"
+                           FilterMode="Contains" MinimumPrefixLength="1" PlaceholderText="Найти трек библиотеки…" FontSize="12.5" Height="32"/>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Classes="inspAction" Content="Добавить файл…" Click="OnAddBackingFile"/>
+            <Button Classes="inspAction" Content="Убрать" Command="{Binding ClearBackingCommand}"/>
+          </StackPanel>
+          <TextBlock Classes="inspNote" Margin="0,8,0,0" Text="Подложка звучит только в этом вхождении и не попадает в очередь. Файл можно выбрать из библиотеки или добавить с диска."/>
+        </StackPanel>
+        <StackPanel x:Name="PaneEq" Margin="16,12,16,18" IsVisible="False">
+          <TextBlock Text="Эквалайзер вхождения" Classes="inspSectionTitle"/>
+          <TextBlock Classes="inspNote" Text="Добавляется к глобальному эквалайзеру и эквалайзеру проекта. Тот же контрол точек, что в настройках звука."/>
+          <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,10,0,0">
+            <StackPanel>
+              <TextBlock Text="Эквалайзер вхождения" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource BrushFg}"/>
+              <TextBlock Text="7 полос · Q 1.0 · точки двигаются по усилению" FontSize="11.5" Foreground="{StaticResource BrushDim}" Margin="0,3,0,0"/>
+              <sec:EqCurveControl x:Name="EqCurve" Height="170" Bands="{Binding EqBands}" Margin="0,6,0,0"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+        <StackPanel x:Name="PaneMidi" Margin="16,12,16,18" Spacing="6" IsVisible="False">
+          <TextBlock Text="Запуск вхождения по MIDI" Classes="inspSectionTitle"/>
+          <Grid ColumnDefinitions="*,Auto" MinHeight="32">
+            <TextBlock Text="Запускать это вхождение по MIDI" Classes="inspLabel"/>
+            <ToggleButton Grid.Column="1" x:Name="MidiEnableToggle" Classes="switch"/>
+          </Grid>
+          <Border Classes="inspNoteBox">
+            <Grid ColumnDefinitions="*,Auto">
+              <StackPanel>
+                <TextBlock Text="Запустить это вхождение" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource BrushFg}"/>
+                <TextBlock x:Name="MidiBindingText" Text="Note 36 · канал 1 · триггер note-on · играть сейчас" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{StaticResource BrushDim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Classes="inspAction" Content="Учить" Click="OnMidiLearnClick"/>
+                <Button Classes="inspAction" Content="Сбросить" Click="OnMidiResetClick"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <TextBlock x:Name="MidiHintText" Classes="inspNote" Text="Бинд принадлежит вхождению и действует в активном проекте. При смене проекта отсутствующий трек становится неактивным."/>
+          <TextBlock Classes="inspNote" Text="Запуск идёт как «играть сейчас». При заблокированном управлении запуск не проходит."/>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+    <Border Grid.Row="2" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,1,0,0" Padding="16,10">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Classes="inspAction" Content="Прослушать" Command="{Binding PreviewCommand}"/>
+        <Button Classes="inspAction" Content="Стоп" Command="{Binding StopPreviewCommand}"/>
+        <Button Classes="inspAction" Content="Измерить" Command="{Binding NormalizeCommand}"/>
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

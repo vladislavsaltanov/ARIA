@@ -1513,11 +1513,22 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         return new ProjectSettingsVm(Submit, project.Id, fresh?.Settings ?? project.Settings, fresh?.Name ?? project.Name);
     }
 
+    public Action<ProjectSettingsVm>? ProjectInspectorRequest { get; set; }
+
     [RelayCommand]
     private async Task OpenProjectSettingsAsync(ProjectVm? project = null)
     {
         var target = project ?? SelectedProject;
-        if (target is null || _topLevel?.Invoke() is not Window owner)
+        if (target is null)
+        {
+            return;
+        }
+        if (ProjectInspectorRequest is { } inspect)
+        {
+            inspect(CreateProjectSettingsVm(target));
+            return;
+        }
+        if (_topLevel?.Invoke() is not Window owner)
         {
             return;
         }

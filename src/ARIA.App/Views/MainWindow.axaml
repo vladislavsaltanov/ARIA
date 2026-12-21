@@ -172,6 +172,7 @@
       </Border>
       <views:ProjectCenter Grid.Column="1" x:Name="ProjectCenter" />
       <views:QueueColumn Grid.Column="2" x:Name="QueueColumn" IsVisible="False" />
+      <views:InspectorPanel Grid.Column="2" x:Name="InspectorPanel" IsVisible="False" />
       </Grid>
     </SplitView>
     <views:TransportBar x:Name="TransportBar" Grid.Row="3" />
