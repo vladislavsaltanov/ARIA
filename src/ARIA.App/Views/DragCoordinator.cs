@@ -48,6 +48,12 @@ internal sealed class DragCoordinator
         {
             return;
         }
+        if (e.Source is Visual source
+            && (source is Button or TextBox or ComboBox or AutoCompleteBox
+                || source.GetVisualAncestors().Any(visual => visual is Button or TextBox or ComboBox or AutoCompleteBox)))
+        {
+            return;
+        }
         if (ReferenceEquals(list, _project) && row is ProjectsViewModel.EntryVm entry)
         {
             _entry = entry;
