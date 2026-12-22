@@ -15,8 +15,11 @@ public sealed class MidiService : IDisposable
     };
 
     private readonly string? _path;
+    private readonly string? _trackPath;
+    private readonly List<MidiTrackBinding> _trackBindings = [];
     private IInputEndpoint? _endpoint;
     private MidiAction? _learning;
+    private Guid? _learningTrack;
     private bool _disposed;
 
     public MidiRouter Router { get; private set; } = new();
@@ -27,7 +30,13 @@ public sealed class MidiService : IDisposable
 
     public MidiAction? Learning => _learning;
 
+    public Guid? LearningTrack => _learningTrack;
+
+    public IReadOnlyList<MidiTrackBinding> TrackBindings => _trackBindings;
+
     public event Action<MidiAction, int>? ActionTriggered;
+    public event Action<Guid>? TrackLaunchRequested;
+    public event Action<MidiTrackBinding>? TrackLearnCompleted;
     public event Action<MidiMessage>? MessageReceived;
     public event Action<MidiBinding>? LearnCompleted;
     public event Action? StatusChanged;
@@ -35,7 +44,53 @@ public sealed class MidiService : IDisposable
     public MidiService(string? path = null)
     {
         _path = path;
+        _trackPath = path is null ? null : Path.Combine(Path.GetDirectoryName(path) ?? string.Empty, "midi-tracks.json");
         Load();
+        LoadTracks();
+    }
+
+    public MidiTrackBinding? FindTrackBinding(Guid track) =>
+        _trackBindings.FirstOrDefault(binding => binding.Track == track);
+
+    public MidiTrackBinding EnsureTrackBinding(Guid track)
+    {
+        if (FindTrackBinding(track) is { } existing)
+        {
+            return existing;
+        }
+        var used = _trackBindings.Select(binding => binding.Note).ToHashSet();
+        var note = 36;
+        while (used.Contains(note) && note < 127)
+        {
+            note++;
+        }
+        var created = new MidiTrackBinding(track, 0, note);
+        _trackBindings.Add(created);
+        SaveTracks();
+        return created;
+    }
+
+    public void SetTrackEnabled(Guid track, bool enabled)
+    {
+        var binding = EnsureTrackBinding(track);
+        var updated = binding with { Enabled = enabled };
+        _trackBindings[_trackBindings.IndexOf(binding)] = updated;
+        SaveTracks();
+        StatusChanged?.Invoke();
+    }
+
+    public void ResetTrack(Guid track)
+    {
+        _trackBindings.RemoveAll(binding => binding.Track == track);
+        SaveTracks();
+        StatusChanged?.Invoke();
+    }
+
+    public void BeginLearnTrack(Guid track)
+    {
+        _learning = null;
+        _learningTrack = _learningTrack == track ? null : track;
+        StatusChanged?.Invoke();
     }
 
     public static IReadOnlyList<string> DeviceNames()
@@ -98,6 +153,7 @@ public sealed class MidiService : IDisposable
 
     public void BeginLearn(MidiAction action)
     {
+        _learningTrack = null;
         _learning = _learning == action ? null : action;
         StatusChanged?.Invoke();
     }
@@ -105,6 +161,7 @@ public sealed class MidiService : IDisposable
     public void CancelLearn()
     {
         _learning = null;
+        _learningTrack = null;
         StatusChanged?.Invoke();
     }
 
@@ -134,6 +191,28 @@ public sealed class MidiService : IDisposable
                 return;
         }
         MessageReceived?.Invoke(message);
+        if (_learningTrack is { } learningTrack)
+        {
+            if (message.Kind != MidiMessageKind.Note)
+            {
+                return;
+            }
+            _learningTrack = null;
+            var updated = new MidiTrackBinding(learningTrack, message.Channel, message.Number, true);
+            var index = _trackBindings.FindIndex(binding => binding.Track == learningTrack);
+            if (index >= 0)
+            {
+                _trackBindings[index] = updated;
+            }
+            else
+            {
+                _trackBindings.Add(updated);
+            }
+            SaveTracks();
+            TrackLearnCompleted?.Invoke(updated);
+            StatusChanged?.Invoke();
+            return;
+        }
         if (_learning is { } action)
         {
             _learning = null;
@@ -147,6 +226,50 @@ public sealed class MidiService : IDisposable
         if (Router.Find(message) is { } matched)
         {
             ActionTriggered?.Invoke(matched.Action, message.Value);
+            return;
+        }
+        if (message.Kind == MidiMessageKind.Note
+            && _trackBindings.FirstOrDefault(binding => binding.Enabled && binding.Channel == message.Channel && binding.Note == message.Number) is { } track)
+        {
+            TrackLaunchRequested?.Invoke(track.Track);
+        }
+    }
+
+    private void LoadTracks()
+    {
+        try
+        {
+            if (_trackPath is not null && File.Exists(_trackPath))
+            {
+                var loaded = JsonSerializer.Deserialize<List<MidiTrackBinding>>(File.ReadAllText(_trackPath), JsonOptions);
+                if (loaded is not null)
+                {
+                    _trackBindings.AddRange(loaded);
+                }
+            }
+        }
+        catch
+        {
+        }
+    }
+
+    private void SaveTracks()
+    {
+        try
+        {
+            if (_trackPath is null)
+            {
+                return;
+            }
+            var directory = Path.GetDirectoryName(_trackPath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+            File.WriteAllText(_trackPath, JsonSerializer.Serialize(_trackBindings, JsonOptions));
+        }
+        catch
+        {
         }
     }
 

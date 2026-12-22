@@ -244,6 +244,7 @@ public partial class App : Application
         var midi = new Aria.App.Services.MidiService(Path.Combine(dataDirectory, "midi.json"));
         var midiDispatcher = new Aria.App.Services.MidiDispatcher(host.Bus, transport);
         midi.ActionTriggered += midiDispatcher.Handle;
+        midi.TrackLaunchRequested += midiDispatcher.HandleTrack;
         var projects = new ProjectsViewModel(host.Bus, () => host.Tracks, thumbs, rowSettings, sync, topLevel: () => desktop.MainWindow, audioImport: host.ImportTracksAsync, trackAudio: host.GetTrackAudio, playingPosition: id => host.Monitor.Latest is { } position && position.Deck.TrackId == id ? position.FilePosition : null, projectFilesPath: Path.Combine(dataDirectory, "project-files.json"));
         projects.TrackRelink = (id, path) => host.RelinkTrackAsync(id, path);
         var queue = new QueueViewModel(host.Bus, sync, () => host.Tracks);
@@ -279,7 +280,7 @@ public partial class App : Application
                 host.SetLogLevel(updated.LogLevel);
             },
             monitorControl: host);
-        window = new MainWindow(hotkeys, projects, queue, () => new SettingsDialog(settings, remote, transport, () => host.Remote is { } remoteHost ? remoteHost.ControlConnections.Count : 0, host.SetGenerator, midi, midiDispatcher), scripts) { DataContext = transport };
+        window = new MainWindow(hotkeys, projects, queue, () => new SettingsDialog(settings, remote, transport, () => host.Remote is { } remoteHost ? remoteHost.ControlConnections.Count : 0, host.SetGenerator, midi, midiDispatcher), scripts, midi, midiDispatcher) { DataContext = transport };
         try
         {
             midi.Start(null);

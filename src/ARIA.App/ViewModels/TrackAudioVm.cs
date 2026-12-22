@@ -75,6 +75,10 @@ public sealed partial class TrackAudioVm : ObservableObject
         NormalizeRequest = id => _submit(new NormalizeTrack(id));
     }
 
+    public TrackId TrackId => _trackId;
+
+    public Guid TrackKey => _trackId.Value;
+
     public IReadOnlyList<AudioSectionVm.EqBandVm> EqBands { get; }
 
     public bool IsEntry => _entryId is not null;

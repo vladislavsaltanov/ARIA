@@ -62,6 +62,40 @@ public sealed class MidiMappingTests
     }
 
     [Fact]
+    public void TrackBindings_AssignNextFreeNote_AndPersist()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), $"aria-midi-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "midi.json");
+            var first = Guid.NewGuid();
+            var second = Guid.NewGuid();
+            using (var service = new MidiService(path))
+            {
+                Assert.Equal(36, service.EnsureTrackBinding(first).Note);
+                Assert.Equal(37, service.EnsureTrackBinding(second).Note);
+                service.SetTrackEnabled(first, false);
+            }
+            using (var reloaded = new MidiService(path))
+            {
+                Assert.False(reloaded.FindTrackBinding(first)!.Enabled);
+                Assert.Equal(37, reloaded.FindTrackBinding(second)!.Note);
+                reloaded.ResetTrack(first);
+            }
+            using (var reset = new MidiService(path))
+            {
+                Assert.Null(reset.FindTrackBinding(first));
+                Assert.NotNull(reset.FindTrackBinding(second));
+            }
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
     public void SoftTakeover_ReArmsWhenTargetChangesExternally()
     {
         var takeover = new MidiSoftTakeover();

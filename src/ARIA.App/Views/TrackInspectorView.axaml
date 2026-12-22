@@ -95,7 +95,7 @@
           <TextBlock Text="Запуск вхождения по MIDI" Classes="inspSectionTitle"/>
           <Grid ColumnDefinitions="*,Auto" MinHeight="32">
             <TextBlock Text="Запускать это вхождение по MIDI" Classes="inspLabel"/>
-            <ToggleButton Grid.Column="1" x:Name="MidiEnableToggle" Classes="switch"/>
+            <ToggleButton Grid.Column="1" x:Name="MidiEnableToggle" Classes="switch" Click="OnMidiEnableClick"/>
           </Grid>
           <Border Classes="inspNoteBox">
             <Grid ColumnDefinitions="*,Auto">
@@ -104,7 +104,7 @@
                 <TextBlock x:Name="MidiBindingText" Text="Note 36 · канал 1 · триггер note-on · играть сейчас" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{StaticResource BrushDim}" TextWrapping="Wrap" Margin="0,4,0,0"/>
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                <Button Classes="inspAction" Content="Учить" Click="OnMidiLearnClick"/>
+                <Button x:Name="MidiLearnButton" Classes="inspAction" Content="Учить" Click="OnMidiLearnClick"/>
                 <Button Classes="inspAction" Content="Сбросить" Click="OnMidiResetClick"/>
               </StackPanel>
             </Grid>

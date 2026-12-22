@@ -23,6 +23,8 @@ public sealed record MidiMessage(MidiMessageKind Kind, int Channel, int Number, 
 
 public sealed record MidiBinding(MidiAction Action, MidiMessageKind Kind, int Channel, int Number, bool Relative = false);
 
+public sealed record MidiTrackBinding(Guid Track, int Channel, int Note, bool Enabled = true);
+
 public sealed class MidiRouter
 {
     private readonly List<MidiBinding> _bindings;

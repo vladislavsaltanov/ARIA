@@ -56,5 +56,7 @@ public sealed class MidiDispatcher
         }
     }
 
+    public void HandleTrack(Guid track) => Submit(new PlayTrack(new Aria.Core.Model.TrackId(track)));
+
     private void Submit(Command command) => _bus.Submit(_client, Interlocked.Increment(ref _seq), command);
 }

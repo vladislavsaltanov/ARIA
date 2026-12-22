@@ -39,12 +39,16 @@ public partial class MainWindow : Window
         ProjectsViewModel? projectsViewModel = null,
         QueueViewModel? queueViewModel = null,
         Func<Window>? settingsDialogFactory = null,
-        ScriptPanelViewModel? scriptViewModel = null)
+        ScriptPanelViewModel? scriptViewModel = null,
+        Aria.App.Services.MidiService? midi = null,
+        Aria.App.Services.MidiDispatcher? midiDispatcher = null)
     {
         InitializeComponent();
         ApplyStartupPlacement();
         _hotkeys = hotkeys;
         _settingsDialogFactory = settingsDialogFactory;
+        Midi = midi;
+        MidiDispatcher = midiDispatcher;
         if (projectsViewModel is not null)
         {
             _projects = projectsViewModel;
@@ -222,6 +226,10 @@ public partial class MainWindow : Window
             _projects?.SetLinkedTrack(viewModel.HighlightedTrack);
         }
     }
+
+    public Aria.App.Services.MidiService? Midi { get; }
+
+    public Aria.App.Services.MidiDispatcher? MidiDispatcher { get; }
 
     public void SetUiScale(int percent)
     {
