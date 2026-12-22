@@ -43,7 +43,7 @@ public sealed class SetProjectSettingsCodecTests
         Assert.Equal(-3, value.GainOffsetDb);
         Assert.Equal(NumberingMode.All, value.Numbering);
         Assert.NotNull(value.Eq);
-        Assert.Equal(7, value.Eq!.Bands.Length);
+        Assert.Equal(8, value.Eq!.Bands.Length);
         Assert.Equal(new EqBand(63, 2, 1), value.Eq.Bands[0]);
         Assert.Equal(12000, value.Eq.Bands[6].FrequencyHz);
     }

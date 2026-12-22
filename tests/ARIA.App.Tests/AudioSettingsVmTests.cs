@@ -231,9 +231,10 @@ public sealed class AudioSettingsVmTests : IDisposable
     {
         var section = new AudioSectionVm(_ => { });
 
-        Assert.Equal(7, section.EqBands.Count);
-        Assert.Equal("63", section.EqBands[0].Label);
+        Assert.Equal(8, section.EqBands.Count);
+        Assert.Equal("63 Гц", section.EqBands[0].Label);
         Assert.Equal("12 кГц", section.EqBands[6].Label);
+        Assert.Equal("16 кГц", section.EqBands[7].Label);
     }
 
     [Fact]
@@ -358,7 +359,7 @@ public sealed class AudioSettingsVmTests : IDisposable
         Assert.Equal(0, editor.GainDb);
         Assert.Equal(0, editor.Pan);
         Assert.All(editor.EqBands, b => Assert.Equal(0, b.GainDb));
-        Assert.Equal(7, editor.EqBands.Count);
+        Assert.Equal(8, editor.EqBands.Count);
     }
 
     [Fact]

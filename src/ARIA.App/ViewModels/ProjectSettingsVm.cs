@@ -84,7 +84,7 @@ public sealed partial class ProjectSettingsVm : ObservableObject
         _normalizeTargetLufs = settings.NormalizeTargetLufs ?? -16.0;
         _ownEq = settings.Eq is not null;
         var eq = settings.Eq ?? AudioEq.Flat;
-        EqBands = [.. eq.Bands.Select((b, i) => new AudioSectionVm.EqBandVm(AudioSectionVm.BandLabel(i, b.FrequencyHz), b.FrequencyHz, b.GainDb, () => { }, b.Q))];
+        EqBands = [.. eq.Bands.Select(b => new AudioSectionVm.EqBandVm(b.FrequencyHz, b.GainDb, () => { }, b.Q))];
         _ownGainOffsetDb = settings.GainOffsetDb is not null;
         _gainOffsetDb = settings.GainOffsetDb ?? 0;
         _numberingChoice = settings.Numbering switch

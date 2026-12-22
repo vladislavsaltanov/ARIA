@@ -213,9 +213,9 @@ internal static class CommandCodec
     {
         if (!element.TryGetProperty("bands", out var bandsElement)
             || bandsElement.ValueKind != JsonValueKind.Array
-            || bandsElement.GetArrayLength() != AudioEq.DefaultFrequencies.Length)
+            || bandsElement.GetArrayLength() is not (7 or 8))
         {
-            throw new FormatException("eq-requires-7-bands");
+            throw new FormatException("eq-requires-8-bands");
         }
         var builder = ImmutableArray.CreateBuilder<EqBand>();
         foreach (var band in bandsElement.EnumerateArray())
@@ -225,7 +225,7 @@ internal static class CommandCodec
                 (float)band.GetProperty("gain_db").GetDouble(),
                 (float)band.GetProperty("q").GetDouble()));
         }
-        return new AudioEq(builder.ToImmutable());
+        return AudioEq.Migrate(builder.ToImmutable());
     }
 
     private static AudioEq? EqOrNull(JsonElement element) =>

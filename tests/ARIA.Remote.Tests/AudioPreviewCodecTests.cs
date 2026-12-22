@@ -55,7 +55,7 @@ public sealed class AudioPreviewCodecTests : IAsyncLifetime
         Assert.Equal(0.1, parsed.Value.Pan);
         Assert.False(parsed.Value.Mono);
         Assert.Equal(80, parsed.Value.HpfHz);
-        Assert.Equal(7, parsed.Value.Eq.Bands.Length);
+        Assert.Equal(8, parsed.Value.Eq.Bands.Length);
         Assert.Equal(2, parsed.Value.Eq.Bands[3].GainDb);
         Assert.True(parsed.Value.Limiter.Enabled);
     }

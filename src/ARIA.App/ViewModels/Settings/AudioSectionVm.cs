@@ -41,7 +41,18 @@ public sealed partial class AudioSectionVm : ObservableObject
         _projectSettings = projectSettings;
         _globalNormalizeEnabled = globalNormalizeEnabled;
         _outputs = outputs;
-        EqBands = [.. AudioEq.DefaultFrequencies.Select((f, i) => new EqBandVm(BandLabel(i, f), f, 0, OnEqBandChanged))];
+        EqBands = [.. AudioEq.DefaultFrequencies.Select(f => new EqBandVm(f, 0, OnEqBandChanged))];
+        foreach (var band in EqBands)
+        {
+            band.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(EqBandVm.Label) or nameof(EqBandVm.FrequencyHz))
+                {
+                    OnPropertyChanged(nameof(EqReadoutPoint));
+                    OnPropertyChanged(nameof(EqReadoutGain));
+                }
+            };
+        }
         if (_outputs is not null)
         {
             _outputs.Changed += OnOutputsChanged;
@@ -391,7 +402,7 @@ public sealed partial class AudioSectionVm : ObservableObject
         _zoneRedDb = global.EffectiveZones.RedDb;
         for (var i = 0; i < EqBands.Count && i < global.Eq.Bands.Length; i++)
         {
-            EqBands[i].SetGainSilently(global.Eq.Bands[i].GainDb);
+            EqBands[i].SetSilently(global.Eq.Bands[i].GainDb, global.Eq.Bands[i].FrequencyHz);
         }
         OnPropertyChanged(nameof(Pan));
         OnPropertyChanged(nameof(Mono));
@@ -421,21 +432,38 @@ public sealed partial class AudioSectionVm : ObservableObject
     {
         private readonly Action _changed;
         private double _gainDb;
+        private float _frequencyHz;
+        private float _q;
 
-        public EqBandVm(string label, float frequencyHz, double gainDb, Action changed, float q = 1)
+        public EqBandVm(float frequencyHz, double gainDb, Action changed, float q = 1)
         {
-            Label = label;
-            FrequencyHz = frequencyHz;
-            Q = q;
+            _frequencyHz = frequencyHz;
+            _q = q;
             _gainDb = gainDb;
             _changed = changed;
         }
 
-        public string Label { get; }
+        public string Label => FormatFrequency(_frequencyHz);
 
-        public float FrequencyHz { get; }
+        public float FrequencyHz
+        {
+            get => _frequencyHz;
+            set
+            {
+                var clamped = (float)Math.Clamp(value, 20.0f, 20000.0f);
+                if (SetProperty(ref _frequencyHz, clamped))
+                {
+                    OnPropertyChanged(nameof(Label));
+                    _changed();
+                }
+            }
+        }
 
-        public float Q { get; }
+        public float Q
+        {
+            get => _q;
+            set => SetProperty(ref _q, Math.Clamp(value, 0.1f, 10f));
+        }
 
         public double GainDb
         {
@@ -450,9 +478,27 @@ public sealed partial class AudioSectionVm : ObservableObject
             }
         }
 
-        public void SetGainSilently(double gainDb)
+        public void SetSilently(double gainDb, float frequencyHz)
         {
-            SetProperty(ref _gainDb, gainDb);
+            if (Math.Abs(_gainDb - gainDb) > 1e-9)
+            {
+                _gainDb = gainDb;
+                OnPropertyChanged(nameof(GainDb));
+            }
+            if (Math.Abs(_frequencyHz - frequencyHz) > 1e-3)
+            {
+                _frequencyHz = frequencyHz;
+                OnPropertyChanged(nameof(FrequencyHz));
+                OnPropertyChanged(nameof(Label));
+            }
+        }
+
+        public static string FormatFrequency(float frequencyHz)
+        {
+            var culture = System.Globalization.CultureInfo.GetCultureInfo("ru-RU");
+            return frequencyHz >= 1000f
+                ? $"{(frequencyHz / 1000f).ToString("0.##", culture)} кГц"
+                : $"{frequencyHz.ToString("0.#", culture)} Гц";
         }
     }
 }

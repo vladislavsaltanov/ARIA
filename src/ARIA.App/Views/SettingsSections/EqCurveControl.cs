@@ -42,7 +42,7 @@ public sealed class EqCurveControl : Control
     private static readonly double[] RulerGains = [15, 10, 5, 0, -5, -10, -15];
 
     private readonly List<AudioSectionVm.EqBandVm> _hooked = [];
-    private readonly Stack<double[]> _undo = new();
+    private readonly Stack<BandSnapshot[]> _undo = new();
     private int _selected = -1;
     private int _dragging = -1;
     private bool _restoring;
@@ -103,7 +103,7 @@ public sealed class EqCurveControl : Control
         {
             return;
         }
-        _undo.Push([.. bands.Select(band => band.GainDb)]);
+        _undo.Push([.. bands.Select(band => new BandSnapshot(band.FrequencyHz, band.GainDb))]);
     }
 
     private void Undo()
@@ -119,7 +119,8 @@ public sealed class EqCurveControl : Control
         {
             for (var i = 0; i < bands.Count && i < snapshot.Length; i++)
             {
-                bands[i].GainDb = snapshot[i];
+                bands[i].GainDb = snapshot[i].GainDb;
+                bands[i].FrequencyHz = snapshot[i].FrequencyHz;
             }
         }
         finally
@@ -128,6 +129,8 @@ public sealed class EqCurveControl : Control
         }
         InvalidateVisual();
     }
+
+    private readonly record struct BandSnapshot(float FrequencyHz, double GainDb);
 
     private Rect PlotRect => new(LeftPad, TopPad, Math.Max(1, Bounds.Width - LeftPad - RightPad), Math.Max(1, Bounds.Height - TopPad - BottomPad));
 
@@ -325,6 +328,10 @@ public sealed class EqCurveControl : Control
         {
             PushUndo();
             bands[index].GainDb = 0;
+            if (index < Aria.Core.Model.AudioEq.DefaultFrequencies.Length)
+            {
+                bands[index].FrequencyHz = Aria.Core.Model.AudioEq.DefaultFrequencies[index];
+            }
             e.Handled = true;
             return;
         }
@@ -417,6 +424,26 @@ public sealed class EqCurveControl : Control
         }
         var gain = Math.Round(GainForY(point.Y) * 3) / 3;
         bands[index].GainDb = Math.Clamp(gain, MinGain, MaxGain);
+        var lower = index > 0 ? bands[index - 1].FrequencyHz * 1.02f : (float)MinFreq;
+        var upper = index < bands.Count - 1 ? bands[index + 1].FrequencyHz / 1.02f : (float)MaxFreq;
+        var center = bands[index].FrequencyHz;
+        if (lower <= upper)
+        {
+            var frequency = (float)Math.Clamp(FreqForX(point.X), lower, upper);
+            if (frequency < 1000f)
+            {
+                frequency = (float)Math.Round(frequency);
+            }
+            else
+            {
+                frequency = (float)Math.Round(frequency / 10f) * 10f;
+            }
+            bands[index].FrequencyHz = Math.Clamp(frequency, 20f, 20000f);
+        }
+        if (Math.Abs(bands[index].FrequencyHz - center) > 0.001f)
+        {
+            InvalidateVisual();
+        }
     }
 
     private void Select(int index)

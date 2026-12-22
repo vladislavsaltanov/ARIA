@@ -56,7 +56,12 @@
             "frequencyHz": 12000,
             "gainDb": 0,
             "q": 1
-          }
+          },
+            {
+              "frequencyHz": 16000,
+              "gainDb": 0,
+              "q": 1
+            }
         ]
       },
       "limiter": {

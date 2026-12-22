@@ -36,7 +36,7 @@
           <Grid ColumnDefinitions="*,Auto" Margin="0,0,28,2">
             <StackPanel>
               <TextBlock Text="Эквалайзер" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource BrushFg}"/>
-              <TextBlock Text="7 полос · 20 Гц – 20 кГц · ±15 дБ · Q 1.0 · точки двигаются по усилению" Classes="inlineNote" Margin="0,3,0,0"/>
+              <TextBlock Text="8 полос · 20 Гц – 20 кГц · ±15 дБ · Q 1.0 · точки двигаются по частоте и усилению" Classes="inlineNote" Margin="0,3,0,0"/>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
               <TextBlock Text="Двойной клик по точке — сброс полосы" Classes="inlineNote" VerticalAlignment="Center"/>
@@ -56,7 +56,7 @@
           <Grid ColumnDefinitions="Auto,Auto,*" Margin="0,4,0,0">
             <TextBlock Text="{Binding EqReadoutPoint}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
             <TextBlock Grid.Column="1" Text="{Binding EqReadoutGain}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushFg2}" Margin="10,0,0,0" VerticalAlignment="Center"/>
-            <TextBlock Grid.Column="2" Text="Тяните точки: Y — усиление · ←/→ выбор полосы" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            <TextBlock Grid.Column="2" Text="Тяните точки: X — частота · Y — усиление · ←/→ выбор полосы" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
           </Grid>
         </StackPanel>
       </Border>

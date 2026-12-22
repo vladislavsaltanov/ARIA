@@ -367,6 +367,7 @@ public sealed class ControlContractTests : IAsyncLifetime
             new EqBand(2500, 2, 1),
             new EqBand(6300, 0.5f, 0.8f),
             new EqBand(12000, -3, 1.2f),
+            new EqBand(16000, 1, 1),
         ]);
 
     private static ImmutableArray<Marker> BuildMarkers() =>

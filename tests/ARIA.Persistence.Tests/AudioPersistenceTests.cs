@@ -247,8 +247,8 @@ public sealed class AudioPersistenceTests : IDisposable
             Assert.Equal(global.Limiter, loaded.Global.Limiter);
             Assert.Equal(-23.5, loaded.Global.NormalizeTargetLufs);
             Assert.Equal(new LufsMeterZones(-18.0, -12.0, -4.0), loaded.Global.EffectiveZones);
-            Assert.Equal(7, loaded.Global.Eq.Bands.Length);
-            for (var i = 0; i < 7; i++)
+            Assert.Equal(8, loaded.Global.Eq.Bands.Length);
+            for (var i = 0; i < 8; i++)
             {
                 Assert.Equal(global.Eq.Bands[i], loaded.Global.Eq.Bands[i]);
             }

@@ -355,7 +355,7 @@ public static class ProjectFormat
         new([.. eq.Bands.Select(b => new ProjectFileEqBand(b.FrequencyHz, b.GainDb, b.Q))]);
 
     private static AudioEq ToDomainEq(ProjectFileEq eq) =>
-        new([.. (eq.Bands ?? throw new ArgumentException("Equalizer requires exactly 7 bands.", nameof(eq))).Select(b => new EqBand((float)b.Freq, (float)b.Gain, (float)b.Q))]);
+        AudioEq.Migrate([.. (eq.Bands ?? throw new ArgumentException("Equalizer requires exactly 8 bands.", nameof(eq))).Select(b => new EqBand((float)b.Freq, (float)b.Gain, (float)b.Q))]);
 
     private static ProjectFileAudio ToFileAudio(TrackAudioSettings audio) =>
         new(audio.GainDb, audio.Pan, ToFileEq(audio.Eq), audio.NormalizeEnabled, audio.MeasuredLufs, audio.NormalizeTargetLufs);

@@ -47,5 +47,8 @@ public static class EffectiveSettings
         Resolve(new TrackContent(track.Id), track, project: null, defaultEndAction, globalNormalizeEnabled: false);
 
     private static AudioEq AddEq(AudioEq baseEq, AudioEq projectEq) =>
-        new([.. baseEq.Bands.Zip(projectEq.Bands, (band, projectBand) => new EqBand(band.FrequencyHz, Math.Clamp(band.GainDb + projectBand.GainDb, -15f, 15f), band.Q))]);
+        new([.. baseEq.Bands.Zip(projectEq.Bands, (band, projectBand) => new EqBand(
+            Math.Abs(projectBand.GainDb) > 1e-9f ? projectBand.FrequencyHz : band.FrequencyHz,
+            Math.Clamp(band.GainDb + projectBand.GainDb, -15f, 15f),
+            Math.Abs(projectBand.GainDb) > 1e-9f ? projectBand.Q : band.Q))]);
 }

@@ -7,11 +7,22 @@ using Aria.Core.State;
 public sealed class AudioSettingsTests
 {
     [Fact]
-    public void Flat_HasSevenBandsAtDefaultFrequencies()
+    public void Flat_HasEightBandsAtDefaultFrequencies()
     {
-        Assert.Equal(7, AudioEq.Flat.Bands.Length);
+        Assert.Equal(8, AudioEq.Flat.Bands.Length);
         Assert.Equal(AudioEq.DefaultFrequencies, AudioEq.Flat.Bands.Select(b => b.FrequencyHz).ToArray());
         Assert.All(AudioEq.Flat.Bands, b => Assert.Equal(0, b.GainDb));
+    }
+
+    [Fact]
+    public void Migrate_SevenBands_PadsFlatSixteenKilohertzBand()
+    {
+        var legacy = AudioEq.Flat.Bands.RemoveAt(7);
+
+        var migrated = AudioEq.Migrate(legacy);
+
+        Assert.Equal(8, migrated.Bands.Length);
+        Assert.Equal(new EqBand(16000, 0, 1), migrated.Bands[7]);
     }
 
     [Fact]

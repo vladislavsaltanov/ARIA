@@ -2,16 +2,18 @@ namespace Aria.Audio;
 
 public sealed class SevenBandEq : IDspNode
 {
-    public const int BandCount = 7;
+    public const int BandCount = 8;
 
     private const double MinGainDb = -15.0;
     private const double MaxGainDb = 15.0;
     private const double MinQ = 0.1;
     private const double MaxQ = 10.0;
+    private const double MinFreq = 20.0;
+    private const double MaxFreq = 20000.0;
 
-    private readonly float[] _frequencies;
     private readonly int _channels;
     private readonly int _sampleRate;
+    private readonly long[] _freqBits = new long[BandCount];
     private readonly long[] _gainBits = new long[BandCount];
     private readonly long[] _qBits = new long[BandCount];
     private readonly double[] _x1;
@@ -34,13 +36,13 @@ public sealed class SevenBandEq : IDspNode
                 throw new ArgumentOutOfRangeException(nameof(frequencies));
             }
         }
-        _frequencies = (float[])frequencies.Clone();
         _channels = channels;
         _sampleRate = sampleRate;
         var zeroBits = BitConverter.DoubleToInt64Bits(0.0);
         var qBits = BitConverter.DoubleToInt64Bits(1.0);
         for (var band = 0; band < BandCount; band++)
         {
+            _freqBits[band] = BitConverter.DoubleToInt64Bits(frequencies[band]);
             _gainBits[band] = zeroBits;
             _qBits[band] = qBits;
         }
@@ -50,7 +52,7 @@ public sealed class SevenBandEq : IDspNode
         _y2 = new double[BandCount * channels];
     }
 
-    public void SetBand(int index, double gainDb, double q)
+    public void SetBand(int index, double gainDb, double q, double frequency = 0)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(index);
         if (index >= BandCount)
@@ -65,8 +67,21 @@ public sealed class SevenBandEq : IDspNode
         {
             throw new ArgumentOutOfRangeException(nameof(q));
         }
+        if (frequency != 0)
+        {
+            if (frequency < MinFreq || frequency > MaxFreq)
+            {
+                throw new ArgumentOutOfRangeException(nameof(frequency));
+            }
+            var ceiling = Math.Max(MinFreq, Math.Min(MaxFreq, _sampleRate * 0.45));
+            frequency = Math.Min(frequency, ceiling);
+        }
         Volatile.Write(ref _gainBits[index], BitConverter.DoubleToInt64Bits(gainDb));
         Volatile.Write(ref _qBits[index], BitConverter.DoubleToInt64Bits(q));
+        if (frequency != 0)
+        {
+            Volatile.Write(ref _freqBits[index], BitConverter.DoubleToInt64Bits(frequency));
+        }
     }
 
     public void Process(Span<float> samples, int channels)
@@ -91,7 +106,8 @@ public sealed class SevenBandEq : IDspNode
             }
             active[band] = true;
             var q = BitConverter.Int64BitsToDouble(Volatile.Read(ref _qBits[band]));
-            Peaking(_frequencies[band], gainDb, q, _sampleRate, out b0[band], out b1[band], out b2[band], out a1[band], out a2[band]);
+            var frequency = BitConverter.Int64BitsToDouble(Volatile.Read(ref _freqBits[band]));
+            Peaking(frequency, gainDb, q, _sampleRate, out b0[band], out b1[band], out b2[band], out a1[band], out a2[band]);
         }
         var frames = samples.Length / channels;
         for (var frame = 0; frame < frames; frame++)

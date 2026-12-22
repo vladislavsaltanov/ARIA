@@ -5,7 +5,7 @@ public sealed class DspChainTests
     private const int SampleRate = 48000;
     private const int Channels = 2;
 
-    private static readonly float[] BandFrequencies = [63, 160, 400, 1000, 2500, 6300, 12000];
+    private static readonly float[] BandFrequencies = [63, 160, 400, 1000, 2500, 6300, 12000, 16000];
 
     [Fact]
     public void Eq_Flat_IsTransparent()
@@ -34,7 +34,7 @@ public sealed class DspChainTests
         var eq = new SevenBandEq(BandFrequencies, Channels, SampleRate);
 
         Assert.Throws<ArgumentOutOfRangeException>(() => eq.SetBand(-1, 0.0, 1.0));
-        Assert.Throws<ArgumentOutOfRangeException>(() => eq.SetBand(7, 0.0, 1.0));
+        Assert.Throws<ArgumentOutOfRangeException>(() => eq.SetBand(8, 0.0, 1.0));
         Assert.Throws<ArgumentOutOfRangeException>(() => eq.SetBand(3, 16.0, 1.0));
         Assert.Throws<ArgumentOutOfRangeException>(() => eq.SetBand(3, -16.0, 1.0));
         Assert.Throws<ArgumentOutOfRangeException>(() => eq.SetBand(3, 0.0, 0.05));

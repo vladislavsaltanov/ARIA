@@ -86,7 +86,7 @@
           <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,10,0,0">
             <StackPanel>
               <TextBlock Text="Эквалайзер вхождения" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource BrushFg}"/>
-              <TextBlock Text="7 полос · Q 1.0 · точки двигаются по усилению" FontSize="11.5" Foreground="{StaticResource BrushDim}" Margin="0,3,0,0"/>
+              <TextBlock Text="8 полос · Q 1.0 · точки двигаются по частоте и усилению" FontSize="11.5" Foreground="{StaticResource BrushDim}" Margin="0,3,0,0"/>
               <sec:EqCurveControl x:Name="EqCurve" Height="170" Bands="{Binding EqBands}" Margin="0,6,0,0"/>
             </StackPanel>
           </Border>

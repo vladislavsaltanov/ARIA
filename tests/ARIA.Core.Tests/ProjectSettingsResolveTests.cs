@@ -55,8 +55,10 @@ public sealed class ProjectSettingsResolveTests
 
         var band = EffectiveSettings.Resolve(Content(track), track, project, EndAction.Advance, false).Audio.Eq.Bands[0];
 
-        Assert.Equal(new EqBand(1000, 15, 2), band);
+        Assert.Equal(new EqBand(63, 15, 1), band);
         Assert.Equal(baseEq, EffectiveSettings.Resolve(Content(track), track, new ProjectSettings(), EndAction.Advance, false).Audio.Eq);
+        var flatProject = new AudioEq(AudioEq.Flat.Bands.SetItem(0, new EqBand(63, 0, 1)));
+        Assert.Equal(new EqBand(1000, 8, 2), EffectiveSettings.Resolve(Content(track), track, new ProjectSettings(Eq: flatProject), EndAction.Advance, false).Audio.Eq.Bands[0]);
     }
 
     [Theory]

@@ -68,7 +68,12 @@
                         "frequencyHz": 12000,
                         "gainDb": 0,
                         "q": 1
-                      }
+                      },
+                        {
+                          "frequencyHz": 16000,
+                          "gainDb": 0,
+                          "q": 1
+                        }
                     ]
                   },
                   "normalizeEnabled": true,
@@ -165,7 +170,12 @@
                 "frequencyHz": 12000,
                 "gainDb": -3,
                 "q": 1.2
-              }
+              },
+                {
+                  "frequencyHz": 16000,
+                  "gainDb": 1,
+                  "q": 1
+                }
             ]
           },
           "gainOffsetDb": 1,

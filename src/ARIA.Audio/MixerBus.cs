@@ -13,7 +13,7 @@ internal static class AudioChain
         var result = new float[SevenBandEq.BandCount];
         for (var index = 0; index < result.Length; index++)
         {
-            result[index] = Math.Min(bands[index].FrequencyHz, ceiling);
+            result[index] = Math.Clamp(Math.Min(bands[index].FrequencyHz, ceiling), 20f, 20000f);
         }
         return result;
     }
@@ -31,7 +31,7 @@ internal static class AudioChain
     {
         for (var band = 0; band < SevenBandEq.BandCount; band++)
         {
-            eq.SetBand(band, audioEq.Bands[band].GainDb, audioEq.Bands[band].Q);
+            eq.SetBand(band, audioEq.Bands[band].GainDb, audioEq.Bands[band].Q, audioEq.Bands[band].FrequencyHz);
         }
     }
 }

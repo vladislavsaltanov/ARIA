@@ -71,7 +71,7 @@ public sealed partial class TrackAudioVm : ObservableObject
         _importBacking = importBacking;
         _backingList = LoadBackingOptions();
         _selectedBacking = initialBacking is { } backing ? _backingList.FirstOrDefault(o => o.Id == backing) : null;
-        EqBands = [.. audio.Eq.Bands.Select((b, i) => new AudioSectionVm.EqBandVm(AudioSectionVm.BandLabel(i, b.FrequencyHz), b.FrequencyHz, b.GainDb, SubmitCurrent))];
+        EqBands = [.. audio.Eq.Bands.Select(b => new AudioSectionVm.EqBandVm(b.FrequencyHz, b.GainDb, SubmitCurrent, b.Q))];
         NormalizeRequest = id => _submit(new NormalizeTrack(id));
     }
 
@@ -330,7 +330,7 @@ public sealed partial class TrackAudioVm : ObservableObject
     public TrackAudioSettings Current() => new(
         _gainDb,
         _pan,
-        new AudioEq([.. EqBands.Select(b => new EqBand(b.FrequencyHz, (float)b.GainDb, 1))]),
+        new AudioEq([.. EqBands.Select(b => new EqBand(b.FrequencyHz, (float)b.GainDb, b.Q))]),
         _normalizeEnabled,
         _measuredLufs,
         _ownTargetLufs ? _targetLufs : null);

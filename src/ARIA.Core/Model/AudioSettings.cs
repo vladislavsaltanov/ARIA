@@ -6,20 +6,39 @@ public sealed record EqBand(float FrequencyHz, float GainDb, float Q);
 
 public sealed record AudioEq
 {
+    public const int BandCount = 8;
+
     public AudioEq(ImmutableArray<EqBand> bands)
     {
-        if (bands.IsDefault || bands.Length != 7)
+        if (bands.IsDefault || bands.Length != BandCount)
         {
-            throw new ArgumentException("Equalizer requires exactly 7 bands.", nameof(bands));
+            throw new ArgumentException("Equalizer requires exactly 8 bands.", nameof(bands));
         }
         Bands = bands;
     }
 
     public ImmutableArray<EqBand> Bands { get; init; }
 
-    public static readonly float[] DefaultFrequencies = [63, 160, 400, 1000, 2500, 6300, 12000];
+    public static readonly float[] DefaultFrequencies = [63, 160, 400, 1000, 2500, 6300, 12000, 16000];
 
     public static AudioEq Flat { get; } = new([.. DefaultFrequencies.Select(f => new EqBand(f, 0, 1))]);
+
+    public static AudioEq Migrate(ImmutableArray<EqBand> bands)
+    {
+        if (bands.IsDefault)
+        {
+            return Flat;
+        }
+        if (bands.Length == BandCount)
+        {
+            return new AudioEq(bands);
+        }
+        if (bands.Length == 7)
+        {
+            return new AudioEq([.. bands, new EqBand(DefaultFrequencies[7], 0, 1)]);
+        }
+        throw new ArgumentException("Equalizer requires exactly 8 bands.", nameof(bands));
+    }
 }
 
 public sealed record LimiterSettings(bool Enabled, double ThresholdDb, double ReleaseMs)
