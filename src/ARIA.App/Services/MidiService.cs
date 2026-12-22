@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Melanchall.DryWetMidi.Common;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Multimedia;
 
@@ -18,6 +19,7 @@ public sealed class MidiService : IDisposable
     private readonly string? _trackPath;
     private readonly List<MidiTrackBinding> _trackBindings = [];
     private IInputEndpoint? _endpoint;
+    private IOutputEndpoint? _output;
     private MidiAction? _learning;
     private Guid? _learningTrack;
     private bool _disposed;
@@ -25,6 +27,8 @@ public sealed class MidiService : IDisposable
     public MidiRouter Router { get; private set; } = new();
 
     public bool Enabled => _endpoint is { IsListeningForEvents: true };
+
+    public bool FeedbackEnabled { get; private set; }
 
     public string? CurrentDevice => (_endpoint as MidiEndpoint)?.Name;
 
@@ -122,6 +126,10 @@ public sealed class MidiService : IDisposable
             endpoint.EventReceived += OnEventReceived;
             endpoint.StartEventsListening();
             _endpoint = endpoint;
+            if (FeedbackEnabled)
+            {
+                OpenOutput();
+            }
             StatusChanged?.Invoke();
             return true;
         }
@@ -148,7 +156,90 @@ public sealed class MidiService : IDisposable
         {
         }
         _endpoint = null;
+        CloseOutput();
         StatusChanged?.Invoke();
+    }
+
+    public void SetFeedbackEnabled(bool enabled)
+    {
+        FeedbackEnabled = enabled;
+        if (enabled)
+        {
+            OpenOutput();
+        }
+        else
+        {
+            CloseOutput();
+        }
+        StatusChanged?.Invoke();
+    }
+
+    public void SendFeedback(MidiAction action, int value)
+    {
+        if (!FeedbackEnabled)
+        {
+            return;
+        }
+        OpenOutput();
+        if (_output is null || Router.Find(action) is not { } binding)
+        {
+            return;
+        }
+        try
+        {
+            var channel = (FourBitNumber)Math.Clamp(binding.Channel, 0, 15);
+            var number = (SevenBitNumber)Math.Clamp(binding.Number, 0, 127);
+            MidiEvent feedback = binding.Kind == MidiMessageKind.ControlChange
+                ? new ControlChangeEvent(number, (SevenBitNumber)Math.Clamp(value, 0, 127)) { Channel = channel }
+                : value > 0
+                    ? new NoteOnEvent(number, (SevenBitNumber)Math.Clamp(value, 1, 127)) { Channel = channel }
+                    : new NoteOffEvent(number, (SevenBitNumber)0) { Channel = channel };
+            _output.SendEvent(feedback);
+        }
+        catch
+        {
+        }
+    }
+
+    private void OpenOutput()
+    {
+        if (_output is not null)
+        {
+            return;
+        }
+        try
+        {
+            var endpoints = OutputEndpoint.GetAll().ToList();
+            var name = CurrentDevice;
+            var endpoint = name is null
+                ? endpoints.FirstOrDefault()
+                : endpoints.FirstOrDefault(candidate => (candidate as MidiEndpoint)?.Name == name) ?? endpoints.FirstOrDefault();
+            if (endpoint is null)
+            {
+                return;
+            }
+            endpoint.PrepareForEventsSending();
+            _output = endpoint;
+        }
+        catch
+        {
+        }
+    }
+
+    private void CloseOutput()
+    {
+        if (_output is null)
+        {
+            return;
+        }
+        try
+        {
+            (_output as IDisposable)?.Dispose();
+        }
+        catch
+        {
+        }
+        _output = null;
     }
 
     public void BeginLearn(MidiAction action)

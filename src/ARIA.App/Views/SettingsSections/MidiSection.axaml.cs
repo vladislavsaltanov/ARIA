@@ -152,6 +152,7 @@ public partial class MidiSection : UserControl
                 ? "MIDI-устройства не найдены"
                 : "MIDI не подключён";
         MidiEnabledToggle.IsChecked = enabled;
+        MidiFeedbackToggle.IsChecked = _service?.FeedbackEnabled == true;
         var learning = _service?.Learning;
         MidiLearnBadge.Text = learning is { } action ? $"ждём сообщение: {LabelFor(action)}" : "не активно";
         foreach (var pair in Actions)
@@ -192,6 +193,12 @@ public partial class MidiSection : UserControl
         {
             _service.Stop();
         }
+        RefreshState();
+    }
+
+    private void OnFeedbackToggle(object? sender, RoutedEventArgs e)
+    {
+        _service?.SetFeedbackEnabled(MidiFeedbackToggle.IsChecked == true);
         RefreshState();
     }
 

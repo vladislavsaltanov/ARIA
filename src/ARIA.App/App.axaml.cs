@@ -245,6 +245,17 @@ public partial class App : Application
         var midiDispatcher = new Aria.App.Services.MidiDispatcher(host.Bus, transport);
         midi.ActionTriggered += midiDispatcher.Handle;
         midi.TrackLaunchRequested += midiDispatcher.HandleTrack;
+        transport.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TransportViewModel.VolumePercent))
+            {
+                midi.SendFeedback(Aria.App.Services.MidiAction.MasterVolume, (int)Math.Round(transport.VolumePercent / 125.0 * 127.0));
+            }
+            else if (e.PropertyName == nameof(TransportViewModel.StatusText))
+            {
+                midi.SendFeedback(Aria.App.Services.MidiAction.PlayPause, transport.StatusText == "PLAY" ? 127 : 0);
+            }
+        };
         var projects = new ProjectsViewModel(host.Bus, () => host.Tracks, thumbs, rowSettings, sync, topLevel: () => desktop.MainWindow, audioImport: host.ImportTracksAsync, trackAudio: host.GetTrackAudio, playingPosition: id => host.Monitor.Latest is { } position && position.Deck.TrackId == id ? position.FilePosition : null, projectFilesPath: Path.Combine(dataDirectory, "project-files.json"));
         projects.TrackRelink = (id, path) => host.RelinkTrackAsync(id, path);
         var queue = new QueueViewModel(host.Bus, sync, () => host.Tracks);

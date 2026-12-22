@@ -53,7 +53,7 @@
           </Grid>
           <Grid ColumnDefinitions="*,Auto" MinHeight="32">
             <TextBlock Text="Обратная связь на контроллер" Classes="slabel"/>
-            <ToggleButton Grid.Column="1" Classes="switch" IsChecked="False"/>
+            <ToggleButton Grid.Column="1" x:Name="MidiFeedbackToggle" Classes="switch" IsChecked="False" Click="OnFeedbackToggle"/>
           </Grid>
           <TextBlock Classes="inlineNote" Margin="0,6,0,0" Text="Soft takeover не даёт фейдеру скачком изменить громкость после переподключения: значение применится, когда фейдер пройдёт через текущее. Обратная связь — LED/моторные фейдеры."/>
         </StackPanel>

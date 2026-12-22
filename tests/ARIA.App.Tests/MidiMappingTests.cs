@@ -96,6 +96,20 @@ public sealed class MidiMappingTests
     }
 
     [Fact]
+    public void Feedback_WithoutOutputDevice_IsSafeNoOp()
+    {
+        using var service = new MidiService();
+        Assert.False(service.FeedbackEnabled);
+        service.SendFeedback(MidiAction.MasterVolume, 64);
+        service.SetFeedbackEnabled(true);
+        Assert.True(service.FeedbackEnabled);
+        service.SendFeedback(MidiAction.MasterVolume, 64);
+        service.SendFeedback(MidiAction.Panic, 0);
+        service.SetFeedbackEnabled(false);
+        Assert.False(service.FeedbackEnabled);
+    }
+
+    [Fact]
     public void SoftTakeover_ReArmsWhenTargetChangesExternally()
     {
         var takeover = new MidiSoftTakeover();
