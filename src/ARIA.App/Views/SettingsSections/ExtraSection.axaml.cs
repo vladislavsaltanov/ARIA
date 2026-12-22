@@ -199,7 +199,13 @@ public partial class ExtraSection : UserControl
         else
         {
             SetAssistantStatus("выключен", light: false);
+            NotifyHeader(null);
         }
+    }
+
+    private void NotifyHeader(string? label)
+    {
+        this.GetVisualAncestors().OfType<SettingsDialog>().FirstOrDefault()?.ShowAssistantWarning(label);
     }
 
     private void UpdateAssistant(float[] spectrum, double peakAmplitude)
@@ -244,6 +250,7 @@ public partial class ExtraSection : UserControl
         AssistantIdleHint.Text = alerts.Count == 0
             ? "Сигнал в норме — гул, звон, заводка и перегруз не обнаружены."
             : string.Empty;
+        NotifyHeader(alerts.Count == 0 ? null : string.Join(" · ", alerts.Select(alert => alert.Title)));
     }
 
     private void SetAssistantStatus(string text, bool light)
@@ -360,6 +367,7 @@ public partial class ExtraSection : UserControl
             _diagnostics.Reset();
             AssistantAlertsHost.Children.Clear();
             AssistantIdleHint.IsVisible = true;
+            NotifyHeader(null);
             if (_assistantEnabled)
             {
                 SetAssistantStatus("нет потока", light: false);

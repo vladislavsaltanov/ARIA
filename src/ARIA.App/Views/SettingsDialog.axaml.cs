@@ -111,6 +111,7 @@ public partial class SettingsDialog : Window
             _settings.UiScaleChanged -= OnUiScaleChanged;
         }
         _setGenerator?.Invoke(Aria.Core.Playback.GeneratorSettings.Off);
+        (Owner as MainWindow)?.ShowAssistantWarning(null);
         if (_transport is not null)
         {
             _transport.PropertyChanged -= OnTransportChanged;
@@ -145,6 +146,18 @@ public partial class SettingsDialog : Window
         _generatorStop = stop;
         GeneratorWarnText.Text = label is null ? string.Empty : $"ГЕНЕРАТОР: {label}";
         GeneratorWarnPanel.IsVisible = label is not null;
+    }
+
+    public void ShowAssistantWarning(string? label)
+    {
+        AssistantWarnText.Text = label is null ? string.Empty : $"АССИСТЕНТ: {label}";
+        AssistantWarnPanel.IsVisible = label is not null;
+        (Owner as MainWindow)?.ShowAssistantWarning(label);
+    }
+
+    private void OnAssistantOpenClick(object? sender, RoutedEventArgs e)
+    {
+        NavigateTo("extra");
     }
 
     private void OnGeneratorStopClick(object? sender, RoutedEventArgs e)

@@ -52,6 +52,12 @@ public partial class Masthead : UserControl
         ToolTip.SetTip(SettingsButton, HotkeyLabels.Label("settings"));
     }
 
+    public void SetAssistantWarning(string? label)
+    {
+        AssistantWarnChip.IsVisible = label is not null;
+        AssistantWarnChipText.Text = label is null ? string.Empty : label.ToUpperInvariant();
+    }
+
     private void OnRemotesChipClick(object? sender, RoutedEventArgs e) => RefreshRemotes();
 
     public void RefreshRemotes()

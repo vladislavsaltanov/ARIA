@@ -231,6 +231,8 @@ public partial class MainWindow : Window
 
     public Aria.App.Services.MidiDispatcher? MidiDispatcher { get; }
 
+    public void ShowAssistantWarning(string? label) => Masthead.SetAssistantWarning(label);
+
     public void SetUiScale(int percent)
     {
         var scale = Aria.App.Services.AppSettings.NormalizeUiScale(percent) / 100.0;
