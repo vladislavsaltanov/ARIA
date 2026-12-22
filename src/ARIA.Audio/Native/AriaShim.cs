@@ -64,6 +64,44 @@ internal static class AriaShim
     internal static int EngineCreateOnDevice(int sampleRate, int channels, int blockSizeFrames, int backend, byte[] id, int idLength, out IntPtr engine)
         => aria_engine_create_on_device(sampleRate, channels, blockSizeFrames, backend, id, idLength, out engine);
 
+    internal static int InputCount() => aria_input_count();
+
+    internal static int InputInfo(int index, byte[] name, int nameCapacity, byte[] id, int idLength, out int isDefault)
+        => aria_input_info(index, name, nameCapacity, id, idLength, out isDefault);
+
+    internal static int CaptureCreate(int sampleRate, int channels, int secondsCapacity, byte[]? id, int idLength, out IntPtr capture)
+        => aria_capture_create(sampleRate, channels, secondsCapacity, id!, idLength, out capture);
+
+    internal static int CaptureStart(IntPtr capture) => aria_capture_start(capture);
+
+    internal static int CaptureStop(IntPtr capture) => aria_capture_stop(capture);
+
+    internal static void CaptureDestroy(IntPtr capture) => aria_capture_destroy(capture);
+
+    internal static int CaptureRead(IntPtr capture, [Out] float[] destination, int frameCount)
+        => aria_capture_read(capture, destination, frameCount);
+
+    [DllImport("aria_shim", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int aria_input_count();
+
+    [DllImport("aria_shim", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int aria_input_info(int index, byte[] name, int nameCapacity, byte[] id, int idLength, out int isDefault);
+
+    [DllImport("aria_shim", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int aria_capture_create(int sampleRate, int channels, int secondsCapacity, byte[]? id, int idLength, out IntPtr capture);
+
+    [DllImport("aria_shim", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int aria_capture_start(IntPtr capture);
+
+    [DllImport("aria_shim", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int aria_capture_stop(IntPtr capture);
+
+    [DllImport("aria_shim", CallingConvention = CallingConvention.Cdecl)]
+    private static extern void aria_capture_destroy(IntPtr capture);
+
+    [DllImport("aria_shim", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int aria_capture_read(IntPtr capture, [Out] float[] destination, int frameCount);
+
     private static IntPtr Resolve(string libraryName, Assembly assembly, DllImportSearchPath? searchPath)
     {
         if (libraryName != LibraryName)

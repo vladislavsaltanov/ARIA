@@ -106,21 +106,17 @@
           </StackPanel>
           <StackPanel x:Name="DeviceSourceFields" Orientation="Horizontal" Spacing="12" Margin="0,0,14,6" VerticalAlignment="Center" IsVisible="False">
             <TextBlock Text="ВХОД УСТРОЙСТВА" Classes="micro" VerticalAlignment="Center"/>
-            <ComboBox Width="270" SelectedIndex="0" Height="30" MinHeight="30">
-              <ComboBoxItem>MacBook Pro — встроенный микрофон</ComboBoxItem>
-              <ComboBoxItem>Scarlett 2i2 — Line 1</ComboBoxItem>
-              <ComboBoxItem>Системный вход (агрегат)</ComboBoxItem>
-            </ComboBox>
+            <ComboBox x:Name="InputDeviceCombo" Width="270" Height="30" MinHeight="30" SelectionChanged="OnInputDeviceChanged"/>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center" Margin="0,0,0,6">
-            <Ellipse Width="6" Height="6" Fill="{StaticResource BrushOk}" VerticalAlignment="Center"/>
-            <TextBlock Text="сигнал есть" FontSize="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+            <Ellipse x:Name="InputStatusDot" Width="6" Height="6" Fill="{StaticResource BrushFaint}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="InputStatusText" Text="нет потока" FontSize="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
             <TextBlock x:Name="InputLevelText" Text="−18.4 дБ" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushFg2}" VerticalAlignment="Center"/>
           </StackPanel>
         </WrapPanel>
         <TextBlock Classes="inlineNote" Margin="0,0,0,8" Text="Источник: микрофон ARIA Monitor. Выбирается в самом ARIA Monitor; сюда приходит только выбранный там поток. Спектрограмма показывает вход до эквалайзера и выхода в зал."/>
         <Border Background="#0C0D0E" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
-          <sec:SpectroPreview Height="190"/>
+          <sec:SpectroPreview x:Name="Spectro" Height="190"/>
         </Border>
         <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
           <TextBlock Text="20к" Classes="micro"/>

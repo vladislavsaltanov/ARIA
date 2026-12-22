@@ -1137,3 +1137,5 @@ ARIA_EXPORT void aria_decoder_close(aria_decoder* decoder)
     ma_decoder_uninit(&decoder->decoder);
     free(decoder);
 }
+
+#include "aria_capture.inc"

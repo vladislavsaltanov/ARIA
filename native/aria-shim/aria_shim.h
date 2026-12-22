@@ -28,3 +28,11 @@ ARIA_EXPORT int aria_decoder_open_w(const wchar_t* path, int sample_rate, int ch
 ARIA_EXPORT int aria_decoder_read(aria_decoder* decoder, float* out, int frame_count);
 ARIA_EXPORT int aria_decoder_seek(aria_decoder* decoder, int64_t frame_index);
 ARIA_EXPORT void aria_decoder_close(aria_decoder* decoder);
+typedef struct aria_capture aria_capture;
+ARIA_EXPORT int aria_input_count(void);
+ARIA_EXPORT int aria_input_info(int index, char* out_name, int name_capacity, unsigned char* out_id, int id_len, int* out_default);
+ARIA_EXPORT int aria_capture_create(int sample_rate, int channels, int seconds_capacity, const unsigned char* device_id, int device_id_len, aria_capture** out_capture);
+ARIA_EXPORT int aria_capture_start(aria_capture* capture);
+ARIA_EXPORT int aria_capture_stop(aria_capture* capture);
+ARIA_EXPORT void aria_capture_destroy(aria_capture* capture);
+ARIA_EXPORT int aria_capture_read(aria_capture* capture, float* out, int frame_count);

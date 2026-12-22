@@ -7,11 +7,61 @@ using Avalonia.Media.Immutable;
 
 public sealed class SpectroPreview : Control
 {
+    private const int Columns = 96;
+    private const int Rows = 44;
     private static readonly Color Low = Color.Parse("#0C0D0E");
     private static readonly Color Mid = Color.Parse("#5E2E5C");
     private static readonly Color Hot = Color.Parse("#C8643A");
     private static readonly Color Peak = Color.Parse("#FFBC52");
     private static readonly IBrush BackBrush = new ImmutableSolidColorBrush(Low);
+    private static readonly IBrush EmptyTextBrush = new ImmutableSolidColorBrush(Color.Parse("#5A5C5D"));
+    private static readonly Pen GridPen = new(new ImmutableSolidColorBrush(Color.Parse("#26FFFFFF")), 1);
+    private readonly float[,] _history = new float[Columns, Rows];
+    private int _head;
+    private int _filled;
+    private bool _hasSignal;
+
+    public bool HasSignal => _hasSignal;
+
+    public void PushFrame(float[] bands)
+    {
+        if (bands.Length == 0)
+        {
+            return;
+        }
+        var maxBand = 0f;
+        for (var band = 0; band < bands.Length; band++)
+        {
+            if (bands[band] > maxBand)
+            {
+                maxBand = bands[band];
+            }
+        }
+        _hasSignal = maxBand > 0.04f;
+        for (var row = 0; row < Rows; row++)
+        {
+            var source = row / (double)Rows * (bands.Length - 1);
+            var low = (int)Math.Floor(source);
+            var high = Math.Min(low + 1, bands.Length - 1);
+            var fraction = source - low;
+            _history[_head, row] = (float)(bands[low] * (1 - fraction) + bands[high] * fraction);
+        }
+        _head = (_head + 1) % Columns;
+        if (_filled < Columns)
+        {
+            _filled++;
+        }
+        InvalidateVisual();
+    }
+
+    public void Clear()
+    {
+        Array.Clear(_history);
+        _head = 0;
+        _filled = 0;
+        _hasSignal = false;
+        InvalidateVisual();
+    }
 
     public override void Render(DrawingContext context)
     {
@@ -23,50 +73,40 @@ public sealed class SpectroPreview : Control
             return;
         }
         context.FillRectangle(BackBrush, new Rect(0, 0, width, height));
-        const int columns = 96;
-        const int rows = 44;
-        var cellW = width / columns;
-        var cellH = height / rows;
-        for (var c = 0; c < columns; c++)
+        var cellW = width / Columns;
+        var cellH = height / Rows;
+        for (var c = 0; c < Columns; c++)
         {
-            var tx = c / (double)(columns - 1);
-            for (var r = 0; r < rows; r++)
+            var historyIndex = (_head - 1 - c + Columns * 2) % Columns;
+            var age = c;
+            if (age >= _filled)
             {
-                var fy = 1 - r / (double)(rows - 1);
-                var noise = Hash(c, r) * 0.22;
-                var low = Math.Exp(-Math.Pow((fy - 0.16) / 0.09, 2)) * (0.45 + 0.25 * Math.Sin(tx * 9.0));
-                var mid = Math.Exp(-Math.Pow((fy - 0.5 - 0.08 * Math.Sin(tx * 5.0)) / 0.14, 2)) * (0.30 + 0.18 * Math.Sin(tx * 13.0 + 1.2));
-                var high = Math.Exp(-Math.Pow((fy - 0.86) / 0.06, 2)) * Math.Exp(-Math.Pow((tx - 0.72) / 0.13, 2)) * 0.9;
-                var impulse = Math.Exp(-Math.Pow((tx - 0.31) / 0.015, 2)) * Math.Exp(-Math.Pow((fy - 0.3) / 0.18, 2)) * 0.55;
-                var value = Math.Clamp(noise + low + mid + high + impulse, 0, 1);
-                if (value < 0.08)
+                continue;
+            }
+            for (var r = 0; r < Rows; r++)
+            {
+                var value = _history[historyIndex, r];
+                if (value < 0.08f)
                 {
                     continue;
                 }
-                var color = value < 0.42
+                var color = value < 0.42f
                     ? Lerp(Low, Mid, value / 0.42)
-                    : value < 0.74
+                    : value < 0.74f
                         ? Lerp(Mid, Hot, (value - 0.42) / 0.32)
                         : Lerp(Hot, Peak, (value - 0.74) / 0.26);
-                var brush = new ImmutableSolidColorBrush(color);
-                context.FillRectangle(brush, new Rect(c * cellW, r * cellH, cellW + 0.6, cellH + 0.6));
+                context.FillRectangle(new ImmutableSolidColorBrush(color), new Rect(c * cellW, (Rows - 1 - r) * cellH, cellW + 0.6, cellH + 0.6));
             }
         }
-        var gridPen = new Pen(new ImmutableSolidColorBrush(Color.Parse("#26FFFFFF")), 1);
         for (var i = 1; i < 5; i++)
         {
             var y = Math.Round(height * i / 5.0) + 0.5;
-            context.DrawLine(gridPen, new Point(0, y), new Point(width, y));
+            context.DrawLine(GridPen, new Point(0, y), new Point(width, y));
         }
-    }
-
-    private static double Hash(int x, int y)
-    {
-        unchecked
+        if (_filled == 0)
         {
-            var n = x * 374761393 + y * 668265263;
-            n = (n ^ (n >> 13)) * 1274126177;
-            return ((n ^ (n >> 16)) & 0x7fffffff) / (double)0x7fffffff;
+            var text = new FormattedText("нет потока", System.Globalization.CultureInfo.GetCultureInfo("ru-RU"), FlowDirection.LeftToRight, Typeface.Default, 12, EmptyTextBrush);
+            context.DrawText(text, new Point((width - text.Width) / 2, (height - text.Height) / 2));
         }
     }
 

@@ -5,10 +5,18 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 
 public partial class ExtraSection : UserControl
 {
+    private readonly Aria.Audio.SpectrumAnalyzer _analyzer = new();
+    private readonly float[] _captureBuffer = new float[4096];
+    private readonly DispatcherTimer _spectroTimer;
+    private Aria.Audio.InputCapture? _capture;
+    private bool _monitorSource = true;
+    private bool _attached;
+
     private static readonly IBrush OffBrush = new ImmutableSolidColorBrush(Color.Parse("#5A5C5D"));
     private static readonly IBrush OnBrush = new ImmutableSolidColorBrush(Color.Parse("#FFBC52"));
     private static readonly IBrush OnTextBrush = new ImmutableSolidColorBrush(Color.Parse("#FFBC52"));
@@ -42,6 +50,111 @@ public partial class ExtraSection : UserControl
                 ApplyGenerators();
             }
         };
+        _spectroTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        _spectroTimer.Tick += (_, _) => OnSpectroTick();
+        AttachedToVisualTree += (_, _) =>
+        {
+            _attached = true;
+            RefreshInputDevices();
+            _spectroTimer.Start();
+            if (!_monitorSource)
+            {
+                StartCapture();
+            }
+        };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            _attached = false;
+            _spectroTimer.Stop();
+            StopCapture();
+        };
+    }
+
+    private void RefreshInputDevices()
+    {
+        var devices = Aria.Audio.InputDevices.List();
+        InputDeviceCombo.ItemsSource = devices;
+        if (devices.Count > 0)
+        {
+            var defaultIndex = devices.ToList().FindIndex(device => device.IsDefault);
+            InputDeviceCombo.SelectedIndex = defaultIndex >= 0 ? defaultIndex : 0;
+        }
+        else
+        {
+            InputStatusText.Text = "нет входных устройств";
+        }
+    }
+
+    private void OnInputDeviceChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_attached && !_monitorSource)
+        {
+            StartCapture();
+        }
+    }
+
+    private void StartCapture()
+    {
+        StopCapture();
+        Spectro.Clear();
+        if (InputDeviceCombo.SelectedItem is not Aria.Audio.InputDevice device)
+        {
+            SetInputStatus("нет входа", light: false);
+            InputLevelText.Text = "—";
+            return;
+        }
+        try
+        {
+            _capture = new Aria.Audio.InputCapture(device, 48000, 1);
+            _capture.Start();
+            SetInputStatus("нет сигнала", light: false);
+        }
+        catch
+        {
+            _capture = null;
+            SetInputStatus("нет доступа к входу", light: false);
+            InputLevelText.Text = "—";
+        }
+    }
+
+    private void StopCapture()
+    {
+        if (_capture is not null)
+        {
+            _capture.Dispose();
+            _capture = null;
+        }
+    }
+
+    private void OnSpectroTick()
+    {
+        if (_capture is null)
+        {
+            return;
+        }
+        var frames = _capture.Read(_captureBuffer);
+        if (frames <= 0)
+        {
+            return;
+        }
+        var spectrum = _analyzer.Analyze(_captureBuffer, _capture.Channels, frames, _capture.SampleRate);
+        Spectro.PushFrame(spectrum);
+        double sum = 0;
+        var count = frames * _capture.Channels;
+        for (var i = 0; i < count; i++)
+        {
+            sum += _captureBuffer[i] * _captureBuffer[i];
+        }
+        var rms = Math.Sqrt(sum / Math.Max(1, count));
+        var db = rms <= 1e-6 ? -100.0 : 20.0 * Math.Log10(rms);
+        InputLevelText.Text = $"{db:0.0} дБ";
+        SetInputStatus(db > -55.0 ? "сигнал есть" : "тишина", light: db > -55.0);
+    }
+
+    private void SetInputStatus(string text, bool light)
+    {
+        InputStatusText.Text = text;
+        InputStatusDot.Fill = light ? this.FindBrush("BrushOk") : this.FindBrush("BrushFaint");
     }
 
     private void OnGeneratorSettingChanged(object? sender, SelectionChangedEventArgs e) => ApplyGenerators();
@@ -132,9 +245,24 @@ public partial class ExtraSection : UserControl
 
     private void SelectSource(bool monitor)
     {
+        _monitorSource = monitor;
         SourceMonitorButton.Classes.Set("active", monitor);
         SourceDeviceButton.Classes.Set("active", !monitor);
         MonitorSourceFields.IsVisible = monitor;
         DeviceSourceFields.IsVisible = !monitor;
+        if (monitor)
+        {
+            StopCapture();
+            Spectro.Clear();
+            InputLevelText.Text = "—";
+            SetInputStatus("ожидание потока ARIA Monitor", light: false);
+        }
+        else if (_attached)
+        {
+            StartCapture();
+        }
     }
+
+    private IBrush FindBrush(string key) =>
+        this.TryFindResource(key, out var value) && value is IBrush brush ? brush : Brushes.Gray;
 }
