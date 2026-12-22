@@ -42,8 +42,10 @@ public sealed class EqCurveControl : Control
     private static readonly double[] RulerGains = [15, 10, 5, 0, -5, -10, -15];
 
     private readonly List<AudioSectionVm.EqBandVm> _hooked = [];
+    private readonly Stack<double[]> _undo = new();
     private int _selected = -1;
     private int _dragging = -1;
+    private bool _restoring;
 
     public event EventHandler<EqSelectionChangedEventArgs>? SelectionChanged;
 
@@ -81,11 +83,51 @@ public sealed class EqCurveControl : Control
             }
             _selected = -1;
             _dragging = -1;
+            _undo.Clear();
             InvalidateVisual();
         }
     }
 
-    private void OnBandChanged(object? sender, PropertyChangedEventArgs e) => InvalidateVisual();
+    private void OnBandChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (!_restoring)
+        {
+            InvalidateVisual();
+        }
+    }
+
+    private void PushUndo()
+    {
+        var bands = Bands;
+        if (bands is null || bands.Count == 0)
+        {
+            return;
+        }
+        _undo.Push([.. bands.Select(band => band.GainDb)]);
+    }
+
+    private void Undo()
+    {
+        var bands = Bands;
+        if (bands is null || _undo.Count == 0)
+        {
+            return;
+        }
+        var snapshot = _undo.Pop();
+        _restoring = true;
+        try
+        {
+            for (var i = 0; i < bands.Count && i < snapshot.Length; i++)
+            {
+                bands[i].GainDb = snapshot[i];
+            }
+        }
+        finally
+        {
+            _restoring = false;
+        }
+        InvalidateVisual();
+    }
 
     private Rect PlotRect => new(LeftPad, TopPad, Math.Max(1, Bounds.Width - LeftPad - RightPad), Math.Max(1, Bounds.Height - TopPad - BottomPad));
 
@@ -265,6 +307,7 @@ public sealed class EqCurveControl : Control
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        Focus();
         var point = e.GetPosition(this);
         var index = NearestPoint(point);
         if (index < 0)
@@ -280,12 +323,14 @@ public sealed class EqCurveControl : Control
         }
         if (e.ClickCount >= 2)
         {
+            PushUndo();
             bands[index].GainDb = 0;
             e.Handled = true;
             return;
         }
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
         {
+            PushUndo();
             _dragging = index;
             e.Pointer.Capture(this);
             ApplyDrag(point, index);
@@ -329,6 +374,12 @@ public sealed class EqCurveControl : Control
         {
             return;
         }
+        if ((e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta)) && e.Key == Key.Z)
+        {
+            Undo();
+            e.Handled = true;
+            return;
+        }
         if (e.Key is Key.Left or Key.Right)
         {
             var next = _selected < 0 ? 0 : Math.Clamp(_selected + (e.Key == Key.Left ? -1 : 1), 0, bands.Count - 1);
@@ -343,6 +394,7 @@ public sealed class EqCurveControl : Control
             }
             if (_selected >= 0)
             {
+                PushUndo();
                 var step = e.Key == Key.Up ? 1.2 : -1.2;
                 bands[_selected].GainDb = Math.Clamp(Math.Round(bands[_selected].GainDb + step), MinGain, MaxGain);
                 e.Handled = true;
@@ -350,6 +402,7 @@ public sealed class EqCurveControl : Control
         }
         else if ((e.Key is Key.D0 or Key.Delete or Key.Back) && _selected >= 0)
         {
+            PushUndo();
             bands[_selected].GainDb = 0;
             e.Handled = true;
         }

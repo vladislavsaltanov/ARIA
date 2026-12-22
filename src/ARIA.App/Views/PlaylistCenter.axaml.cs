@@ -18,6 +18,13 @@ public partial class ProjectCenter : UserControl
         InitializeComponent();
         AddHandler(PointerPressedEvent, OnPanelPointerPressed, RoutingStrategies.Tunnel);
         DataContextChanged += OnDataContextChanged;
+        EntryList.LayoutUpdated += (_, _) =>
+        {
+            if (_compact)
+            {
+                ApplyCompact(this);
+            }
+        };
     }
 
     private ProjectsViewModel? _bound;
@@ -401,8 +408,12 @@ public partial class ProjectCenter : UserControl
         {
             return;
         }
-        var menu = anchor.GetVisualAncestors().OfType<Border>().FirstOrDefault(border => border.ContextMenu is not null)?.ContextMenu;
-        menu?.Open(anchor);
+        var owner = anchor.GetVisualAncestors().OfType<Border>().FirstOrDefault(border => border.ContextMenu is not null);
+        if (owner?.ContextMenu is { } menu)
+        {
+            menu.DataContext = anchor.DataContext;
+            menu.Open(owner);
+        }
         e.Handled = true;
     }
 
@@ -777,6 +788,49 @@ public partial class ProjectCenter : UserControl
     }
 
     public Func<TrackAudioVm, string, bool>? TrackInspectorRequest { get; set; }
+
+    private bool _compact;
+
+    public void SetCompact(bool compact)
+    {
+        if (_compact == compact)
+        {
+            return;
+        }
+        _compact = compact;
+        ApplyCompact(this);
+    }
+
+    private void ApplyCompact(Visual root)
+    {
+        foreach (var grid in root.GetVisualDescendants().OfType<Grid>())
+        {
+            if (!grid.Classes.Contains("plHeaderGrid") && !grid.Classes.Contains("plRowGrid"))
+            {
+                continue;
+            }
+            var applied = grid.Classes.Contains("plCompact");
+            if (_compact == applied)
+            {
+                continue;
+            }
+            grid.Classes.Set("plCompact", _compact);
+            grid.ColumnDefinitions = new ColumnDefinitions(_compact ? "28,*,0,50,92,22" : "32,*,96,62,136,24");
+            foreach (var child in grid.Children)
+            {
+                var column = Grid.GetColumn(child);
+                if (column == 2)
+                {
+                    child.Opacity = _compact ? 0 : 1;
+                }
+                if (column == 4 && child is Avalonia.Controls.Shapes.Path path)
+                {
+                    path.Width = _compact ? 78 : 120;
+                    path.Margin = new Thickness(_compact ? 8 : 14, 0, 0, 0);
+                }
+            }
+        }
+    }
 
     private async void OnAudioClick(object? sender, RoutedEventArgs e)
     {

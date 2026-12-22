@@ -139,7 +139,7 @@
         </Border>
       </SplitView.Pane>
       <Grid x:Name="ContentGrid" ColumnDefinitions="220,*,0">
-      <Border Grid.Column="0" Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,0,1,0">
+      <Border Grid.Column="0" x:Name="RailContainer" Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,0,1,0">
         <Grid RowDefinitions="*,Auto">
           <views:RailProjects Grid.Row="0" x:Name="RailProjects" />
           <Border Grid.Row="1" x:Name="RailFooter" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="0,1,0,0" Padding="10,10,10,10">

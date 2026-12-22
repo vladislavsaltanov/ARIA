@@ -17,7 +17,6 @@ public partial class InspectorPanel : UserControl
     {
         Eyebrow.Text = "НАСТРОЙКИ ПРОЕКТА";
         TitleText.Text = vm.ProjectName;
-        BadgeText.Text = "ПРОЕКТ";
         SubText.Text = "Изменения применяются сразу";
         Body.Content = new ProjectInspectorView { DataContext = vm };
     }
@@ -26,7 +25,6 @@ public partial class InspectorPanel : UserControl
     {
         Eyebrow.Text = "ЗВУК ВХОЖДЕНИЯ";
         TitleText.Text = title;
-        BadgeText.Text = "ВХОЖДЕНИЕ";
         SubText.Text = "Изменения применяются сразу";
         Body.Content = new TrackInspectorView { DataContext = vm };
     }

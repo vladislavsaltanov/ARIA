@@ -372,9 +372,12 @@ public partial class MainWindow : Window
     private void RefreshWorkspaceColumns()
     {
         var narrow = Bounds.Width > 0 && Bounds.Width < 1280;
-        var rail = _railCollapsed ? "56" : narrow ? "200" : "220";
+        var hideRail = _inspectorOpen && narrow;
+        RailContainer.IsVisible = !hideRail;
+        var rail = hideRail ? "0" : _railCollapsed ? "56" : narrow ? "200" : "220";
         var queue = _inspectorOpen ? narrow ? "440" : "520" : QueueColumn.IsVisible ? narrow ? "240" : "288" : "0";
         ContentGrid.ColumnDefinitions = new ColumnDefinitions($"{rail},*,{queue}");
+        ProjectCenter.SetCompact(_inspectorOpen);
     }
 
     private void OnRailCollapseClick(object? sender, RoutedEventArgs e) => SetRailCollapsed(true);

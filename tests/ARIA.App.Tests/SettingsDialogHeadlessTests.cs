@@ -269,6 +269,43 @@ public sealed class SettingsDialogHeadlessTests : IDisposable
         }, CancellationToken.None);
     }
 
+    [Fact]
+    public async Task MainWindow_RowMenuAudio_OpensTrackInspector()
+    {
+        await _session.Dispatch(() =>
+        {
+            var track = new Aria.Core.Model.Track(Aria.Core.Model.TrackId.New(), "/audio/a.flac", "Трек", TimeSpan.FromMinutes(3), new Aria.Core.Model.TrackDefaults());
+            var project = new Aria.Core.Model.Project(Aria.Core.Model.ProjectId.New(), "Проект", [new Aria.Core.Model.ProjectEntry(Aria.Core.Model.EntryId.New(), new Aria.Core.Model.TrackContent(track.Id))]);
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            bus.Submit(new Aria.Core.Commands.ClientId("setup"), 1, new Aria.Core.Commands.LoadShow([track], [project], project.Id));
+            using var projects = new ProjectsViewModel(bus, () => [track]);
+            using var queue = new QueueViewModel(bus, null, () => [track]);
+            var window = new MainWindow(null, projects, queue);
+            window.ProjectCenter.TrackInspectorRequest = (editor, title) =>
+            {
+                window.OpenTrackInspector(editor, title);
+                return true;
+            };
+            window.Show();
+            window.UpdateLayout();
+            var list = window.ProjectCenter.EntryListBox;
+            var container = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(0));
+            var more = container.GetVisualDescendants().OfType<Button>().First(button => button.Classes.Contains("rowMore"));
+            var menu = container.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("plRow")).ContextMenu!;
+            more.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            window.UpdateLayout();
+            Assert.IsType<ProjectsViewModel.EntryVm>(menu.DataContext);
+            var audioItem = menu.Items.OfType<MenuItem>().First(item => (item.Header as string)?.StartsWith("Звук", StringComparison.Ordinal) == true);
+            audioItem.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
+            window.UpdateLayout();
+            var inspector = window.FindControl<InspectorPanel>("InspectorPanel")!;
+            Assert.True(inspector.IsVisible);
+            Assert.NotNull(inspector.GetVisualDescendants().OfType<TrackInspectorView>().FirstOrDefault());
+            window.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
     private SettingsViewModel NewSettings(CommandBus bus) => new(
         bus,
         new HotkeyService(HotkeyConfig.Default, _ => { }),
