@@ -10,7 +10,7 @@ using Avalonia.VisualTree;
 
 public partial class ExtraSection : UserControl
 {
-    private readonly Aria.Audio.SpectrumAnalyzer _analyzer = new(4096, 64);
+    private readonly Aria.Audio.SpectrumAnalyzer _analyzer = new(4096, 96);
     private readonly float[] _captureBuffer = new float[4096];
     private readonly DispatcherTimer _spectroTimer;
     private Aria.Audio.InputCapture? _capture;
