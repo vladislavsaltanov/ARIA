@@ -20,6 +20,24 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly SynchronizationContext? _sync;
     private long _seq;
 
+    private int _uiScalePercent;
+
+    public int UiScalePercent => _uiScalePercent;
+
+    public event Action<int>? UiScaleChanged;
+
+    public void SetUiScale(int percent)
+    {
+        var normalized = AppSettings.NormalizeUiScale(percent);
+        if (_uiScalePercent == normalized)
+        {
+            return;
+        }
+        _uiScalePercent = normalized;
+        SaveSettings(SnapshotSettings() with { UiScalePercent = normalized });
+        UiScaleChanged?.Invoke(normalized);
+    }
+
     public HotkeysSectionVm Hotkeys { get; }
 
     public EngineSectionVm Engine { get; }
@@ -68,6 +86,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         Monitors = new MonitorsSectionVm(monitorControl ?? NullMonitorControl.Instance, sync);
         _subscription = bus.Subscribe(Apply);
         var settings = settingsStore.Load();
+        _uiScalePercent = AppSettings.NormalizeUiScale(settings.UiScalePercent);
         Logging = new LogSectionVm(SnapshotSettings, SaveSettings, settings.LogLevel, settings.LogEnabled, logPath ?? string.Empty, loggingApplied);
         RowFormat = new RowFormatSectionVm(SnapshotSettings, SaveSettings, rowSettingsApplied, settings.UseFileName, settings.RowFormat, Submit, () => _bus.Snapshot().Mixer.EffectiveGlobal);
         Playback = new PlaybackSectionVm(Submit, SnapshotSettings, SaveSettings, settings.DefaultEndAction, settings.MeterSmoothing, rowSettingsApplied, settings.TooltipsEnabled);

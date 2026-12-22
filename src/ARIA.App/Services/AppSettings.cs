@@ -9,8 +9,13 @@ public sealed record MeterSmoothing(bool Enabled, int ReleaseMs)
     public static MeterSmoothing Default { get; } = new(true, 250);
 }
 
-public sealed record AppSettings(bool UseFileName, string RowFormat, Smoothing Smoothing, EndAction DefaultEndAction = EndAction.Advance, string OutputDeviceId = "", string OutputDeviceName = "", string PreviewOutputDeviceId = "", string PreviewOutputDeviceName = "", MeterSmoothing? MeterSmoothing = null, LogLevel LogLevel = LogLevel.Info, bool LogEnabled = false, double HallLatencyTrimMs = 0, bool TooltipsEnabled = true)
+public sealed record AppSettings(bool UseFileName, string RowFormat, Smoothing Smoothing, EndAction DefaultEndAction = EndAction.Advance, string OutputDeviceId = "", string OutputDeviceName = "", string PreviewOutputDeviceId = "", string PreviewOutputDeviceName = "", MeterSmoothing? MeterSmoothing = null, LogLevel LogLevel = LogLevel.Info, bool LogEnabled = false, double HallLatencyTrimMs = 0, bool TooltipsEnabled = true, int UiScalePercent = 100)
 {
+    public static readonly int[] AllowedUiScales = [90, 100, 110, 125];
+
+    public static int NormalizeUiScale(int percent) =>
+        AllowedUiScales.Contains(percent) ? percent : 100;
+
     public MeterSmoothing EffectiveMeterSmoothing => MeterSmoothing ?? MeterSmoothing.Default;
 
     public static AppSettings Default { get; } = new(false, "{name}", Smoothing.Default, EndAction.Advance);
@@ -51,7 +56,8 @@ public sealed class AppSettingsStore(string path)
                 dto.LogLevel ?? LogLevel.Info,
                 dto.LogEnabled ?? false,
                 Math.Clamp(dto.HallLatencyTrimMs ?? 0, -50.0, 200.0),
-                dto.TooltipsEnabled ?? true);
+                dto.TooltipsEnabled ?? true,
+                AppSettings.NormalizeUiScale(dto.UiScalePercent ?? 100));
         }
         catch (Exception e) when (e is JsonException or IOException)
         {
@@ -82,7 +88,8 @@ public sealed class AppSettingsStore(string path)
         LogLevel? LogLevel = null,
         bool? LogEnabled = null,
         double? HallLatencyTrimMs = null,
-        bool? TooltipsEnabled = null)
+        bool? TooltipsEnabled = null,
+        int? UiScalePercent = null)
     {
         public static AppSettingsDto FromModel(AppSettings settings) => new(
             settings.UseFileName,
@@ -97,7 +104,8 @@ public sealed class AppSettingsStore(string path)
             settings.LogLevel,
             settings.LogEnabled,
             settings.HallLatencyTrimMs,
-            settings.TooltipsEnabled);
+            settings.TooltipsEnabled,
+            AppSettings.NormalizeUiScale(settings.UiScalePercent));
 
         public Smoothing ToModel()
         {

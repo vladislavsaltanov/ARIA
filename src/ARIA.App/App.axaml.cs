@@ -278,6 +278,8 @@ public partial class App : Application
             monitorControl: host);
         window = new MainWindow(hotkeys, projects, queue, () => new SettingsDialog(settings, remote, transport, () => host.Remote is { } remoteHost ? remoteHost.ControlConnections.Count : 0, host.SetGenerator), scripts) { DataContext = transport };
         desktop.MainWindow = window;
+        window.SetUiScale(rowSettings.UiScalePercent);
+        settings.UiScaleChanged += scale => window?.SetUiScale(scale);
         projects.ProjectInspectorRequest = vm => window.OpenProjectInspector(vm);
         window.ProjectCenter.TrackInspectorRequest = (editor, title) =>
         {

@@ -223,6 +223,12 @@ public partial class MainWindow : Window
         }
     }
 
+    public void SetUiScale(int percent)
+    {
+        var scale = Aria.App.Services.AppSettings.NormalizeUiScale(percent) / 100.0;
+        ScaleHost.LayoutTransform = new Avalonia.Media.ScaleTransform(scale, scale);
+    }
+
     private void ApplyStartupPlacement()
     {
         if (_startupPlacementApplied)

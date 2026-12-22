@@ -179,7 +179,8 @@ public sealed class MarkerLaneHeadlessTests
             Assert.Equal(["undo"], dispatched);
 
             dispatched.Clear();
-            var host = Assert.IsAssignableFrom<Panel>(window.Content);
+            var content = window.Content is LayoutTransformControl scaleHost ? scaleHost.Child : window.Content;
+            var host = Assert.IsAssignableFrom<Panel>(content);
             var box = new TextBox();
             host.Children.Add(box);
             box.RaiseEvent(new KeyEventArgs

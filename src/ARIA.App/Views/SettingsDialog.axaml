@@ -453,6 +453,7 @@
       <Setter Property="Padding" Value="2"/>
     </Style>
   </Window.Styles>
+  <LayoutTransformControl x:Name="ScaleHost">
   <Grid RowDefinitions="58,*">
     <Border Grid.Row="0" Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLine}" BorderThickness="0,0,0,1" Height="58">
       <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto" Margin="20,0,18,0" VerticalAlignment="Center">
@@ -540,4 +541,5 @@
       </Border>
     </Border>
   </Grid>
+  </LayoutTransformControl>
 </Window>

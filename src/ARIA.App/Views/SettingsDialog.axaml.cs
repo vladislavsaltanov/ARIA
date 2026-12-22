@@ -59,11 +59,26 @@ public partial class SettingsDialog : Window
         Closed += OnClosed;
     }
 
+    public int UiScalePercent => _settings?.UiScalePercent ?? 100;
+
+    public void ApplyUiScale(int percent)
+    {
+        var scale = Aria.App.Services.AppSettings.NormalizeUiScale(percent) / 100.0;
+        ScaleHost.LayoutTransform = new Avalonia.Media.ScaleTransform(scale, scale);
+        _settings?.SetUiScale(percent);
+    }
+
     private void OnOpened(object? sender, EventArgs e)
     {
         if (Owner is not null)
         {
             WindowState = WindowState.Maximized;
+        }
+        ApplyUiScale(_settings?.UiScalePercent ?? 100);
+        if (_settings is not null)
+        {
+            _settings.UiScaleChanged -= OnUiScaleChanged;
+            _settings.UiScaleChanged += OnUiScaleChanged;
         }
         RefreshHeader();
         if (_transport is not null)
@@ -75,8 +90,18 @@ public partial class SettingsDialog : Window
     public void ApplyGenerator(Aria.Core.Playback.GeneratorSettings settings) =>
         _setGenerator?.Invoke(settings);
 
+    private void OnUiScaleChanged(int percent)
+    {
+        var scale = Aria.App.Services.AppSettings.NormalizeUiScale(percent) / 100.0;
+        ScaleHost.LayoutTransform = new Avalonia.Media.ScaleTransform(scale, scale);
+    }
+
     private void OnClosed(object? sender, EventArgs e)
     {
+        if (_settings is not null)
+        {
+            _settings.UiScaleChanged -= OnUiScaleChanged;
+        }
         _setGenerator?.Invoke(Aria.Core.Playback.GeneratorSettings.Off);
         if (_transport is not null)
         {
