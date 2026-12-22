@@ -12,16 +12,11 @@
           <TextBlock Text="Входной порт" Classes="groupTitle" Margin="0,0,0,6"/>
           <Grid ColumnDefinitions="132,240" ColumnSpacing="12" MinHeight="32">
             <TextBlock Text="Устройство" Classes="slabel"/>
-            <ComboBox Grid.Column="1" SelectedIndex="0">
-              <ComboBoxItem>nanoKONTROL2 · MIDI 1</ComboBoxItem>
-              <ComboBoxItem>nanoKONTROL2 · CTRL</ComboBoxItem>
-              <ComboBoxItem>Launch Control XL</ComboBoxItem>
-              <ComboBoxItem>Нет устройства</ComboBoxItem>
-            </ComboBox>
+            <ComboBox Grid.Column="1" x:Name="MidiDeviceCombo" SelectionChanged="OnDeviceChanged"/>
           </Grid>
           <Grid ColumnDefinitions="*,Auto" MinHeight="32">
             <TextBlock Text="Слушать MIDI" Classes="slabel"/>
-            <ToggleButton Grid.Column="1" x:Name="MidiEnabledToggle" Classes="switch" IsChecked="True"/>
+            <ToggleButton Grid.Column="1" x:Name="MidiEnabledToggle" Classes="switch" IsChecked="False" Click="OnMidiToggle"/>
           </Grid>
           <Grid ColumnDefinitions="132,240" ColumnSpacing="12" MinHeight="32">
             <TextBlock Text="Фильтр канала" Classes="slabel"/>
@@ -33,8 +28,8 @@
             </ComboBox>
           </Grid>
           <StackPanel Orientation="Horizontal" Spacing="7" Margin="0,4,0,0">
-            <Ellipse Width="6" Height="6" Fill="{StaticResource BrushOk}" VerticalAlignment="Center"/>
-            <TextBlock Text="nanoKONTROL2 подключён · 9 биндов активно" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
+            <Ellipse x:Name="MidiStatusDot" Width="6" Height="6" Fill="{StaticResource BrushFaint}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="MidiStatusText" Text="MIDI не подключён" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
           </StackPanel>
           <TextBlock Classes="inlineNote" Margin="0,6,0,0" Text="MIDI-порт открывается при запуске; при отключении устройства бинды ждут переподключения. Learn и настройки — только в этом окне, в эфире они недоступны."/>
         </StackPanel>
@@ -43,13 +38,13 @@
         <StackPanel>
           <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,4">
             <TextBlock Text="Обучение" Classes="groupTitle" VerticalAlignment="Center"/>
-            <Border Grid.Column="1" Classes="badge"><TextBlock Text="не активно"/></Border>
+            <Border Grid.Column="1" Classes="badge"><TextBlock x:Name="MidiLearnBadge" Text="не активно"/></Border>
           </Grid>
           <TextBlock Classes="inlineNote" Text="Нажмите «Учить» у действия и двиньте фейдер или пад на контроллере."/>
           <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1" CornerRadius="5" Padding="10,8" Margin="0,8,0,4">
             <StackPanel Spacing="4">
               <TextBlock Text="ПОСЛЕДНЕЕ СООБЩЕНИЕ" Classes="micro"/>
-              <TextBlock Text="—" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushFg}"/>
+              <TextBlock x:Name="MidiLastMessage" Text="—" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushFg}"/>
             </StackPanel>
           </Border>
           <Grid ColumnDefinitions="*,Auto" MinHeight="32">
@@ -71,7 +66,7 @@
             <TextBlock Text="Бинды" Classes="groupTitle" Margin="0,0,0,0"/>
             <TextBlock Classes="inlineNote" Text="Одно сообщение — одно действие. Конфликты проверяются при обучении."/>
           </StackPanel>
-          <Button Grid.Column="1" Classes="btn sm" VerticalAlignment="Center">
+          <Button Grid.Column="1" Classes="btn sm" VerticalAlignment="Center" Click="OnResetBindings">
             <StackPanel Orientation="Horizontal" Spacing="7">
               <Viewbox Width="13" Height="13" VerticalAlignment="Center">
                 <Canvas Width="24" Height="24">
@@ -100,16 +95,16 @@
         <Grid ColumnDefinitions="260,*" ColumnSpacing="24" Margin="0,10,0,0">
           <StackPanel Spacing="4">
             <TextBlock Text="Master 100" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}"/>
-            <ctl:FaderSlider Classes="fader" Minimum="0" Maximum="127" Value="100" MaxWidth="240"/>
+            <ctl:FaderSlider x:Name="VirtualMaster" Classes="fader" Minimum="0" Maximum="127" Value="100" MaxWidth="240"/>
             <TextBlock Text="Прослушка 64" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}" Margin="0,4,0,0"/>
-            <ctl:FaderSlider Classes="fader" Minimum="0" Maximum="127" Value="64" MaxWidth="240"/>
+            <ctl:FaderSlider x:Name="VirtualPreview" Classes="fader" Minimum="0" Maximum="127" Value="64" MaxWidth="240"/>
           </StackPanel>
           <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Classes="btn sm" Content="▶ / ⏸" Margin="0,0,6,6" MinWidth="60"/>
-            <Button Classes="btn sm" Content="Пред." Margin="0,0,6,6" MinWidth="60"/>
-            <Button Classes="btn sm" Content="След." Margin="0,0,6,6" MinWidth="60"/>
-            <Button Classes="btn sm" Content="Стоп" Margin="0,0,6,6" MinWidth="60"/>
-            <Button Classes="btn sm" Content="PANIC" Margin="0,0,6,6" MinWidth="60" Foreground="{StaticResource BrushFaulted}" BorderBrush="{StaticResource BrushFaultLine}" Background="{StaticResource BrushFaultedSoft}"/>
+            <Button Classes="btn sm" Content="▶ / ⏸" Margin="0,0,6,6" MinWidth="60" Click="OnVirtualPlayPause"/>
+            <Button Classes="btn sm" Content="Повтор" Margin="0,0,6,6" MinWidth="60" Click="OnVirtualReplay"/>
+            <Button Classes="btn sm" Content="След." Margin="0,0,6,6" MinWidth="60" Click="OnVirtualNext"/>
+            <Button Classes="btn sm" Content="Стоп" Margin="0,0,6,6" MinWidth="60" Click="OnVirtualStop"/>
+            <Button Classes="btn sm" Content="PANIC" Margin="0,0,6,6" MinWidth="60" Foreground="{StaticResource BrushFaulted}" BorderBrush="{StaticResource BrushFaultLine}" Background="{StaticResource BrushFaultedSoft}" Click="OnVirtualPanic"/>
           </WrapPanel>
         </Grid>
         <TextBlock Classes="inlineNote" Margin="0,8,0,0" Text="Виртуальный контроллер нужен для проверки биндов. В приложении — реальный порт nanoKONTROL2/Launch Control; действия идут через тот же ICommandBus, что и пульт."/>

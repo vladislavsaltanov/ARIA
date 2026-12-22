@@ -17,6 +17,7 @@
     <PackageReference Include="Avalonia.Themes.Fluent" />
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Makaretu.Dns.Multicast" />
+    <PackageReference Include="Melanchall.DryWetMidi" />
     <PackageReference Include="QRCoder" />
   </ItemGroup>
   <ItemGroup>

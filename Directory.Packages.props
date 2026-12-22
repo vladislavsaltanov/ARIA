@@ -11,6 +11,7 @@
     <PackageVersion Include="Avalonia.Diagnostics" Version="12.1.2" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageVersion Include="Makaretu.Dns.Multicast" Version="0.27.0" />
+    <PackageVersion Include="Melanchall.DryWetMidi" Version="9.0.0" />
     <PackageVersion Include="QRCoder" Version="1.6.0" />
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.12" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
