@@ -33,6 +33,8 @@ public sealed class AriaAudioEngine : IAudioEngine, IOutputStampSource, IDisposa
     private GlobalAudioSettings _globalAudio = GlobalAudioSettings.Default;
     private readonly HighPassNode _masterHpf;
     private readonly SevenBandEq _masterEq;
+    private readonly SignalGenerator _signalGenerator = new();
+    private GeneratorSettings _generator = GeneratorSettings.Off;
     private readonly PanNode _masterPan;
     private readonly SimpleLimiter _masterLimiter;
     private readonly MonoSumNode _masterMono;
@@ -105,6 +107,8 @@ public sealed class AriaAudioEngine : IAudioEngine, IOutputStampSource, IDisposa
     public bool TestClickEnabled => Volatile.Read(ref _testClick) == 1;
 
     public void SetTestClick(bool enabled) => Volatile.Write(ref _testClick, enabled ? 1 : 0);
+
+    public void SetGenerator(GeneratorSettings settings) => Volatile.Write(ref _generator, settings);
 
     public event Action<bool>? MainOutputStalled;
 
@@ -548,6 +552,7 @@ public sealed class AriaAudioEngine : IAudioEngine, IOutputStampSource, IDisposa
     {
         var global = Volatile.Read(ref _globalAudio);
         var span = _block.AsSpan();
+        _signalGenerator.Render(span, _mixer.Channels, _sampleRate, Volatile.Read(ref _generator));
         _masterHpf.SetFrequency(global.HpfHz);
         _masterHpf.Process(span, _mixer.Channels);
         AudioChain.ApplyEq(_masterEq, global.Eq);

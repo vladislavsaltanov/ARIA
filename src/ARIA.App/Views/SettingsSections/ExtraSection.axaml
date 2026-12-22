@@ -19,7 +19,7 @@
           </Grid>
           <Grid ColumnDefinitions="150,240" ColumnSpacing="12" MinHeight="32">
             <TextBlock Text="Тип" Classes="slabel"/>
-            <ComboBox Grid.Column="1" SelectedIndex="0">
+            <ComboBox Grid.Column="1" x:Name="NoiseKindCombo" SelectedIndex="0" SelectionChanged="OnGeneratorSettingChanged">
               <ComboBoxItem>Белый шум</ComboBoxItem>
               <ComboBoxItem>Розовый шум</ComboBoxItem>
               <ComboBoxItem>Коричневый шум</ComboBoxItem>

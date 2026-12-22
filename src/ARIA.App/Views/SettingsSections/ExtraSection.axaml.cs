@@ -22,6 +22,7 @@ public partial class ExtraSection : UserControl
             if (e.Property == Slider.ValueProperty)
             {
                 NoiseLevelText.Text = $"{NoiseLevelSlider.Value:0.0} дБ";
+                ApplyGenerators();
             }
         };
         ToneLevelSlider.PropertyChanged += (_, e) =>
@@ -29,6 +30,7 @@ public partial class ExtraSection : UserControl
             if (e.Property == Slider.ValueProperty)
             {
                 ToneLevelText.Text = $"{ToneLevelSlider.Value:0.0} дБ";
+                ApplyGenerators();
             }
         };
         ToneFreqSlider.PropertyChanged += (_, e) =>
@@ -37,8 +39,34 @@ public partial class ExtraSection : UserControl
             {
                 var hz = 20 * Math.Pow(1000, Math.Clamp(ToneFreqSlider.Value, 0, 1000) / 1000.0);
                 ToneFreqText.Text = $"{Math.Round(hz):N0} Гц".Replace(",", " ");
+                ApplyGenerators();
             }
         };
+    }
+
+    private void OnGeneratorSettingChanged(object? sender, SelectionChangedEventArgs e) => ApplyGenerators();
+
+    private void ApplyGenerators()
+    {
+        var dialog = this.GetVisualAncestors().OfType<SettingsDialog>().FirstOrDefault();
+        if (dialog is null)
+        {
+            return;
+        }
+        var hz = 20 * Math.Pow(1000, Math.Clamp(ToneFreqSlider.Value, 0, 1000) / 1000.0);
+        var kind = NoiseKindCombo.SelectedIndex switch
+        {
+            1 => Aria.Core.Playback.NoiseKind.Pink,
+            2 => Aria.Core.Playback.NoiseKind.Brown,
+            _ => Aria.Core.Playback.NoiseKind.White,
+        };
+        dialog.ApplyGenerator(new Aria.Core.Playback.GeneratorSettings(
+            NoiseToggle.IsChecked == true,
+            kind,
+            NoiseLevelSlider.Value,
+            ToneToggle.IsChecked == true,
+            hz,
+            ToneLevelSlider.Value));
     }
 
     private void OnNoiseClick(object? sender, RoutedEventArgs e)
@@ -86,7 +114,10 @@ public partial class ExtraSection : UserControl
         };
         var dialog = this.GetVisualAncestors().OfType<SettingsDialog>().FirstOrDefault();
         dialog?.ShowGeneratorWarning(label, StopGenerators);
+        ApplyGenerators();
     }
+
+    public void ForceStopGenerators() => StopGenerators();
 
     private void StopGenerators()
     {

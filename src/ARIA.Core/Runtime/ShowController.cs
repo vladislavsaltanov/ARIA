@@ -782,6 +782,7 @@ public sealed class ShowController : IShowHandler
         _retired.Add(old);
         var source = new TrackSource(deck.Track.FilePath, filePosition, settings.CueOut, settings.Audio);
         var options = new StreamOptions(StreamBus.Main, ArmedMarkers(deck));
+        _engine.SetGenerator(GeneratorSettings.Off);
         var handle = _engine.StartStream(source, options);
         deck.Handle = handle;
         deck.StartAt = filePosition;
@@ -795,6 +796,7 @@ public sealed class ShowController : IShowHandler
 
     private void OnPanic()
     {
+        _engine.SetGenerator(GeneratorSettings.Off);
         if (_status == TransportStatus.Panicked)
         {
             return;
@@ -2392,6 +2394,7 @@ public sealed class ShowController : IShowHandler
         var source = new TrackSource(deck.Track.FilePath, settings.CueIn, settings.CueOut, settings.Audio);
         var options = new StreamOptions(StreamBus.Main, ArmedMarkers(deck));
         var engine = _engine;
+        engine.SetGenerator(GeneratorSettings.Off);
         if (_marshal is not { } marshal)
         {
             FinishOpen(deck, engine.StartStream(source, options), auto, lead, fadeSmoothing);
@@ -2539,6 +2542,7 @@ public sealed class ShowController : IShowHandler
         deck.StartAt = filePosition;
         var settings = deck.Settings;
         var source = new TrackSource(deck.Track.FilePath, filePosition, settings.CueOut, settings.Audio);
+        _engine.SetGenerator(GeneratorSettings.Off);
         var handle = _engine.StartStream(source, new StreamOptions(StreamBus.Main, ArmedMarkers(deck)));
         deck.Handle = handle;
         _monitor?.Bind(handle, Content(deck));

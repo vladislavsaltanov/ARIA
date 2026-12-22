@@ -72,6 +72,8 @@ public sealed class AppHost : IAsyncDisposable, IMonitorControl
 
     public double DeviceBufferMs => (_engine?.DeviceBufferFrames ?? 0) * 1000.0 / SampleRate;
 
+    public void SetGenerator(Aria.Core.Playback.GeneratorSettings settings) => _engine?.SetGenerator(settings);
+
     public bool TestClickEnabled
     {
         get => _engine?.TestClickEnabled ?? false;

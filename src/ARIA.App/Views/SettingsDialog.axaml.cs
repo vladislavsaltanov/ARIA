@@ -24,10 +24,12 @@ public partial class SettingsDialog : Window
     private readonly SettingsViewModel? _settings;
     private readonly TransportViewModel? _transport;
     private readonly Func<int>? _remoteCount;
+    private readonly Action<Aria.Core.Playback.GeneratorSettings>? _setGenerator;
     private readonly List<(SettingsSectionDescriptor Descriptor, Button Button, Control Control)> _sections = [];
     private readonly Dictionary<string, StackPanel> _groups = [];
     private Action? _generatorStop;
     private ClockSection? _clockSection;
+    private ExtraSection? _extraSection;
 
     public SettingsDialog()
         : this(null, null)
@@ -38,12 +40,14 @@ public partial class SettingsDialog : Window
         SettingsViewModel? settings = null,
         RemotePanelViewModel? remote = null,
         TransportViewModel? transport = null,
-        Func<int>? remoteCount = null)
+        Func<int>? remoteCount = null,
+        Action<Aria.Core.Playback.GeneratorSettings>? setGenerator = null)
     {
         InitializeComponent();
         _settings = settings;
         _transport = transport;
         _remoteCount = remoteCount;
+        _setGenerator = setGenerator;
         if (settings is not null)
         {
             DataContext = settings;
@@ -68,8 +72,12 @@ public partial class SettingsDialog : Window
         }
     }
 
+    public void ApplyGenerator(Aria.Core.Playback.GeneratorSettings settings) =>
+        _setGenerator?.Invoke(settings);
+
     private void OnClosed(object? sender, EventArgs e)
     {
+        _setGenerator?.Invoke(Aria.Core.Playback.GeneratorSettings.Off);
         if (_transport is not null)
         {
             _transport.PropertyChanged -= OnTransportChanged;
@@ -78,9 +86,13 @@ public partial class SettingsDialog : Window
 
     private void OnTransportChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(TransportViewModel.ShowClockText) or nameof(TransportViewModel.ClockRunning) or null or "")
+        if (e.PropertyName is nameof(TransportViewModel.ShowClockText) or nameof(TransportViewModel.ClockRunning) or nameof(TransportViewModel.StatusText) or null or "")
         {
             RefreshHeader();
+        }
+        if (e.PropertyName is nameof(TransportViewModel.StatusText) && _transport?.StatusText == "PLAY")
+        {
+            _extraSection?.ForceStopGenerators();
         }
     }
 
@@ -139,6 +151,10 @@ public partial class SettingsDialog : Window
             {
                 _clockSection = clockSection;
                 clockSection.ResetRequested += (_, _) => ClockConfirmOverlay.IsVisible = true;
+            }
+            if (control is ExtraSection extraSection)
+            {
+                _extraSection = extraSection;
             }
             control.IsVisible = false;
             SectionHost.Children.Add(control);

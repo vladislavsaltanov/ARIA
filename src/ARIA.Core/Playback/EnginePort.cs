@@ -91,6 +91,10 @@ public interface IAudioEngine
     {
     }
 
+    void SetGenerator(GeneratorSettings settings)
+    {
+    }
+
     void SetPreviewMuted(bool muted)
     {
     }
