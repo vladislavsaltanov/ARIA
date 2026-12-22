@@ -106,4 +106,26 @@ public sealed class RemotePanelViewModelTests
         Assert.Equal("new", viewModel.ListenPasswordText);
         Assert.Equal(fresh.Url.ToString(), viewModel.ListenUrlText);
     }
+
+    [Fact]
+    public void ConfigureLive_RefreshesControlAndListenerLists()
+    {
+        var viewModel = new RemotePanelViewModel();
+        IReadOnlyList<(string Name, string Detail)> controls = [("iPad", "192.168.1.4 · 10:00:00")];
+        IReadOnlyList<(string Name, string Detail)> listeners = [("Pixel 8", "monitor · 10:00:01")];
+        viewModel.ConfigureLive(() => controls, () => listeners);
+
+        Assert.True(viewModel.HasControls);
+        Assert.Equal(1, viewModel.ControlCount);
+        Assert.Equal("iPad", viewModel.ControlRows[0].Name);
+        Assert.True(viewModel.HasListeners);
+        Assert.Equal("Pixel 8", viewModel.ListenerRows[0].Name);
+
+        controls = [];
+        viewModel.RefreshConnections();
+
+        Assert.False(viewModel.HasControls);
+        Assert.Equal(0, viewModel.ControlCount);
+        Assert.Empty(viewModel.ControlRows);
+    }
 }

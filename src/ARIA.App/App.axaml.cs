@@ -320,6 +320,13 @@ public partial class App : Application
                     return (fresh, RemoteQr.ToBitmap(fresh), store.Load());
                 });
             remote.SetMdns(announcer.Start());
+            remote.ConfigureLive(
+                () => host.Remote is { } connections
+                    ? [.. connections.ControlConnections.Select(connection => (connection.Client ?? "Пульт", $"{connection.Address} · {connection.ConnectedAt.LocalDateTime:HH:mm:ss}"))]
+                    : [],
+                () => host.Remote?.Monitor is { } hub
+                    ? [.. hub.Listeners.Select(listener => (listener.Name, $"{listener.Role.ToString().ToLowerInvariant()} · {listener.ConnectedAt.LocalDateTime:HH:mm:ss}"))]
+                    : []);
             window.SetRemotesProvider(() =>
                 host.Remote is { } remoteHost
                     ? [.. remoteHost.ControlConnections.Select(connection => new Masthead.RemoteEntry(

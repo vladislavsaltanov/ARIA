@@ -1,11 +1,14 @@
 namespace Aria.App.ViewModels;
 
+using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Aria.App.Services;
 using Aria.Remote;
 using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+
+public sealed record RemoteConnectionRow(string Name, string Detail);
 
 public sealed partial class RemotePanelViewModel : ObservableObject
 {
@@ -42,6 +45,68 @@ public sealed partial class RemotePanelViewModel : ObservableObject
 
     [ObservableProperty]
     private bool hasInfo;
+
+    [ObservableProperty]
+    private int controlCount;
+
+    [ObservableProperty]
+    private bool hasControls;
+
+    [ObservableProperty]
+    private int listenerCount;
+
+    [ObservableProperty]
+    private bool hasListeners;
+
+    public ObservableCollection<RemoteConnectionRow> ControlRows { get; } = [];
+
+    public ObservableCollection<RemoteConnectionRow> ListenerRows { get; } = [];
+
+    private Func<IReadOnlyList<(string Name, string Detail)>>? _controlSource;
+    private Func<IReadOnlyList<(string Name, string Detail)>>? _listenerSource;
+
+    public void ConfigureLive(
+        Func<IReadOnlyList<(string Name, string Detail)>> controls,
+        Func<IReadOnlyList<(string Name, string Detail)>> listeners)
+    {
+        _controlSource = controls;
+        _listenerSource = listeners;
+        RefreshConnections();
+    }
+
+    public void RefreshConnections() => Post(() =>
+    {
+        Sync(ControlRows, _controlSource?.Invoke() ?? [], out var controlTotal);
+        ControlCount = controlTotal;
+        HasControls = controlTotal > 0;
+        Sync(ListenerRows, _listenerSource?.Invoke() ?? [], out var listenerTotal);
+        ListenerCount = listenerTotal;
+        HasListeners = listenerTotal > 0;
+    });
+
+    private static void Sync(ObservableCollection<RemoteConnectionRow> target, IReadOnlyList<(string Name, string Detail)> rows, out int total)
+    {
+        total = rows.Count;
+        while (target.Count > rows.Count)
+        {
+            target.RemoveAt(target.Count - 1);
+        }
+        for (var i = 0; i < rows.Count; i++)
+        {
+            var row = new RemoteConnectionRow(rows[i].Name, rows[i].Detail);
+            if (i < target.Count)
+            {
+                if (target[i] != row)
+                {
+                    target[i] = row;
+                }
+            }
+            else
+            {
+                target.Add(row);
+            }
+        }
+    }
 
     public ICommand ResetPasswordCommand { get; }
 
