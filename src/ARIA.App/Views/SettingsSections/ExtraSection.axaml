@@ -116,7 +116,7 @@
         </WrapPanel>
         <TextBlock x:Name="SourceNoteTop" Classes="inlineNote" Margin="0,0,0,8" Text="Источник: микрофон ARIA Monitor. Выбирается в самом ARIA Monitor; сюда приходит только выбранный там поток. Спектрограмма показывает вход до эквалайзера и выхода в зал."/>
         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-          <Grid RowDefinitions="Auto,*,Auto" Width="42">
+          <Grid RowDefinitions="Auto,*,Auto" MinWidth="56">
             <TextBlock Text="20 кГц" Classes="micro" HorizontalAlignment="Right" VerticalAlignment="Top"/>
             <TextBlock Grid.Row="2" Text="20 Гц" Classes="micro" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
           </Grid>
@@ -124,7 +124,7 @@
             <sec:SpectroPreview x:Name="Spectro" Height="190" ToolTip.Tip="ЛКМ — поставить или перетащить линию частоты · ПКМ — убрать"/>
           </Border>
         </Grid>
-        <Grid ColumnDefinitions="*,*,*" Margin="50,4,0,0">
+        <Grid ColumnDefinitions="*,*,*" Margin="64,4,0,0">
           <TextBlock Text="−60 с" Classes="micro"/>
           <TextBlock Grid.Column="1" Text="−30 с" Classes="micro" HorizontalAlignment="Center"/>
           <TextBlock Grid.Column="2" Text="сейчас" Classes="micro" HorizontalAlignment="Right"/>
