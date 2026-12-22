@@ -308,6 +308,29 @@ public sealed class SettingsDialogHeadlessTests : IDisposable
         }, CancellationToken.None);
     }
 
+    [Fact]
+    public async Task SettingsDialog_ClockReset_RequiresConfirmation()
+    {
+        await _session.Dispatch(() =>
+        {
+            using var bus = new CommandBus(new ShowController(new StubEngine()), BusMode.Inline);
+            using var settings = NewSettings(bus);
+            var dialog = new SettingsDialog(settings);
+            dialog.Show();
+            Assert.True(dialog.NavigateTo("clock"));
+            dialog.UpdateLayout();
+            var clock = dialog.GetVisualDescendants().OfType<ClockSection>().First();
+            clock.FindControl<Button>("ResetClockButton")!.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            dialog.UpdateLayout();
+            var overlay = dialog.FindControl<Border>("ClockConfirmOverlay")!;
+            Assert.True(overlay.IsVisible);
+            dialog.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Assert.False(overlay.IsVisible);
+            dialog.Close();
+            return 0;
+        }, CancellationToken.None);
+    }
+
     private SettingsViewModel NewSettings(CommandBus bus) => new(
         bus,
         new HotkeyService(HotkeyConfig.Default, _ => { }),

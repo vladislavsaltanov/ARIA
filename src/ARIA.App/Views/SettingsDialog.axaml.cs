@@ -138,6 +138,7 @@ public partial class SettingsDialog : Window
             if (control is ClockSection clockSection)
             {
                 _clockSection = clockSection;
+                clockSection.ResetRequested += (_, _) => ClockConfirmOverlay.IsVisible = true;
             }
             control.IsVisible = false;
             SectionHost.Children.Add(control);
@@ -253,6 +254,14 @@ public partial class SettingsDialog : Window
 
     private void OnDoneClick(object? sender, RoutedEventArgs e) => Close();
 
+    private void OnClockCancelClick(object? sender, RoutedEventArgs e) => ClockConfirmOverlay.IsVisible = false;
+
+    private void OnClockConfirmClick(object? sender, RoutedEventArgs e)
+    {
+        ClockConfirmOverlay.IsVisible = false;
+        _settings?.Clock.ResetClockCommand.Execute(null);
+    }
+
     private void OnDialogKeyDown(object? sender, KeyEventArgs e)
     {
         if (_settings is null)
@@ -263,7 +272,14 @@ public partial class SettingsDialog : Window
         {
             if (e.Key == Key.Escape)
             {
-                Close();
+                if (ClockConfirmOverlay.IsVisible)
+                {
+                    ClockConfirmOverlay.IsVisible = false;
+                }
+                else
+                {
+                    Close();
+                }
                 e.Handled = true;
             }
             return;

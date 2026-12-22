@@ -138,6 +138,7 @@ public sealed partial class AudioSectionVm : ObservableObject
 
     public void OnShow()
     {
+        OnPropertyChanged(nameof(HasActiveProject));
         if (!_measuringProject)
         {
             return;
@@ -292,8 +293,11 @@ public sealed partial class AudioSectionVm : ObservableObject
         get => _zoneGreenDb;
         set
         {
-            if (SetProperty(ref _zoneGreenDb, Math.Clamp(value, -60.0, 0.0)))
+            var next = Math.Clamp(value, -60.0, Math.Min(0.0, _zoneYellowDb - 1.0));
+            if (SetProperty(ref _zoneGreenDb, next))
             {
+                OnPropertyChanged(nameof(ZoneYellowDb));
+                OnPropertyChanged(nameof(ZoneRedDb));
                 SubmitGlobal();
             }
         }
@@ -304,8 +308,13 @@ public sealed partial class AudioSectionVm : ObservableObject
         get => _zoneYellowDb;
         set
         {
-            if (SetProperty(ref _zoneYellowDb, Math.Clamp(value, -60.0, 0.0)))
+            var lower = _zoneGreenDb + 1.0;
+            var upper = _zoneRedDb - 1.0;
+            var next = upper >= lower ? Math.Clamp(value, lower, upper) : lower;
+            if (SetProperty(ref _zoneYellowDb, next))
             {
+                OnPropertyChanged(nameof(ZoneGreenDb));
+                OnPropertyChanged(nameof(ZoneRedDb));
                 SubmitGlobal();
             }
         }
@@ -316,12 +325,19 @@ public sealed partial class AudioSectionVm : ObservableObject
         get => _zoneRedDb;
         set
         {
-            if (SetProperty(ref _zoneRedDb, Math.Clamp(value, -60.0, 0.0)))
+            var next = Math.Clamp(value, Math.Min(0.0, _zoneYellowDb + 1.0), 0.0);
+            if (SetProperty(ref _zoneRedDb, next))
             {
+                OnPropertyChanged(nameof(ZoneGreenDb));
+                OnPropertyChanged(nameof(ZoneYellowDb));
                 SubmitGlobal();
             }
         }
     }
+
+    public bool HasActiveProject => _activeProject?.Invoke() is not null;
+
+    public void RefreshActiveProject() => OnPropertyChanged(nameof(HasActiveProject));
 
     public double PreviewGainDb
     {

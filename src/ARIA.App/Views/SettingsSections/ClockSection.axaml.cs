@@ -10,10 +10,15 @@ public partial class ClockSection : UserControl
     private static readonly IBrush DimBrush = new ImmutableSolidColorBrush(Color.Parse("#8A8C8D"));
     private static readonly IBrush FaintBrush = new ImmutableSolidColorBrush(Color.Parse("#5A5C5D"));
 
+    public event EventHandler? ResetRequested;
+
     public ClockSection()
     {
         InitializeComponent();
     }
+
+    private void OnResetClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
+        ResetRequested?.Invoke(this, EventArgs.Empty);
 
     public void SetClock(string text, bool running)
     {

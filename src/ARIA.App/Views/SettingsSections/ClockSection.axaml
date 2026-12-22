@@ -19,7 +19,7 @@
         </StackPanel>
       </StackPanel>
       <TextBlock Text="Сбрасываются только вручную. Запуск, пауза и сброс всегда доступны в шапке пульта." Classes="inlineNote" Margin="0,6,0,0"/>
-      <Button Classes="btn" Command="{Binding ResetClockCommand}" x:Name="ResetClockButton" HorizontalAlignment="Left" Margin="0,14,0,0">
+      <Button Classes="btn" Click="OnResetClick" x:Name="ResetClockButton" HorizontalAlignment="Left" Margin="0,14,0,0">
         <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
           <Viewbox Width="14" Height="14" VerticalAlignment="Center">
             <Canvas Width="24" Height="24">

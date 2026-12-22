@@ -124,7 +124,7 @@
               <TextBlock Grid.Column="2" Text="{Binding NormalizeTargetLufs, StringFormat={}{0:0.0} LUFS}" Classes="sval"/>
             </Grid>
             <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0" VerticalAlignment="Center">
-              <Button Classes="btn sm" Command="{Binding MeasureProjectCommand}">
+              <Button Classes="btn sm" Command="{Binding MeasureProjectCommand}" IsEnabled="{Binding HasActiveProject}">
                 <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
                   <Viewbox Width="13" Height="13" VerticalAlignment="Center">
                     <Canvas Width="24" Height="24">

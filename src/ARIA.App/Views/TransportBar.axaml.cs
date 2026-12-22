@@ -27,6 +27,15 @@ public partial class TransportBar : UserControl
         }
     }
 
+    private void OnVolumeDoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)
+    {
+        if (DataContext is TransportViewModel transport)
+        {
+            transport.VolumePercent = 100;
+        }
+        e.Handled = true;
+    }
+
     public void ApplyGestures(HotkeyService hotkeys)
     {
         _hotkeys = hotkeys;

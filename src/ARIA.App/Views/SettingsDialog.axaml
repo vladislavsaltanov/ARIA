@@ -527,5 +527,17 @@
         <StackPanel x:Name="SectionHost" MaxWidth="1440" HorizontalAlignment="Stretch"/>
       </ScrollViewer>
     </Grid>
+    <Border Grid.Row="0" Grid.RowSpan="2" x:Name="ClockConfirmOverlay" Background="#99000000" IsVisible="False" ZIndex="20">
+      <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLine}" BorderThickness="1" CornerRadius="8" Padding="22,20" Width="400" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="8">
+          <TextBlock Text="Сбросить часы шоу?" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource BrushFg}"/>
+          <TextBlock Text="Текущее время шоу будет обнулено. Это действие нельзя отменить." Classes="inlineNote" Margin="0,0,0,8"/>
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Classes="btn ghost" Content="Отмена" Click="OnClockCancelClick"/>
+            <Button Classes="btn danger" Content="Сбросить" Click="OnClockConfirmClick"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
   </Grid>
 </Window>
