@@ -72,6 +72,27 @@ public sealed class ProjectSettingsVmTests
     }
 
     [Fact]
+    public void AutoApply_SubmitsOnPropertyAndEqBandChanges()
+    {
+        var submitted = new List<Command>();
+        var vm = new ProjectSettingsVm(submitted.Add, ProjectId.New(), null, autoApply: true);
+        var fired = 0;
+        vm.PropertyChanged += (_, _) => fired++;
+
+        vm.OwnEq = true;
+
+        Assert.True(fired > 0, "PropertyChanged did not fire");
+        var first = Assert.IsType<SetProjectSettings>(submitted[^1]);
+        Assert.NotNull(first.Value!.Eq);
+        submitted.Clear();
+
+        vm.EqBands[0].GainDb = 4;
+
+        var second = Assert.IsType<SetProjectSettings>(submitted[^1]);
+        Assert.Equal(4, second.Value!.Eq!.Bands[0].GainDb);
+    }
+
+    [Fact]
     public void Build_UncheckedFieldsAreNull_SetFieldsCarried()
     {
         var vm = new ProjectSettingsVm(_ => { }, ProjectId.New(), null);

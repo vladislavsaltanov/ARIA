@@ -25,6 +25,8 @@ public sealed partial class ProjectSettingsVm : ObservableObject
 
     private readonly Action<Command> _submit;
     private readonly ProjectId _projectId;
+    private readonly bool _autoApply;
+    private bool _suppressAutoSubmit;
     private bool _ownDefaultEndAction;
     private int _defaultEndActionIndex = 3;
     private EnabledChoice _smoothingEnabledChoice = EnabledChoice.Global;
@@ -48,10 +50,29 @@ public sealed partial class ProjectSettingsVm : ObservableObject
     private double _gainOffsetDb;
     private NumberingModeChoice _numberingChoice = NumberingModeChoice.Global;
 
-    public ProjectSettingsVm(Action<Command> submit, ProjectId projectId, ProjectSettings? initial, string projectName = "")
+    public ProjectSettingsVm(Action<Command> submit, ProjectId projectId, ProjectSettings? initial, string projectName = "", bool autoApply = false)
     {
         _submit = submit;
         _projectId = projectId;
+        _autoApply = autoApply;
+        if (autoApply)
+        {
+            PropertyChanged += (_, e) =>
+            {
+                if (!_suppressAutoSubmit && e.PropertyName is not (null or "" or nameof(ProjectName)))
+                {
+                    _suppressAutoSubmit = true;
+                    try
+                    {
+                        _submit(new SetProjectSettings(_projectId, Build()));
+                    }
+                    finally
+                    {
+                        _suppressAutoSubmit = false;
+                    }
+                }
+            };
+        }
         ProjectName = projectName;
         var settings = initial ?? ProjectSettings.Empty;
         _ownDefaultEndAction = settings.DefaultEndAction is not null;
@@ -84,7 +105,7 @@ public sealed partial class ProjectSettingsVm : ObservableObject
         _normalizeTargetLufs = settings.NormalizeTargetLufs ?? -16.0;
         _ownEq = settings.Eq is not null;
         var eq = settings.Eq ?? AudioEq.Flat;
-        EqBands = [.. eq.Bands.Select(b => new AudioSectionVm.EqBandVm(b.FrequencyHz, b.GainDb, () => { }, b.Q))];
+        EqBands = [.. eq.Bands.Select(b => new AudioSectionVm.EqBandVm(b.FrequencyHz, b.GainDb, () => SubmitCurrent(), b.Q))];
         _ownGainOffsetDb = settings.GainOffsetDb is not null;
         _gainOffsetDb = settings.GainOffsetDb ?? 0;
         _numberingChoice = settings.Numbering switch
@@ -298,6 +319,14 @@ public sealed partial class ProjectSettingsVm : ObservableObject
             NumberingModeChoice.Off => NumberingMode.Off,
             _ => null,
         });
+
+    private void SubmitCurrent()
+    {
+        if (_autoApply && !_suppressAutoSubmit)
+        {
+            _submit(new SetProjectSettings(_projectId, Build()));
+        }
+    }
 
     [RelayCommand]
     private void Save() => _submit(new SetProjectSettings(_projectId, Build()));

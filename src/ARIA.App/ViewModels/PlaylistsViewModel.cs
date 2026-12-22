@@ -1507,10 +1507,10 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         return _trackSource?.Invoke().FirstOrDefault(t => UnicodePaths.Key(t.FilePath) == key)?.Id;
     }
 
-    public ProjectSettingsVm CreateProjectSettingsVm(ProjectVm project)
+    public ProjectSettingsVm CreateProjectSettingsVm(ProjectVm project, bool autoApply = false)
     {
         var fresh = _bus.Snapshot().Show.Projects.FirstOrDefault(p => p.Id == project.Id);
-        return new ProjectSettingsVm(Submit, project.Id, fresh?.Settings ?? project.Settings, fresh?.Name ?? project.Name);
+        return new ProjectSettingsVm(Submit, project.Id, fresh?.Settings ?? project.Settings, fresh?.Name ?? project.Name, autoApply);
     }
 
     public Action<ProjectSettingsVm>? ProjectInspectorRequest { get; set; }
@@ -1525,7 +1525,7 @@ public sealed partial class ProjectsViewModel : ObservableObject, IDisposable
         }
         if (ProjectInspectorRequest is { } inspect)
         {
-            inspect(CreateProjectSettingsVm(target));
+            inspect(CreateProjectSettingsVm(target, autoApply: true));
             return;
         }
         if (_topLevel?.Invoke() is not Window owner)
