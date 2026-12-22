@@ -17,7 +17,9 @@ public partial class ExtraSection : UserControl
     private bool _assistantEnabled;
     private readonly DispatcherTimer _spectroTimer;
     private Aria.Audio.InputCapture? _capture;
+    private Func<Aria.Remote.Monitor.MonitorInputFrame?>? _monitorProvider;
     private bool _monitorSource = true;
+    private bool _monitorStreamSeen;
     private bool _attached;
 
     private static readonly IBrush OffBrush = new ImmutableSolidColorBrush(Color.Parse("#5A5C5D"));
@@ -58,6 +60,7 @@ public partial class ExtraSection : UserControl
         AttachedToVisualTree += (_, _) =>
         {
             _attached = true;
+            _monitorProvider = this.GetVisualAncestors().OfType<SettingsDialog>().FirstOrDefault()?.MonitorFrameProvider;
             RefreshInputDevices();
             _spectroTimer.Start();
             if (!_monitorSource)
@@ -131,6 +134,11 @@ public partial class ExtraSection : UserControl
 
     private void OnSpectroTick()
     {
+        if (_monitorSource)
+        {
+            OnMonitorSpectroTick();
+            return;
+        }
         if (_capture is null)
         {
             return;
@@ -259,6 +267,26 @@ public partial class ExtraSection : UserControl
         AssistantStatusDot.Fill = light ? this.FindBrush("BrushOk") : this.FindBrush("BrushFaint");
     }
 
+    private void OnMonitorSpectroTick()
+    {
+        var frame = _monitorProvider?.Invoke();
+        if (frame is not null && frame.Bands.Length >= 8
+            && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - frame.ReceivedAtUnixMs <= 500)
+        {
+            _monitorStreamSeen = true;
+            Spectro.PushFrame(frame.Bands);
+            InputLevelText.Text = $"{frame.LevelDb:0.0} дБ";
+            SetInputStatus("поток идёт", light: true);
+            if (_assistantEnabled)
+            {
+                UpdateAssistant(frame.Bands, frame.PeakAmplitude);
+            }
+            return;
+        }
+        InputLevelText.Text = "—";
+        SetInputStatus(_monitorStreamSeen ? "поток не поступает" : "ожидание потока ARIA Monitor", light: false);
+    }
+
     private void SetInputStatus(string text, bool light)
     {
         InputStatusText.Text = text;
@@ -362,6 +390,7 @@ public partial class ExtraSection : UserControl
         {
             StopCapture();
             Spectro.Clear();
+            _monitorStreamSeen = false;
             InputLevelText.Text = "—";
             SetInputStatus("ожидание потока ARIA Monitor", light: false);
             _diagnostics.Reset();

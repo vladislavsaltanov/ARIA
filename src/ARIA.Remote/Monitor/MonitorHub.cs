@@ -7,6 +7,8 @@ using System.Text.Json;
 using System.Threading.Channels;
 using Aria.Audio;
 
+public sealed record MonitorInputFrame(float[] Bands, double LevelDb, double PeakAmplitude, string? Source, long ReceivedAtUnixMs);
+
 public sealed class MonitorHub
 {
     public const int MaxListeners = 16;
@@ -22,6 +24,7 @@ public sealed class MonitorHub
     private readonly ConcurrentDictionary<string, Connection> _connections = [];
     private int _counter;
     private int _active;
+    private MonitorInputFrame? _latestInputFrame;
     private string? _latestTimeline;
     private string? _latestStatus;
 
@@ -32,6 +35,8 @@ public sealed class MonitorHub
 
     public IReadOnlyList<ListenerProfile> Listeners =>
         [.. _connections.Values.Select(connection => Volatile.Read(ref connection.Profile)).OrderBy(profile => profile.ConnectedAt).ThenBy(profile => profile.Id, StringComparer.Ordinal)];
+
+    public MonitorInputFrame? LatestInputFrame => Volatile.Read(ref _latestInputFrame);
 
     internal string? LatestTimeline => Volatile.Read(ref _latestTimeline);
 
@@ -168,6 +173,58 @@ public sealed class MonitorHub
                     break;
                 case "levels":
                     Volatile.Write(ref connection.Profile, Volatile.Read(ref connection.Profile) with { Levels = ParseLevels(root) });
+                    break;
+                case "input_frame":
+                    if (connection.Role != RemoteRole.Listen || !root.TryGetProperty("bands", out var bandsElement) || bandsElement.ValueKind != JsonValueKind.Array)
+                    {
+                        break;
+                    }
+                    var bandCount = bandsElement.GetArrayLength();
+                    if (bandCount is < 8 or > 256)
+                    {
+                        break;
+                    }
+                    var bands = new float[bandCount];
+                    var index = 0;
+                    var valid = true;
+                    foreach (var band in bandsElement.EnumerateArray())
+                    {
+                        if (band.ValueKind != JsonValueKind.Number)
+                        {
+                            valid = false;
+                            break;
+                        }
+                        var value = band.GetDouble();
+                        if (!double.IsFinite(value) || value is < 0.0 or > 1.0)
+                        {
+                            valid = false;
+                            break;
+                        }
+                        bands[index++] = (float)value;
+                    }
+                    if (!valid)
+                    {
+                        break;
+                    }
+                    var levelDb = root.TryGetProperty("level_db", out var levelElement) && levelElement.ValueKind == JsonValueKind.Number
+                        ? levelElement.GetDouble()
+                        : -100.0;
+                    var peak = root.TryGetProperty("peak", out var peakElement) && peakElement.ValueKind == JsonValueKind.Number
+                        ? peakElement.GetDouble()
+                        : 0.0;
+                    var source = root.TryGetProperty("source", out var sourceElement) && sourceElement.ValueKind == JsonValueKind.String
+                        ? sourceElement.GetString()
+                        : null;
+                    if (!double.IsFinite(levelDb) || !double.IsFinite(peak))
+                    {
+                        break;
+                    }
+                    Volatile.Write(ref _latestInputFrame, new MonitorInputFrame(
+                        bands,
+                        Math.Clamp(levelDb, -120.0, 20.0),
+                        Math.Clamp(peak, 0.0, 4.0),
+                        source is { Length: > 64 } ? source[..64] : source,
+                        DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
                     break;
                 case "stats":
                     var stats = new ListenerStats(

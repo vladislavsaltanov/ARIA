@@ -123,6 +123,28 @@ public sealed class MonitorHubTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Listener_InputFrame_IsStoredAndInvalidFrameIgnored()
+    {
+        var (client, _) = await ConnectAsync();
+        var bands = string.Join(",", Enumerable.Repeat("0.25", 8));
+
+        await client.SendAsync("{\"type\":\"input_frame\",\"bands\":[" + bands + "],\"level_db\":-32.5,\"peak\":0.4,\"source\":\"Pixel 8\"}");
+        await PollAsync(() => _host.Monitor!.LatestInputFrame is not null, "input frame was not stored");
+
+        var monitor = _host.Monitor!;
+        var frame = monitor.LatestInputFrame!;
+        Assert.Equal(8, frame.Bands.Length);
+        Assert.All(frame.Bands, value => Assert.Equal(0.25f, value));
+        Assert.Equal(-32.5, frame.LevelDb);
+        Assert.Equal(0.4, frame.PeakAmplitude);
+        Assert.Equal("Pixel 8", frame.Source);
+
+        await client.SendAsync("{\"type\":\"input_frame\",\"bands\":[0.1,0.2]}");
+        await Task.Delay(150);
+        Assert.Same(frame, monitor.LatestInputFrame);
+    }
+
+    [Fact]
     public async Task Stats_StoredInRegistry()
     {
         var (client, id) = await ConnectAsync();

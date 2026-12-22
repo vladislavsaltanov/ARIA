@@ -291,7 +291,7 @@ public partial class App : Application
                 host.SetLogLevel(updated.LogLevel);
             },
             monitorControl: host);
-        window = new MainWindow(hotkeys, projects, queue, () => new SettingsDialog(settings, remote, transport, () => host.Remote is { } remoteHost ? remoteHost.ControlConnections.Count : 0, host.SetGenerator, midi, midiDispatcher), scripts, midi, midiDispatcher) { DataContext = transport };
+        window = new MainWindow(hotkeys, projects, queue, () => new SettingsDialog(settings, remote, transport, () => host.Remote is { } remoteHost ? remoteHost.ControlConnections.Count : 0, host.SetGenerator, midi, midiDispatcher, () => host.Remote?.Monitor?.LatestInputFrame), scripts, midi, midiDispatcher) { DataContext = transport };
         try
         {
             midi.Start(null);

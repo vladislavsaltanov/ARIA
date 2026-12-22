@@ -43,7 +43,8 @@ public partial class SettingsDialog : Window
         Func<int>? remoteCount = null,
         Action<Aria.Core.Playback.GeneratorSettings>? setGenerator = null,
         Aria.App.Services.MidiService? midi = null,
-        Aria.App.Services.MidiDispatcher? midiDispatcher = null)
+        Aria.App.Services.MidiDispatcher? midiDispatcher = null,
+        Func<Aria.Remote.Monitor.MonitorInputFrame?>? monitorFrame = null)
     {
         InitializeComponent();
         _settings = settings;
@@ -52,6 +53,7 @@ public partial class SettingsDialog : Window
         _setGenerator = setGenerator;
         Midi = midi;
         MidiDispatcher = midiDispatcher;
+        MonitorFrameProvider = monitorFrame;
         if (settings is not null)
         {
             DataContext = settings;
@@ -66,6 +68,8 @@ public partial class SettingsDialog : Window
     public Aria.App.Services.MidiService? Midi { get; }
 
     public Aria.App.Services.MidiDispatcher? MidiDispatcher { get; }
+
+    public Func<Aria.Remote.Monitor.MonitorInputFrame?>? MonitorFrameProvider { get; }
 
     public int UiScalePercent => _settings?.UiScalePercent ?? 100;
 
