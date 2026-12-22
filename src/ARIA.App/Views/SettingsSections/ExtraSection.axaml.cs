@@ -272,7 +272,7 @@ public partial class ExtraSection : UserControl
         else
         {
             SourceNoteTop.Text = "Источник: вход этого устройства. Спектрограмма показывает вход до эквалайзера и выхода в зал.";
-            SourceNoteBottom.Text = "Источник: вход этого устройства. Выбирается микрофон или линейный вход компьютера.";
+            SourceNoteBottom.Text = "Встроенный микрофон macOS может применять шумоподавление и голосовой фильтр (Voice Isolation) — для честной картины выберите линейный вход или отключите обработку в системе.";
             if (_attached)
             {
                 StartCapture();

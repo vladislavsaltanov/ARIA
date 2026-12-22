@@ -116,7 +116,7 @@
         </WrapPanel>
         <TextBlock x:Name="SourceNoteTop" Classes="inlineNote" Margin="0,0,0,8" Text="Источник: микрофон ARIA Monitor. Выбирается в самом ARIA Monitor; сюда приходит только выбранный там поток. Спектрограмма показывает вход до эквалайзера и выхода в зал."/>
         <Border Background="#0C0D0E" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1" CornerRadius="4" ClipToBounds="True">
-          <sec:SpectroPreview x:Name="Spectro" Height="190"/>
+          <sec:SpectroPreview x:Name="Spectro" Height="190" ToolTip.Tip="ЛКМ — зафиксировать линию частоты · ПКМ — убрать"/>
         </Border>
         <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4,0,0">
           <TextBlock Text="20к" Classes="micro"/>
@@ -127,7 +127,8 @@
           <TextBlock Grid.Column="1" Text="−30 с" Classes="micro" HorizontalAlignment="Center"/>
           <TextBlock Grid.Column="2" Text="сейчас" Classes="micro"/>
         </Grid>
-        <TextBlock x:Name="SourceNoteBottom" Classes="inlineNote" Margin="0,8,0,0" Text="Источник: микрофон ARIA Monitor. Спектрограмма показывает то, что уже пришло в пульт, — до эквалайзера и выхода в зал."/>
+        <TextBlock Classes="inlineNote" Margin="0,6,0,0" Text="ЛКМ по спектрограмме — зафиксировать линию частоты с её текущим уровнем, ПКМ — убрать линию. Линия сбрасывается при закрытии настроек."/>
+        <TextBlock x:Name="SourceNoteBottom" Classes="inlineNote" Margin="0,6,0,0" Text="Источник: микрофон ARIA Monitor. Спектрограмма показывает то, что уже пришло в пульт, — до эквалайзера и выхода в зал."/>
       </StackPanel>
     </Border>
     <Border Classes="card" Padding="16,14">
