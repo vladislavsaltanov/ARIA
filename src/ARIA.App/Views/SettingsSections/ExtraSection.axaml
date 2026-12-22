@@ -141,31 +141,22 @@
             <TextBlock Classes="inlineNote" Text="System-1 · локальная модель по спектрограмме: гул, buzz, звон, заводка, перегруз"/>
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-            <Ellipse Width="6" Height="6" Fill="{StaticResource BrushFaint}" VerticalAlignment="Center"/>
-            <TextBlock Text="не установлена" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}"/>
+            <Ellipse x:Name="AssistantStatusDot" Width="6" Height="6" Fill="{StaticResource BrushFaint}" VerticalAlignment="Center"/>
+            <TextBlock x:Name="AssistantStatusText" Text="выключен" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}"/>
           </StackPanel>
         </Grid>
         <Border Background="{StaticResource BrushSurface}" BorderBrush="{StaticResource BrushLineSoft}" BorderThickness="1" CornerRadius="5" Padding="12,9" Margin="0,4,0,6">
-          <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="14">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
             <StackPanel>
-              <TextBlock Text="МОДЕЛЬ" Classes="micro"/>
-              <TextBlock Text="ARIA System-1 v1" FontSize="13" FontWeight="Medium" Foreground="{StaticResource BrushFg}" Margin="0,3,0,0"/>
+              <TextBlock Text="Наблюдение за входом" FontSize="13" FontWeight="Medium" Foreground="{StaticResource BrushFg}"/>
+              <TextBlock Text="DSP-детекторы System-1: гул сети, buzz, звон, заводка, перегруз · офлайн, аудио не покидает устройство" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Foreground="{StaticResource BrushDim}" Margin="0,3,0,0"/>
             </StackPanel>
-            <TextBlock Grid.Column="1" Text="1.2 МБ · CPU · ONNX · офлайн" FontFamily="{StaticResource MonoFont}" FontSize="12" Foreground="{StaticResource BrushDim}" VerticalAlignment="Center"/>
-            <Button Grid.Column="3" Classes="btn sm" VerticalAlignment="Center">
-              <StackPanel Orientation="Horizontal" Spacing="7">
-                <Viewbox Width="13" Height="13" VerticalAlignment="Center">
-                  <Canvas Width="24" Height="24">
-                    <Path Data="{StaticResource icon_download_line}" Fill="Transparent" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round"/>
-                  </Canvas>
-                </Viewbox>
-                <TextBlock Text="Скачать модель"/>
-              </StackPanel>
-            </Button>
+            <ToggleButton Grid.Column="1" x:Name="AssistantToggle" Classes="switch" VerticalAlignment="Center" Click="OnAssistantToggle"/>
           </Grid>
         </Border>
-        <TextBlock Classes="inlineNote" Text="Скачайте модель, чтобы включить наблюдение. Модель работает локально: аудио не покидает устройство. Слушает тот же вход, что и спектрограмма."/>
-        <TextBlock Classes="inlineNote" Margin="0,8,0,0" Text="Ассистент только предупреждает и подсказывает: действия не применяются автоматически. Алерты показываются в пульте, пока открыт экран настроек; здесь их можно проверить."/>
+        <StackPanel x:Name="AssistantAlertsHost" Spacing="4" Margin="0,2,0,4"/>
+        <TextBlock x:Name="AssistantIdleHint" Classes="inlineNote" Text="Включите наблюдение — алерты появятся, когда входной спектр покажет гул, звон, заводку или перегруз."/>
+        <TextBlock Classes="inlineNote" Margin="0,8,0,0" Text="Ассистент только предупреждает и подсказывает: действия не применяются автоматически. Слушает тот же вход, что и спектрограмма."/>
       </StackPanel>
     </Border>
   </StackPanel>

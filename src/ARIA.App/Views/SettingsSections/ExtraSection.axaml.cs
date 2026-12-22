@@ -1,5 +1,6 @@
 namespace Aria.App.Views.SettingsSections;
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
@@ -11,7 +12,9 @@ using Avalonia.VisualTree;
 public partial class ExtraSection : UserControl
 {
     private readonly Aria.Audio.SpectrumAnalyzer _analyzer = new(4096, 96);
+    private readonly Aria.Audio.InputDiagnostics _diagnostics = new();
     private readonly float[] _captureBuffer = new float[4096];
+    private bool _assistantEnabled;
     private readonly DispatcherTimer _spectroTimer;
     private Aria.Audio.InputCapture? _capture;
     private bool _monitorSource = true;
@@ -135,17 +138,28 @@ public partial class ExtraSection : UserControl
         var total = 0;
         var frames = 0;
         var db = -100.0;
+        float[]? lastSpectrum = null;
+        double lastPeak = 0;
         while ((frames = _capture.Read(_captureBuffer)) > 0)
         {
             total += frames;
             var spectrum = _analyzer.Analyze(_captureBuffer, _capture.Channels, frames, _capture.SampleRate);
             Spectro.PushFrame(spectrum);
+            lastSpectrum = spectrum;
             double sum = 0;
+            double peak = 0;
             var count = frames * _capture.Channels;
             for (var i = 0; i < count; i++)
             {
-                sum += _captureBuffer[i] * _captureBuffer[i];
+                var sample = _captureBuffer[i];
+                sum += sample * sample;
+                var magnitude = Math.Abs(sample);
+                if (magnitude > peak)
+                {
+                    peak = magnitude;
+                }
             }
+            lastPeak = peak;
             var rms = Math.Sqrt(sum / Math.Max(1, count));
             db = rms <= 1e-6 ? -100.0 : 20.0 * Math.Log10(rms);
             if (total > 48000)
@@ -155,10 +169,87 @@ public partial class ExtraSection : UserControl
         }
         if (total <= 0)
         {
+            if (_assistantEnabled)
+            {
+                SetAssistantStatus("нет потока", light: false);
+            }
             return;
         }
         InputLevelText.Text = $"{db:0.0} дБ";
         SetInputStatus(db > -55.0 ? "сигнал есть" : "тишина", light: db > -55.0);
+        if (_assistantEnabled && lastSpectrum is not null)
+        {
+            UpdateAssistant(lastSpectrum, lastPeak);
+        }
+    }
+
+    private void OnAssistantToggle(object? sender, RoutedEventArgs e)
+    {
+        _assistantEnabled = AssistantToggle.IsChecked == true;
+        _diagnostics.Reset();
+        AssistantAlertsHost.Children.Clear();
+        AssistantIdleHint.IsVisible = true;
+        AssistantIdleHint.Text = _assistantEnabled
+            ? "Сигнал в норме — гул, звон, заводка и перегруз не обнаружены."
+            : "Включите наблюдение — алерты появятся, когда входной спектр покажет гул, звон, заводку или перегруз.";
+        if (_assistantEnabled)
+        {
+            SetAssistantStatus(_capture is null ? "нет потока" : "наблюдает", light: _capture is not null);
+        }
+        else
+        {
+            SetAssistantStatus("выключен", light: false);
+        }
+    }
+
+    private void UpdateAssistant(float[] spectrum, double peakAmplitude)
+    {
+        var alerts = _diagnostics.Analyze(spectrum, peakAmplitude);
+        SetAssistantStatus(alerts.Count > 0 ? $"алертов: {alerts.Count}" : "наблюдает", light: alerts.Count == 0);
+        AssistantAlertsHost.Children.Clear();
+        foreach (var alert in alerts)
+        {
+            var severe = alert.Kind is Aria.Audio.InputAlertKind.Howling or Aria.Audio.InputAlertKind.Clipping;
+            AssistantAlertsHost.Children.Add(new Border
+            {
+                Background = this.FindBrush(severe ? "BrushFaultedSoft" : "BrushSignalSoft"),
+                BorderBrush = this.FindBrush(severe ? "BrushFaultLine" : "BrushSignalLine"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(12, 8),
+                Child = new StackPanel
+                {
+                    Spacing = 3,
+                    Children =
+                    {
+                        new TextBlock
+                        {
+                            Text = alert.Title,
+                            FontSize = 12.5,
+                            FontWeight = FontWeight.SemiBold,
+                            Foreground = this.FindBrush(severe ? "BrushFaulted" : "BrushSignalBright"),
+                        },
+                        new TextBlock
+                        {
+                            Text = alert.Detail,
+                            FontFamily = this.FindResource("MonoFont") as FontFamily ?? FontFamily.Default,
+                            FontSize = 11.5,
+                            Foreground = this.FindBrush("BrushFg2"),
+                        },
+                    },
+                },
+            });
+        }
+        AssistantIdleHint.IsVisible = alerts.Count == 0;
+        AssistantIdleHint.Text = alerts.Count == 0
+            ? "Сигнал в норме — гул, звон, заводка и перегруз не обнаружены."
+            : string.Empty;
+    }
+
+    private void SetAssistantStatus(string text, bool light)
+    {
+        AssistantStatusText.Text = text;
+        AssistantStatusDot.Fill = light ? this.FindBrush("BrushOk") : this.FindBrush("BrushFaint");
     }
 
     private void SetInputStatus(string text, bool light)
@@ -266,6 +357,13 @@ public partial class ExtraSection : UserControl
             Spectro.Clear();
             InputLevelText.Text = "—";
             SetInputStatus("ожидание потока ARIA Monitor", light: false);
+            _diagnostics.Reset();
+            AssistantAlertsHost.Children.Clear();
+            AssistantIdleHint.IsVisible = true;
+            if (_assistantEnabled)
+            {
+                SetAssistantStatus("нет потока", light: false);
+            }
             SourceNoteTop.Text = "Источник: микрофон ARIA Monitor. Выбирается в самом ARIA Monitor; сюда приходит только выбранный там поток. Спектрограмма показывает вход до эквалайзера и выхода в зал.";
             SourceNoteBottom.Text = "Источник: микрофон ARIA Monitor. Спектрограмма показывает то, что уже пришло в пульт, — до эквалайзера и выхода в зал.";
         }
