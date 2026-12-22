@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:ctl="using:Aria.App.Views" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:sec="using:Aria.App.Views.SettingsSections"
              x:Class="Aria.App.Views.SettingsSections.ExtraSection">
@@ -27,7 +27,7 @@
           </Grid>
           <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
             <TextBlock Text="Уровень" Classes="slabel"/>
-            <Slider Grid.Column="1" x:Name="NoiseLevelSlider" Classes="fader" Minimum="-60" Maximum="0" Value="-24"/>
+            <ctl:FaderSlider Grid.Column="1" x:Name="NoiseLevelSlider" Classes="fader" Minimum="-60" Maximum="0" Value="-24"/>
             <TextBlock Grid.Column="2" x:Name="NoiseLevelText" Text="−24.0 дБ" Classes="sval"/>
           </Grid>
           <Grid ColumnDefinitions="*,Auto" MinHeight="32">
@@ -48,12 +48,12 @@
           </Grid>
           <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
             <TextBlock Text="Частота" Classes="slabel"/>
-            <Slider Grid.Column="1" x:Name="ToneFreqSlider" Classes="fader" Minimum="0" Maximum="1000" Value="566.32"/>
+            <ctl:FaderSlider Grid.Column="1" x:Name="ToneFreqSlider" Classes="fader" Minimum="0" Maximum="1000" Value="566.32"/>
             <TextBlock Grid.Column="2" x:Name="ToneFreqText" Text="1 000 Гц" Classes="sval"/>
           </Grid>
           <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
             <TextBlock Text="Уровень" Classes="slabel"/>
-            <Slider Grid.Column="1" x:Name="ToneLevelSlider" Classes="fader" Minimum="-60" Maximum="0" Value="-24"/>
+            <ctl:FaderSlider Grid.Column="1" x:Name="ToneLevelSlider" Classes="fader" Minimum="-60" Maximum="0" Value="-24"/>
             <TextBlock Grid.Column="2" x:Name="ToneLevelText" Text="−24.0 дБ" Classes="sval"/>
           </Grid>
           <Grid ColumnDefinitions="*,Auto" MinHeight="32">

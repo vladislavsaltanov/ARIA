@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Aria.App.ViewModels"
+        xmlns:ctl="using:Aria.App.Views"
         x:Class="Aria.App.Views.SettingsDialog"
         x:DataType="vm:SettingsViewModel"
         Title="Настройки"
@@ -120,7 +121,7 @@
       <Setter Property="BorderBrush" Value="{StaticResource BrushSignalLine}"/>
       <Setter Property="Background" Value="{StaticResource BrushPanel2}"/>
     </Style>
-    <Style Selector="Slider.fader">
+    <Style Selector="ctl|FaderSlider">
       <Setter Property="Height" Value="28"/>
       <Setter Property="MinHeight" Value="28"/>
       <Setter Property="MaxWidth" Value="340"/>
@@ -129,10 +130,6 @@
       <Setter Property="Template">
         <ControlTemplate>
           <Grid Background="Transparent" Height="24" VerticalAlignment="Center">
-            <Border Height="3" Margin="4,0" Background="{StaticResource BrushLine}" VerticalAlignment="Center"/>
-            <ProgressBar Height="3" Margin="4,0" MinWidth="0" BorderThickness="0" VerticalAlignment="Center"
-                         Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value}"
-                         Background="Transparent" Foreground="#E7E8E8" IsHitTestVisible="False"/>
             <Track Name="PART_Track" Orientation="Horizontal" VerticalAlignment="Center"
                    Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value}">
               <Track.DecreaseButton>

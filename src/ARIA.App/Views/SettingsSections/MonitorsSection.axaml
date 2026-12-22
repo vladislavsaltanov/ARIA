@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:ctl="using:Aria.App.Views" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Aria.App.ViewModels"
              xmlns:vms="using:Aria.App.ViewModels.Settings"
@@ -28,12 +28,12 @@
                   </Grid>
                   <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
                     <TextBlock Text="Подложка" Classes="slabel"/>
-                    <Slider Grid.Column="1" Classes="fader" Minimum="-80" Maximum="12" Value="{Binding BackingDb, Mode=TwoWay}"/>
+                    <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="-80" Maximum="12" Value="{Binding BackingDb, Mode=TwoWay}"/>
                     <TextBlock Grid.Column="2" Text="{Binding BackingDb, StringFormat={}{0:0.0} дБ}" Classes="sval"/>
                   </Grid>
                   <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
                     <TextBlock Text="Клик" Classes="slabel"/>
-                    <Slider Grid.Column="1" Classes="fader" Minimum="-80" Maximum="12" Value="{Binding ClickDb, Mode=TwoWay}"/>
+                    <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="-80" Maximum="12" Value="{Binding ClickDb, Mode=TwoWay}"/>
                     <TextBlock Grid.Column="2" Text="{Binding ClickDb, StringFormat={}{0:0.0} дБ}" Classes="sval"/>
                   </Grid>
                 </StackPanel>
@@ -48,7 +48,7 @@
         <TextBlock Text="Зал" Classes="groupTitle"/>
         <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
           <TextBlock Text="Задержка зала" Classes="slabel"/>
-          <Slider Grid.Column="1" Classes="fader" Minimum="-50" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding HallTrimMs, Mode=TwoWay}"/>
+          <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="-50" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding HallTrimMs, Mode=TwoWay}"/>
           <TextBlock Grid.Column="2" Text="{Binding HallTrimMs, StringFormat={}{0:0} мс}" Classes="sval"/>
         </Grid>
         <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,6,0,0">

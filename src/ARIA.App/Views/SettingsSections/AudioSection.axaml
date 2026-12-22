@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:ctl="using:Aria.App.Views" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Aria.App.ViewModels"
              xmlns:vms="using:Aria.App.ViewModels.Settings"
@@ -70,12 +70,12 @@
             </Grid>
             <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32" IsEnabled="{Binding LimiterEnabled}">
               <TextBlock Text="Порог" Classes="slabel"/>
-              <Slider Grid.Column="1" Classes="fader" Minimum="-24" Maximum="0" Value="{Binding LimiterThresholdDb, Mode=TwoWay}"/>
+              <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="-24" Maximum="0" Value="{Binding LimiterThresholdDb, Mode=TwoWay}"/>
               <TextBlock Grid.Column="2" Text="{Binding LimiterThresholdDb, StringFormat={}{0:0.0} дБ}" Classes="sval"/>
             </Grid>
             <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32" IsEnabled="{Binding LimiterEnabled}">
               <TextBlock Text="Восстановление" Classes="slabel"/>
-              <Slider Grid.Column="1" Classes="fader" Minimum="10" Maximum="1000" Value="{Binding LimiterReleaseMs, Mode=TwoWay}"/>
+              <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="10" Maximum="1000" Value="{Binding LimiterReleaseMs, Mode=TwoWay}"/>
               <TextBlock Grid.Column="2" Text="{Binding LimiterReleaseMs, StringFormat={}{0:0} мс}" Classes="sval"/>
             </Grid>
           </StackPanel>
@@ -84,12 +84,12 @@
             <TextBlock Text="Тракт" Classes="groupTitle"/>
             <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
               <TextBlock Text="Панорама" Classes="slabel"/>
-              <Slider Grid.Column="1" Classes="fader" Minimum="-1" Maximum="1" Value="{Binding Pan, Mode=TwoWay}"/>
+              <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="-1" Maximum="1" Value="{Binding Pan, Mode=TwoWay}"/>
               <TextBlock Grid.Column="2" Text="{Binding Pan, StringFormat={}{0:0.00}}" Classes="sval"/>
             </Grid>
             <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
               <TextBlock Text="Срез низов" Classes="slabel"/>
-              <Slider Grid.Column="1" Classes="fader" Minimum="0" Maximum="400" Value="{Binding HpfHz, Mode=TwoWay}"/>
+              <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="0" Maximum="400" Value="{Binding HpfHz, Mode=TwoWay}"/>
               <TextBlock Grid.Column="2" Text="{Binding HpfHz, StringFormat={}{0:0} Гц}" Classes="sval"/>
             </Grid>
             <Grid ColumnDefinitions="*,Auto" MinHeight="32">
@@ -102,7 +102,7 @@
             <TextBlock Text="Прослушка" Classes="groupTitle"/>
             <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32">
               <TextBlock Text="Громкость" Classes="slabel"/>
-              <Slider Grid.Column="1" Classes="fader" Minimum="-80" Maximum="12" Value="{Binding PreviewGainDb, Mode=TwoWay}"/>
+              <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="-80" Maximum="12" Value="{Binding PreviewGainDb, Mode=TwoWay}"/>
               <TextBlock Grid.Column="2" Text="{Binding PreviewGainDb, StringFormat={}{0:0.0} дБ}" Classes="sval"/>
             </Grid>
             <Grid ColumnDefinitions="*,Auto" MinHeight="32">
@@ -120,7 +120,7 @@
             </Grid>
             <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32" IsEnabled="{Binding NormalizeEnabled}">
               <TextBlock Text="Цель" Classes="slabel"/>
-              <Slider Grid.Column="1" Classes="fader" Minimum="-36" Maximum="-6" Value="{Binding NormalizeTargetLufs, Mode=TwoWay}"/>
+              <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="-36" Maximum="-6" Value="{Binding NormalizeTargetLufs, Mode=TwoWay}"/>
               <TextBlock Grid.Column="2" Text="{Binding NormalizeTargetLufs, StringFormat={}{0:0.0} LUFS}" Classes="sval"/>
             </Grid>
             <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0" VerticalAlignment="Center">
@@ -151,17 +151,17 @@
             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
               <StackPanel>
                 <TextBlock Text="ЗЕЛЁНЫЙ ОТ" Classes="micro" Margin="0,0,0,5"/>
-                <Slider Classes="fader" Minimum="-60" Maximum="0" Value="{Binding ZoneGreenDb, Mode=TwoWay}" MaxWidth="1000"/>
+                <ctl:FaderSlider Classes="fader" Minimum="-60" Maximum="0" Value="{Binding ZoneGreenDb, Mode=TwoWay}" MaxWidth="1000"/>
                 <TextBlock Text="{Binding ZoneGreenDb, StringFormat={}{0:0.0}}" Classes="sval" HorizontalAlignment="Left" TextAlignment="Left" Margin="0,2,0,0"/>
               </StackPanel>
               <StackPanel Grid.Column="1">
                 <TextBlock Text="ЖЁЛТЫЙ ОТ" Classes="micro" Margin="0,0,0,5"/>
-                <Slider Classes="fader" Minimum="-60" Maximum="0" Value="{Binding ZoneYellowDb, Mode=TwoWay}" MaxWidth="1000"/>
+                <ctl:FaderSlider Classes="fader" Minimum="-60" Maximum="0" Value="{Binding ZoneYellowDb, Mode=TwoWay}" MaxWidth="1000"/>
                 <TextBlock Text="{Binding ZoneYellowDb, StringFormat={}{0:0.0}}" Classes="sval" HorizontalAlignment="Left" TextAlignment="Left" Margin="0,2,0,0"/>
               </StackPanel>
               <StackPanel Grid.Column="2">
                 <TextBlock Text="КРАСНЫЙ ОТ" Classes="micro" Margin="0,0,0,5"/>
-                <Slider Classes="fader" Minimum="-60" Maximum="0" Value="{Binding ZoneRedDb, Mode=TwoWay}" MaxWidth="1000"/>
+                <ctl:FaderSlider Classes="fader" Minimum="-60" Maximum="0" Value="{Binding ZoneRedDb, Mode=TwoWay}" MaxWidth="1000"/>
                 <TextBlock Text="{Binding ZoneRedDb, StringFormat={}{0:0.0}}" Classes="sval" HorizontalAlignment="Left" TextAlignment="Left" Margin="0,2,0,0"/>
               </StackPanel>
             </Grid>

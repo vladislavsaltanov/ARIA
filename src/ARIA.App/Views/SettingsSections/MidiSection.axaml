@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:ctl="using:Aria.App.Views" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Aria.App.Views.SettingsSections.MidiSection">
   <StackPanel>
@@ -100,9 +100,9 @@
         <Grid ColumnDefinitions="260,*" ColumnSpacing="24" Margin="0,10,0,0">
           <StackPanel Spacing="4">
             <TextBlock Text="Master 100" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}"/>
-            <Slider Classes="fader" Minimum="0" Maximum="127" Value="100" MaxWidth="240"/>
+            <ctl:FaderSlider Classes="fader" Minimum="0" Maximum="127" Value="100" MaxWidth="240"/>
             <TextBlock Text="Прослушка 64" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}" Margin="0,4,0,0"/>
-            <Slider Classes="fader" Minimum="0" Maximum="127" Value="64" MaxWidth="240"/>
+            <ctl:FaderSlider Classes="fader" Minimum="0" Maximum="127" Value="64" MaxWidth="240"/>
           </StackPanel>
           <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
             <Button Classes="btn sm" Content="▶ / ⏸" Margin="0,0,6,6" MinWidth="60"/>

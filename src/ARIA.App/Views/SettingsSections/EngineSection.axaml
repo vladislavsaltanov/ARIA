@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:ctl="using:Aria.App.Views" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Aria.App.ViewModels"
              xmlns:vms="using:Aria.App.ViewModels.Settings"
@@ -20,7 +20,7 @@
           <DataTemplate x:DataType="vms:FadeSetting">
             <Grid ColumnDefinitions="132,*,84" ColumnSpacing="12" MinHeight="32" IsEnabled="{Binding IsEnabled}">
               <TextBlock Text="{Binding Label}" Classes="slabel"/>
-              <Slider Grid.Column="1" Classes="fader" Minimum="0" Maximum="{Binding Max}" Value="{Binding ValueMs, Mode=TwoWay}"/>
+              <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="0" Maximum="{Binding Max}" Value="{Binding ValueMs, Mode=TwoWay}"/>
               <TextBlock Grid.Column="2" Text="{Binding ValueMs, StringFormat={}{0:0} мс}" Classes="sval"/>
             </Grid>
           </DataTemplate>

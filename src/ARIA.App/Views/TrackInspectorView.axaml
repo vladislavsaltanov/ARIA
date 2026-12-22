@@ -1,4 +1,4 @@
-<UserControl xmlns="https://github.com/avaloniaui"
+<UserControl xmlns:ctl="using:Aria.App.Views" xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Aria.App.ViewModels"
              xmlns:sec="using:Aria.App.Views.SettingsSections"
@@ -19,17 +19,17 @@
         <StackPanel x:Name="PaneLevel" Margin="16,12,16,18" Spacing="4">
           <TextBlock Text="Уровень вхождения" Classes="inspSectionTitle"/>
           <Grid ColumnDefinitions="*,Auto" MinHeight="32" IsVisible="{Binding IsEntry}">
-            <TextBlock Text="Наследовать настройки трека" Classes="inspLabel"/>
+            <TextBlock Text="Наследовать настройки проекта" Classes="inspLabel"/>
             <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding InheritTrackSettings, Mode=TwoWay}"/>
           </Grid>
           <Grid ColumnDefinitions="132,*,84" ColumnSpacing="10" MinHeight="32">
             <TextBlock Text="Громкость" Classes="inspLabel"/>
-            <Slider Grid.Column="1" Classes="fader" Minimum="-60" Maximum="12" Value="{Binding GainDb, Mode=TwoWay}"/>
+            <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="-60" Maximum="12" Value="{Binding GainDb, Mode=TwoWay}"/>
             <TextBlock Grid.Column="2" Text="{Binding GainDb, StringFormat={}{0:0.0} дБ}" Classes="inspVal"/>
           </Grid>
           <Grid ColumnDefinitions="132,*,84" ColumnSpacing="10" MinHeight="32">
             <TextBlock Text="Панорама" Classes="inspLabel"/>
-            <Slider Grid.Column="1" Classes="fader" Minimum="-1" Maximum="1" Value="{Binding Pan, Mode=TwoWay}"/>
+            <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="-1" Maximum="1" Value="{Binding Pan, Mode=TwoWay}"/>
             <TextBlock Grid.Column="2" Text="{Binding Pan, StringFormat={}{0:0.00}}" Classes="inspVal"/>
           </Grid>
           <Grid ColumnDefinitions="*,Auto" MinHeight="32">
@@ -40,10 +40,10 @@
           <Grid ColumnDefinitions="36,132,*,84" ColumnSpacing="8" MinHeight="32">
             <ToggleButton Classes="switch" IsChecked="{Binding OwnTargetLufs, Mode=TwoWay}"/>
             <TextBlock Grid.Column="1" Text="Своя цель" Classes="inspLabel"/>
-            <Slider Grid.Column="2" Classes="fader" Minimum="-36" Maximum="-6" Value="{Binding TargetLufs, Mode=TwoWay}" IsEnabled="{Binding OwnTargetLufs}"/>
+            <ctl:FaderSlider Grid.Column="2" Classes="fader" Minimum="-36" Maximum="-6" Value="{Binding TargetLufs, Mode=TwoWay}" IsEnabled="{Binding OwnTargetLufs}"/>
             <TextBlock Grid.Column="3" Text="{Binding TargetLufs, StringFormat={}{0:0.0} LUFS}" Classes="inspVal"/>
           </Grid>
-          <TextBlock Classes="inspNote" Margin="0,8,0,0" Text="Изменения применяются сразу. Любое изменение параметра отключает «Наследовать настройки трека». Пульт и транспорт сверху остаются доступны — можно слушать трек и править звук одновременно."/>
+          <TextBlock Classes="inspNote" Margin="0,8,0,0" Text="Изменения применяются сразу. Любое изменение параметра отключает «Наследовать настройки проекта». Пульт и транспорт сверху остаются доступны — можно слушать трек и править звук одновременно."/>
         </StackPanel>
         <StackPanel x:Name="PaneMetronome" Margin="16,12,16,18" Spacing="4" IsVisible="False">
           <TextBlock Text="Метроном" Classes="inspSectionTitle"/>
@@ -53,17 +53,17 @@
           </Grid>
           <Grid ColumnDefinitions="132,*,84" ColumnSpacing="10" MinHeight="32" IsEnabled="{Binding HasGrid}">
             <TextBlock Text="Темп, BPM" Classes="inspLabel"/>
-            <Slider Grid.Column="1" Classes="fader" Minimum="20" Maximum="300" Value="{Binding Bpm, Mode=TwoWay}"/>
+            <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="20" Maximum="300" Value="{Binding Bpm, Mode=TwoWay}"/>
             <TextBlock Grid.Column="2" Text="{Binding Bpm, StringFormat={}{0:0.00}}" Classes="inspVal"/>
           </Grid>
           <Grid ColumnDefinitions="132,*,84" ColumnSpacing="10" MinHeight="32" IsEnabled="{Binding HasGrid}">
             <TextBlock Text="Долей в такте" Classes="inspLabel"/>
-            <Slider Grid.Column="1" Classes="fader" Minimum="1" Maximum="16" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding BeatsPerBar, Mode=TwoWay}"/>
+            <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="1" Maximum="16" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding BeatsPerBar, Mode=TwoWay}"/>
             <TextBlock Grid.Column="2" Text="{Binding BeatsPerBar, StringFormat={}{0:0}}" Classes="inspVal"/>
           </Grid>
           <Grid ColumnDefinitions="132,*,84" ColumnSpacing="10" MinHeight="32" IsEnabled="{Binding HasGrid}">
             <TextBlock Text="Первая доля, мс" Classes="inspLabel"/>
-            <Slider Grid.Column="1" Classes="fader" Minimum="0" Maximum="5000" Value="{Binding FirstBeatMs, Mode=TwoWay}"/>
+            <ctl:FaderSlider Grid.Column="1" Classes="fader" Minimum="0" Maximum="5000" Value="{Binding FirstBeatMs, Mode=TwoWay}"/>
             <TextBlock Grid.Column="2" Text="{Binding FirstBeatMs, StringFormat={}{0:0}}" Classes="inspVal"/>
           </Grid>
           <Button Classes="inspAction" Content="← текущая позиция" Command="{Binding TakeCurrentPositionCommand}" IsEnabled="{Binding CanTakeCurrentPosition}" HorizontalAlignment="Left" Margin="0,6,0,0"/>
