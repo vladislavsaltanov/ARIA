@@ -23,7 +23,7 @@ public partial class InspectorPanel : UserControl
 
     public void ShowTrack(TrackAudioVm vm, string title)
     {
-        Eyebrow.Text = "ЗВУК ВХОЖДЕНИЯ";
+        Eyebrow.Text = "НАСТРОЙКИ ТРЕКА";
         TitleText.Text = title;
         SubText.Text = "Изменения применяются сразу";
         Body.Content = new TrackInspectorView { DataContext = vm };

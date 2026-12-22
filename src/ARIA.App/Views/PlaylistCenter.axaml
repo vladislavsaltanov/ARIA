@@ -366,7 +366,7 @@
                     <MenuItem Header="Далее" Tag="advance" ToggleType="Radio" GroupName="EndAction" Click="OnEndActionClick"/>
                   </MenuItem>
                   <MenuItem Header="Убрать из проекта" Click="OnRemoveClick"/>
-                  <MenuItem Header="Звук вхождения…" Click="OnAudioClick" IsVisible="{Binding !IsNote}"/>
+                  <MenuItem Header="Настройки трека…" Click="OnAudioClick" IsVisible="{Binding !IsNote}"/>
                 </ContextMenu>
               </Border.ContextMenu>
               <Panel>

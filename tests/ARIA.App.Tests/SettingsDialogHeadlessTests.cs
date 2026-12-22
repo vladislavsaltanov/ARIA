@@ -294,13 +294,10 @@ public sealed class SettingsDialogHeadlessTests : IDisposable
             var menu = container.GetVisualDescendants().OfType<Border>().First(border => border.Classes.Contains("plRow")).ContextMenu!;
             more.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
             window.UpdateLayout();
-            Assert.IsType<ProjectsViewModel.EntryVm>(menu.DataContext);
-            var audioItem = menu.Items.OfType<MenuItem>().First(item => (item.Header as string)?.StartsWith("Звук", StringComparison.Ordinal) == true);
-            audioItem.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(MenuItem.ClickEvent));
-            window.UpdateLayout();
             var inspector = window.FindControl<InspectorPanel>("InspectorPanel")!;
             Assert.True(inspector.IsVisible);
             Assert.NotNull(inspector.GetVisualDescendants().OfType<TrackInspectorView>().FirstOrDefault());
+            Assert.False(menu.IsOpen);
             window.Close();
             return 0;
         }, CancellationToken.None);

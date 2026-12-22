@@ -408,6 +408,15 @@ public partial class ProjectCenter : UserControl
         {
             return;
         }
+        if (anchor.DataContext is ProjectsViewModel.EntryVm { IsNote: false } entry
+            && DataContext is ProjectsViewModel viewModel
+            && TrackInspectorRequest is { } openInspector)
+        {
+            ResetDragState();
+            openInspector(viewModel.CreateEntryAudioEditor(entry), entry.DisplayName);
+            e.Handled = true;
+            return;
+        }
         var owner = anchor.GetVisualAncestors().OfType<Border>().FirstOrDefault(border => border.ContextMenu is not null);
         if (owner?.ContextMenu is { } menu)
         {
