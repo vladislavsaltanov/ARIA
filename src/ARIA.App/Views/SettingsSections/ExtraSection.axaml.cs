@@ -10,7 +10,7 @@ using Avalonia.VisualTree;
 
 public partial class ExtraSection : UserControl
 {
-    private readonly Aria.Audio.SpectrumAnalyzer _analyzer = new();
+    private readonly Aria.Audio.SpectrumAnalyzer _analyzer = new(4096, 64);
     private readonly float[] _captureBuffer = new float[4096];
     private readonly DispatcherTimer _spectroTimer;
     private Aria.Audio.InputCapture? _capture;
@@ -132,21 +132,31 @@ public partial class ExtraSection : UserControl
         {
             return;
         }
-        var frames = _capture.Read(_captureBuffer);
-        if (frames <= 0)
+        var total = 0;
+        var frames = 0;
+        var db = -100.0;
+        while ((frames = _capture.Read(_captureBuffer)) > 0)
+        {
+            total += frames;
+            var spectrum = _analyzer.Analyze(_captureBuffer, _capture.Channels, frames, _capture.SampleRate);
+            Spectro.PushFrame(spectrum);
+            double sum = 0;
+            var count = frames * _capture.Channels;
+            for (var i = 0; i < count; i++)
+            {
+                sum += _captureBuffer[i] * _captureBuffer[i];
+            }
+            var rms = Math.Sqrt(sum / Math.Max(1, count));
+            db = rms <= 1e-6 ? -100.0 : 20.0 * Math.Log10(rms);
+            if (total > 48000)
+            {
+                break;
+            }
+        }
+        if (total <= 0)
         {
             return;
         }
-        var spectrum = _analyzer.Analyze(_captureBuffer, _capture.Channels, frames, _capture.SampleRate);
-        Spectro.PushFrame(spectrum);
-        double sum = 0;
-        var count = frames * _capture.Channels;
-        for (var i = 0; i < count; i++)
-        {
-            sum += _captureBuffer[i] * _captureBuffer[i];
-        }
-        var rms = Math.Sqrt(sum / Math.Max(1, count));
-        var db = rms <= 1e-6 ? -100.0 : 20.0 * Math.Log10(rms);
         InputLevelText.Text = $"{db:0.0} дБ";
         SetInputStatus(db > -55.0 ? "сигнал есть" : "тишина", light: db > -55.0);
     }
@@ -256,10 +266,17 @@ public partial class ExtraSection : UserControl
             Spectro.Clear();
             InputLevelText.Text = "—";
             SetInputStatus("ожидание потока ARIA Monitor", light: false);
+            SourceNoteTop.Text = "Источник: микрофон ARIA Monitor. Выбирается в самом ARIA Monitor; сюда приходит только выбранный там поток. Спектрограмма показывает вход до эквалайзера и выхода в зал.";
+            SourceNoteBottom.Text = "Источник: микрофон ARIA Monitor. Спектрограмма показывает то, что уже пришло в пульт, — до эквалайзера и выхода в зал.";
         }
-        else if (_attached)
+        else
         {
-            StartCapture();
+            SourceNoteTop.Text = "Источник: вход этого устройства. Спектрограмма показывает вход до эквалайзера и выхода в зал.";
+            SourceNoteBottom.Text = "Источник: вход этого устройства. Выбирается микрофон или линейный вход компьютера.";
+            if (_attached)
+            {
+                StartCapture();
+            }
         }
     }
 

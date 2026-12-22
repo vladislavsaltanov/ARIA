@@ -3,7 +3,10 @@ using Aria.Audio.Native;
 
 namespace Aria.Audio;
 
-public sealed record InputDevice(string Id, string Name, bool IsDefault);
+public sealed record InputDevice(string Id, string Name, bool IsDefault)
+{
+    public override string ToString() => Name;
+}
 
 public static class InputDevices
 {
