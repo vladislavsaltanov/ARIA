@@ -213,7 +213,7 @@
           <Slider x:Name="VolumeSlider" Classes="volume" Minimum="0" Maximum="125" Value="{Binding VolumePercent, Mode=TwoWay}"
                   ToolTip.Tip="{Binding VolumeDbText}" VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
         </Grid>
-        <StackPanel VerticalAlignment="Center" Spacing="3" MinWidth="48">
+        <StackPanel VerticalAlignment="Center" Spacing="3" Width="64">
           <TextBlock Text="{Binding VolumePercentText}" FontFamily="{StaticResource MonoFont}" FontSize="12.5" FontWeight="Medium" Foreground="{StaticResource BrushFg}"/>
           <TextBlock Text="{Binding VolumeDbShortText}" FontFamily="{StaticResource MonoFont}" FontSize="11" Foreground="{StaticResource BrushDim}"/>
         </StackPanel>
